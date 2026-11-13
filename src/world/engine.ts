@@ -200,7 +200,7 @@ function scheduleBurn(run: Run, stage: Stage, id: string, actorId: string, b: Dv
   // An apsis burn turns now toward the heading it will need at that apsis.
   const ahead =
     b.at === 'apoapsis' || b.at === 'periapsis'
-      ? apsisFrame(stage, position, velocity, run.time, b.at, b.heading.body ?? b.body)
+      ? apsisFrame(stage, position, velocity, run.time, b.at)
       : undefined;
   const direction = ahead
     ? headingIn(ahead, b.heading)
@@ -309,7 +309,6 @@ function fireArmedCommands(run: Run, stage: Stage) {
       actor.velocity,
       run.time,
       armed.trigger.phaseTarget,
-      armed.trigger.body,
     );
     const fired = triggerFired(armed.trigger, armed.last, now, run.firedAt);
     armed.last = now;
@@ -354,7 +353,6 @@ function fireArmedPushes(run: Run, stage: Stage) {
       run.velocity,
       run.time,
       armed.trigger.phaseTarget,
-      armed.trigger.body,
     );
     const fired = triggerFired(armed.trigger, armed.last, now, run.firedAt);
     armed.last = now;

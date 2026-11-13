@@ -1,6 +1,8 @@
+import { selectInfluence } from '../physics/influence';
+import { hybridFloat } from '../physics/hybrid-kernel';
 import { add, sub, scale, type Vec } from '../physics/vector.ts';
 import type { Body, Stage, WorldObject } from './types.ts';
-import { nativeGravity } from '../physics/nonlinear-native';
+import { nativeGravity, nativeAttraction } from '../physics/nonlinear-native';
 export function bodyPosition(stage: Stage, body: Body, time: number): Vec {
   if (body.dynamic)
     return add(body.position, scale(body.dynamic.velocity, time - (body.dynamic.epoch ?? 0)));
@@ -27,7 +29,15 @@ export function bodyVelocity(stage: Stage, body: Body, time: number): Vec {
 }
 /** A body's acceleration along its rails (its parent's, plus turning on its circle). */
 export function bodyAcceleration(stage: Stage, body: Body, time: number): Vec {
-  if (body.dynamic || !body.motion) return { x: 0, y: 0 };
+  if (body.dynamic)
+    return nativeGravity(
+      stage,
+      stage.bodies.filter((b) => b.id !== body.id && b.mu > 0),
+      bodyPosition(stage, body, time),
+      time,
+      bodyPosition,
+    );
+  if (!body.motion) return { x: 0, y: 0 };
   const parent = stage.bodies.find((b) => b.id === body.motion!.parentId)!,
     omega = body.motion.angularSpeed ?? Math.sqrt(parent.mu / body.motion.radius ** 3),
     angle = body.motion.phase + omega * time;
@@ -37,54 +47,37 @@ export function bodyAcceleration(stage: Stage, body: Body, time: number): Vec {
   });
 }
 /**
- * Sphere of influence: inside it, this body alone pulls the craft (the standard
- * a·(μ/μ_parent)^0.4). A body on no rails reaches everywhere.
+ * One rule for every arrangement: minimise the perturbation left in a body's
+ * accelerating frame, |G - A_b - g_b| / |g_b|. Positions and velocities are never
+ * remapped at a boundary; only the selected acceleration changes.
+ * Build once when sampling many positions at the same celestial instant.
  */
-export function sphereOfInfluence(stage: Stage, body: Body): number {
-  if (!body.motion) return Infinity;
-  const parent = stage.bodies.find((b) => b.id === body.motion!.parentId);
-  if (!parent || !(parent.mu > 0)) return Infinity;
-  return body.motion.radius * (body.mu / parent.mu) ** 0.4;
+export function influenceField(stage: Stage, time: number) {
+  const candidates = stage.bodies
+    .filter((b) => b.mu > 0)
+    .map((body) => ({
+      body,
+      centre: bodyPosition(stage, body, time),
+      acceleration: bodyAcceleration(stage, body, time),
+    }))
+    .sort((a, b) => a.body.id.localeCompare(b.body.id));
+  return (position: Vec) => {
+    const result = selectInfluence(
+      hybridFloat,
+      candidates.map(({ body, centre, acceleration }) => ({
+        force: nativeAttraction(position, centre, body.mu, body.radius * 0.2),
+        acceleration,
+      })),
+    );
+    return result.index < 0 ? undefined : { ...result, body: candidates[result.index].body };
+  };
 }
-const pulls = (b: Body) => b.kind !== 'barycenter' && b.mu > 0;
-/**
- * The one body whose gravity acts here: the innermost sphere of influence the point is
- * in (a moon's inside its planet's); among bodies that reach everywhere, the strongest.
- * Every orbit is then one body's exact conic, and the map shows whose.
- */
 export function influenceBody(stage: Stage, position: Vec, time: number): Body | undefined {
-  let best: Body | undefined,
-    bestReach = Infinity,
-    bestPull = -1;
-  for (const b of stage.bodies) {
-    if (!pulls(b)) continue;
-    const c = bodyPosition(stage, b, time),
-      r2 = (position.x - c.x) ** 2 + (position.y - c.y) ** 2,
-      reach = sphereOfInfluence(stage, b);
-    if (Number.isFinite(reach)) {
-      if (r2 < reach * reach && reach < bestReach) {
-        best = b;
-        bestReach = reach;
-      }
-    } else if (!Number.isFinite(bestReach)) {
-      const pull = b.mu / Math.max(r2, 1e-12);
-      if (pull > bestPull) {
-        best = b;
-        bestPull = pull;
-      }
-    }
-  }
-  return best;
+  return influenceField(stage, time)(position)?.body;
 }
+export const calculatorBody = influenceBody;
 export function gravity(stage: Stage, position: Vec, time: number): Vec {
-  const body = influenceBody(stage, position, time);
-  if (!body) return { x: 0, y: 0 };
-  // That body's pull, felt in its own moving frame: a moon's orbit around its planet is
-  // shared by everything inside the moon's sphere (as in patched-conic flight planning).
-  return add(
-    nativeGravity(stage, [body], position, time, bodyPosition),
-    bodyAcceleration(stage, body, time),
-  );
+  return influenceField(stage, time)(position)?.acceleration ?? { x: 0, y: 0 };
 }
 export function previewStage(stage: Stage, estimates: Record<string, number>): Stage {
   return {

@@ -278,27 +278,20 @@ export function previewStates(
     }
     if (change.at === 'apoapsis' || change.at === 'periapsis') {
       const from = chain ?? recorded(change.time);
-      before = from && keplerApsis(stage, from, change.at, change.trigger?.body);
+      before = from && keplerApsis(stage, from, change.at);
       // Its moment, for drawing on the clock: coast the same two-body orbit to it.
       if (before && from) {
         const timed = coastUntil(
           stage,
           from,
-          { at: change.at, body: change.trigger?.body },
+          { at: change.at },
           undefined,
           change.trigger?.ref ? undefined : change.time,
         );
         if (timed) before = { ...before, time: timed.time };
       }
       if (before && change.heading && change.heading.frame !== 'match') {
-        const frame = apsisFrame(
-          stage,
-          from!.position,
-          from!.velocity,
-          from!.time,
-          change.at,
-          change.trigger?.body,
-        );
+        const frame = apsisFrame(stage, from!.position, from!.velocity, from!.time, change.at);
         if (frame) {
           const after = {
             ...before,
@@ -353,7 +346,7 @@ export function coastUntil(
   /** Start waiting only from this time (an item armed by its own clock time). */
   armedAt?: number,
 ): PreviewState | undefined {
-  const body = referenceBody(stage, from.position, from.time, trigger.body);
+  const body = referenceBody(stage, from.position, from.time);
   if (!body || !(body.mu > 0)) return;
   const c0 = bodyPosition(stage, body, from.time),
     w0 = bodyVelocity(stage, body, from.time);

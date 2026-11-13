@@ -31,20 +31,15 @@ describe('the player’s own probes', () => {
 });
 
 describe('comparing two plans names every control by its timeline name', () => {
-  it('a burn length, a trigger height and a reference body', () => {
+  it('a burn length and a trigger distance', () => {
     const a = structuredClone(stage.referencePlans[0]);
     const b = structuredClone(a);
     b.engineCommands!.find((c) => c.id === 'c1')!.delay = 0.4;
     b.engineCommands!.find((c) => c.id === 'c1b')!.altitude = 0.5;
-    b.engineCommands!.find((c) => c.id === 'c1b')!.body = moon;
     const labels = planChanges(a, b, (id) => (id === moon ? '달' : id)).map(
       (c) => `${c.label}: ${c.before} → ${c.after}`,
     );
-    expect(labels).toEqual([
-      '출력 1 거리: 0.45 → 0.5',
-      '출력 1 기준 천체: 자동 → 달',
-      '끄기 1 간격: 0.36 → 0.4',
-    ]);
+    expect(labels).toEqual(['출력 1 거리: 0.45 → 0.5', '끄기 1 간격: 0.36 → 0.4']);
   });
   it('probes are measurements, not changes to the experiment', () => {
     const a = structuredClone(stage.referencePlans[0]);

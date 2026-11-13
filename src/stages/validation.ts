@@ -600,6 +600,17 @@ export function parseStage(value: unknown, allowIncomplete = false): Stage {
     const stage = upgradeLandingRules(
       upgradeVisibleOrbitBands(upgradeOrbitCorridors(fixedEnvironment(value as Stage))),
     );
+    // Old author overrides no longer select a different frame from the physics.
+    for (const plan of stage.referencePlans ?? []) {
+      for (const item of [...(plan.engineCommands ?? []), ...plan.impulses]) {
+        Reflect.deleteProperty(item, 'body');
+        if (item.heading) Reflect.deleteProperty(item.heading, 'body');
+        if ('burn' in item && item.burn) {
+          Reflect.deleteProperty(item.burn, 'body');
+          Reflect.deleteProperty(item.burn.heading, 'body');
+        }
+      }
+    }
     const errors = issues(stage, allowIncomplete && stage.published === false);
     if (errors.length) throw new Error(errors.join('\n'));
     return stage;
@@ -616,9 +627,7 @@ function validTrigger(t: {
   ref?: unknown;
   atAngle?: unknown;
   phaseTarget?: unknown;
-  body?: unknown;
 }) {
-  if (t.body !== undefined && typeof t.body !== 'string') return false;
   if (t.at === undefined) return t.altitude === undefined;
   if (
     !['apoapsis', 'periapsis', 'altitude', 'after', 'angle', 'phase', 'near'].includes(
@@ -638,10 +647,9 @@ function validTrigger(t: {
   return true;
 }
 function validHeading(h: unknown) {
-  const v = h as { frame?: unknown; angle?: unknown; body?: unknown } | undefined;
+  const v = h as { frame?: unknown; angle?: unknown } | undefined;
   return (
     !!v &&
-    (v.body === undefined || typeof v.body === 'string') &&
     ['prograde', 'retrograde', 'outward', 'inward', 'match'].includes(v.frame as string) &&
     Number.isFinite(v.angle) &&
     Math.abs(v.angle as number) <= 180

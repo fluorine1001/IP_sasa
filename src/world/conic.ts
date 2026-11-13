@@ -1,4 +1,4 @@
-import { influenceBody } from './celestial';
+import { influenceBody, calculatorBody } from './celestial';
 /* Two-body orbit calculator (the player's "궤도 계산기").
  * Given one state, the conic it would follow around the single body pulling hardest on it,
  * ignoring every other body, atmosphere and engine. This is a calculation tool the
@@ -126,7 +126,7 @@ export function conicOf(
   velocity: Vec,
   time: number,
 ): Conic | undefined {
-  const body = dominantBody(stage, position, time);
+  const body = calculatorBody(stage, position, time);
   if (!body) return undefined;
   return conicAround(
     body,

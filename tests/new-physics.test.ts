@@ -5,7 +5,8 @@ import { compileOutcome } from '../src/stages/outcomes';
 import { execute } from '../src/world/engine';
 import { binaryPair, advanceBodies } from '../src/world/dynamics';
 import { createRun } from '../src/world/engine';
-import { gravity } from '../src/world/celestial';
+import { gravity, influenceBody, bodyAcceleration, bodyPosition } from '../src/world/celestial';
+import { nativeAttraction } from '../src/physics/nonlinear-native';
 import { wheelImpulse, coastScroll } from '../src/app/inertial-scroll';
 it('원형에 가까운 궤도는 실제 한 바퀴를 요구하며 직선 통과는 성공하지 않는다', () => {
   const stage = blankStage();
@@ -61,7 +62,7 @@ it('환경 유지 100%는 연속 유지이며 일부 비율은 완전한 시간 
   expect(JSON.stringify(partial.condition)).toContain('coverage');
   expect(JSON.stringify(partial.condition)).toContain('fractionPositive');
 });
-it('쌍성계는 상호 중력으로 움직이고 로켓도 두 중력원의 영향을 받는다', () => {
+it('상호 중력은 운동량을 보존하고 기체의 상대 가속도는 선택 천체의 중심력이다', () => {
   const stage = blankStage(),
     a = stage.bodies[0],
     b = structuredClone(a);
@@ -83,9 +84,23 @@ it('쌍성계는 상호 중력으로 움직이고 로켓도 두 중력원의 영
   expect(Math.hypot(p.x - q.x, p.y - q.y)).toBeCloseTo(3, 6);
   expect(p.x * a.mu + q.x * b.mu).toBeCloseTo(0, 7);
   expect(p.y * a.mu + q.y * b.mu).toBeCloseTo(0, 7);
-  const whole = gravity(stage, { x: 0, y: 4 }, 0),
-    one = gravity({ ...stage, bodies: [a] }, { x: 0, y: 4 }, 0);
-  expect(whole.y).toBeLessThan(one.y);
+  for (const position of [
+    { x: 0, y: 4 },
+    { x: -1, y: 0.4 },
+    { x: 2, y: 1 },
+  ]) {
+    const body = influenceBody(stage, position, 0)!;
+    const whole = gravity(stage, position, 0),
+      acceleration = bodyAcceleration(stage, body, 0);
+    const central = nativeAttraction(
+      position,
+      bodyPosition(stage, body, 0),
+      body.mu,
+      body.radius * 0.2,
+    );
+    expect(whole.x - acceleration.x).toBeCloseTo(central.x, 12);
+    expect(whole.y - acceleration.y).toBeCloseTo(central.y, 12);
+  }
 });
 it('휠 단발은 제한된 거리, 연속 입력은 누적, 반대 방향은 즉시 전환한다', () => {
   const once = wheelImpulse(0, 100),

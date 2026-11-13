@@ -15,8 +15,6 @@ export type Heading = {
   targetId?: string;
   /** Degrees. Along/against motion: + tilts toward outward. Outward/inward: + tilts toward prograde. */
   angle: number;
-  /** Author override of the body the frame is read around (unset: the sphere the craft is in). */
-  body?: string;
 };
 /**
  * Where an armed command waits after its time: the next highest or lowest point of the
@@ -47,10 +45,9 @@ export type TriggerSpec = {
   /** angle: craft's angle around the body; phase: target's angle minus the craft's (degrees). */
   atAngle?: number;
   phaseTarget?: string;
-  /** Author override of the body heights and apsides are read around (unset: current sphere). */
-  body?: string;
 };
 export type TriggerReading = {
+  body?: string;
   radial: number;
   height: number;
   time: number;
@@ -64,9 +61,8 @@ function objectPositionOf(stage: Stage, o: Stage['objects'][number], time: numbe
   return objectPosition(stage, o, time);
 }
 /** A named reference body, or (unset or unknown) the body pulling hardest here and now. */
-export function referenceBody(stage: Stage, position: Vec, time: number, bodyId?: string) {
-  const named = bodyId ? stage.bodies.find((b) => b.id === bodyId && b.mu > 0) : undefined;
-  return named ?? dominantBody(stage, position, time);
+export function referenceBody(stage: Stage, position: Vec, time: number, _bodyId?: string) {
+  return dominantBody(stage, position, time);
 }
 const wrap180 = (d: number) => ((((d + 180) % 360) + 360) % 360) - 180;
 /** Radial speed and height above the reference body's surface at a state. */
@@ -94,7 +90,7 @@ export function triggerReading(
       gap = length(sub(position, p));
     }
   }
-  return { radial: f.radialSpeed, height, time, angle, phase, gap };
+  return { body: f.body?.id, radial: f.radialSpeed, height, time, angle, phase, gap };
 }
 /** True when an armed trigger fires between the previous reading and this one. */
 export function triggerFired(
@@ -110,7 +106,7 @@ export function triggerFired(
     const done = t.ref ? firedAt?.[t.ref] : undefined;
     return done !== undefined && now.time >= done + (t.delay ?? 0) - 1e-9;
   }
-  if (!before) return false;
+  if (!before || before.body !== now.body) return false;
   if (t.at === 'angle' || t.at === 'phase') {
     const a = t.at === 'angle' ? before.angle : before.phase,
       b = t.at === 'angle' ? now.angle : now.phase;
@@ -132,7 +128,6 @@ export function triggerOf(x: {
   ref?: string;
   atAngle?: number;
   phaseTarget?: string;
-  body?: string;
 }): TriggerSpec | undefined {
   return x.at
     ? {
@@ -142,7 +137,6 @@ export function triggerOf(x: {
         ref: x.ref,
         atAngle: x.atAngle,
         phaseTarget: x.phaseTarget,
-        ...(x.body ? { body: x.body } : {}),
       }
     : undefined;
 }
@@ -250,7 +244,7 @@ export function resolveHeading(
   heading: Heading,
 ): Vec {
   if (heading.frame === 'match') return matchHeading(stage, velocity, time, heading);
-  return headingIn(orbitFrame(stage, position, velocity, time, undefined, heading.body), heading);
+  return headingIn(orbitFrame(stage, position, velocity, time, undefined), heading);
 }
 /**
  * The heading of this moment, keeping the turning sense that brings it closest to

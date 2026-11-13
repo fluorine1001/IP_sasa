@@ -1,6 +1,7 @@
 import type { Stage, Run, Body } from './types.ts';
 import { bodyPosition, gravity } from './celestial.ts';
 import { add, scale, type Vec } from '../physics/vector.ts';
+import { nativeGravity } from '../physics/nonlinear-native';
 export type BodyState = { position: Vec; velocity: Vec };
 export function dynamicView(stage: Stage, run: Run): Stage {
   return run.bodies || run.objects
@@ -60,10 +61,12 @@ export function advanceBodies(stage: Stage, run: Run, dt: number) {
       };
       return states.map((s, i) => ({
         position: s.velocity,
-        velocity: gravity(
-          { ...world, bodies: world.bodies.filter((b) => b.id !== ids[i]) },
+        velocity: nativeGravity(
+          world,
+          world.bodies.filter((b) => b.id !== ids[i] && b.kind !== 'barycenter' && b.mu > 0),
           s.position,
           time,
+          bodyPosition,
         ),
       }));
     },

@@ -1,29 +1,30 @@
-import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { parseStage } from '../src/stages/validation';
-import { execute } from '../src/world/engine';
-
-// Earth–moon landing (mission 3): the brake is armed near Earth and used at the moon.
-const stage = parseStage(
-  JSON.parse(readFileSync('data/stages/142e7c6e-0185-4a3a-90ec-9878691285d1.json', 'utf8')),
-);
-const moon = '917e4015-cde1-4de5-bd48-e983c45aab1c';
-const brakeAtHeight = (body?: string) => {
-  const plan = structuredClone(stage.referencePlans[0]);
-  const ignite = plan.engineCommands!.find((c) => c.throttle === 1)!;
-  Object.assign(ignite, { at: 'altitude', altitude: 0.2, phaseTarget: undefined, body });
-  return execute(stage, plan, false);
-};
-
-describe('a trigger is read around one body, never a switching one', () => {
-  it('unnamed: fixed to the body pulling hardest when armed (Earth), so it waits for Earth', () => {
-    const run = brakeAtHeight();
-    const lit = Object.keys(run.firedAt ?? {}).includes('c1b');
-    // Rising away from Earth it never comes down to 0.2 u above Earth before the moon.
-    expect(lit).toBe(false);
+import { expect, it } from 'vitest';
+import { blankStage } from '../src/stages/factory';
+import { influenceBody } from '../src/world/celestial';
+import { triggerFired, triggerReading, resolveHeading } from '../src/world/heading';
+it('altitude uses the current influence even when armed elsewhere', () => {
+  const stage = blankStage(),
+    p = stage.bodies[0];
+  Object.assign(p, { id: 'planet', mu: 1, radius: 1, position: { x: 0, y: 0 } });
+  stage.bodies.push({
+    ...p,
+    id: 'moon',
+    mu: 0.01,
+    radius: 0.1,
+    position: { x: 10, y: 0 },
+    motion: { parentId: p.id, radius: 10, phase: 0 },
   });
-  it('named moon: measured above the moon, and it fires there', () => {
-    const run = brakeAtHeight(moon);
-    expect(run.firedAt?.c1b).toBeGreaterThan(run.firedAt?.c0 ?? 0);
+  const before = triggerReading(stage, { x: 2, y: 0 }, { x: 0.1, y: 0 }, 0);
+  const position = { x: 10.2, y: 0 },
+    velocity = { x: -0.1, y: 0 };
+  const now = triggerReading(stage, position, velocity, 0);
+  expect(before.body).toBe('planet');
+  expect(now.body).toBe('moon');
+  expect(now.height).toBeCloseTo(0.1, 12);
+  expect(triggerFired({ at: 'altitude', altitude: 0.2 }, before, now)).toBe(true);
+  expect(influenceBody(stage, position, 0)?.id).toBe(now.body);
+  expect(resolveHeading(stage, position, velocity, 0, { frame: 'outward', angle: 0 })).toEqual({
+    x: 1,
+    y: 0,
   });
 });

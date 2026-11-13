@@ -86,14 +86,11 @@ export function planChanges(
     if (x.at && x.at !== 'after' && !x.ref && !y.ref) number(name + ' 거는 시각', tx, ty);
     if ((x.phaseTarget ?? '') !== (y.phaseTarget ?? ''))
       text(name + ' 대상', named(x.phaseTarget), named(y.phaseTarget));
-    if ((x.body ?? '') !== (y.body ?? '')) text(name + ' 기준 천체', named(x.body), named(y.body));
   };
   const heading = (name: string, x?: Heading, y?: Heading) => {
     text(name + ' 기준 방향', frameText(x), frameText(y));
     if (x && y && x.frame === y.frame) {
       number(name + ' 기울기', x.angle, y.angle);
-      if ((x.body ?? '') !== (y.body ?? ''))
-        text(name + ' 방향 기준 천체', named(x.body), named(y.body));
       if ((x.targetId ?? '') !== (y.targetId ?? ''))
         text(name + ' 대상', named(x.targetId), named(y.targetId));
     }

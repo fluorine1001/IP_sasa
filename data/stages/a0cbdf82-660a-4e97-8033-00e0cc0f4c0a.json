@@ -389,8 +389,7 @@
           "actorId": "craft",
           "heading": {
             "frame": "prograde",
-            "angle": -80,
-            "body": "ff2ce58f-5fa7-48ed-8c42-3fac8bbc64a3"
+            "angle": -80
           },
           "at": "after",
           "ref": "c0",
@@ -420,8 +419,7 @@
           "actorId": "craft",
           "heading": {
             "frame": "retrograde",
-            "angle": 0,
-            "body": "fbe12635-76a8-46a4-ab3c-8f9865fd3da1"
+            "angle": 0
           },
           "at": "after",
           "ref": "c2",
@@ -434,8 +432,7 @@
           "throttle": 1,
           "at": "periapsis",
           "ref": "c2",
-          "delay": 0,
-          "body": "fbe12635-76a8-46a4-ab3c-8f9865fd3da1"
+          "delay": 0
         },
         {
           "id": "c3",

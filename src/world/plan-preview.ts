@@ -1,8 +1,16 @@
-import { gravity } from './celestial';
+import { celestialEphemeris } from './ephemeris';
+import { dynamicView } from './dynamics';
+import { calculationBoundary } from './calculation-domain';
+import { nativeAttraction, nativeRk4 } from '../physics/nonlinear-native';
+import { nextPhysicsBoundary } from './physics-clock';
+import { craftCenter } from './craft-center';
+import { rocketMass, attitudeRate, turnTowards } from './rocket';
+import { craftHull } from './hull';
+import type { Run } from './types';
 /* The orbit calculator's view of planned speed changes (AGENTS.md exception): the
  * previous flight's recorded state at a command's time, plus the planned Δv, as a
  * two-body orbit. An apsis-triggered burn is applied at that orbit's Kepler apsis.
- * Only the strongest body counts; no drag, contact, finite burn time or other body.
+ * One selected body only; finite thrust uses recorded mass and attitude, without drag or contact.
  * This is a calculation the player reads, never a forecast of the real flight. */
 import { launchFraction } from './program';
 import { add, dot, length, scale, sub, type Vec } from '../physics/vector';
@@ -10,7 +18,6 @@ import { bodyPosition, bodyVelocity } from './celestial';
 import { dominantBody } from './conic';
 import {
   apsisFrame,
-  headingIn,
   resolveHeading,
   triggerFired,
   triggerOf,
@@ -23,7 +30,30 @@ import {
 import { propagate } from './aim';
 import type { RoutePlan, Stage } from './types';
 
-export type PreviewState = { position: Vec; velocity: Vec; time: number };
+export type PreviewState = {
+  position: Vec;
+  velocity: Vec;
+  time: number;
+  direction?: Vec;
+  mass?: number;
+  fuel?: number[];
+  partIndex?: number;
+  halfHull?: number;
+  world?: Stage;
+};
+export function recordedPreviewState(stage: Stage, run: Run): PreviewState {
+  return {
+    world: run.bodies || run.objects ? dynamicView(stage, run) : undefined,
+    position: craftCenter(stage, run),
+    velocity: run.velocity,
+    time: run.time,
+    direction: run.rocket?.direction,
+    mass: run.rocket ? rocketMass(stage, run) : undefined,
+    fuel: run.rocket?.fuel,
+    partIndex: run.rocket?.partIndex,
+    halfHull: run.rocket ? craftHull(stage, run).length / 2 : 0,
+  };
+}
 export type PlannedChange = {
   id: string;
   time: number;
@@ -35,14 +65,14 @@ export type PlannedChange = {
   trigger?: TriggerSpec;
   label: string;
   /** An engine burn of finite length: integrated, not applied at once. */
-  burn?: { thrust: number; mass: number; exhaust: number; seconds: number };
+  burn?: { thrust: number; mass: number; exhaust: number; seconds: number; fuel?: number };
 };
 
 /** The craft's planned Δv changes in time order (burns of the craft and cold-gas pushes). */
 /**
  * A 출력 … 끄기 pair of the craft as one speed change for the calculator: its length is
  * the cut's delay after the light (or the clock gap), its size the rocket equation on
- * the stage then firing (fuel taken as full: an estimate), its direction the turn held
+ * the stage then firing (a fuel ledger, overridden by usable recorded state), its direction the turn held
  * before it. Pairs whose length or stage cannot be read are left out.
  */
 function enginePairs(stage: Stage | undefined, plan: RoutePlan): PlannedChange[] {
@@ -103,22 +133,22 @@ function enginePairs(stage: Stage | undefined, plan: RoutePlan): PlannedChange[]
     // The turn it follows: the one it is chained to, else the latest turn before it.
     const turn =
       craft.find((x) => x.id === light.ref && (x.heading || x.direction)) ??
-      [...order].reverse().find((x) => x.time <= light.time && (x.heading || x.direction));
+      order
+        .slice(0, order.indexOf(light))
+        .reverse()
+        .find((x) => x.heading || x.direction);
     const part = parts[index];
     if (!part || length <= 0) continue;
     const startMass = mass();
+    const availableFuel = fuel[index];
     const dv = burn(index, ((part.thrust * light.throttle!) / part.exhaustSpeed) * length);
-    const seconds = Math.min(
-      length,
-      (part.exhaustSpeed * (startMass - mass())) / (part.thrust * light.throttle! || 1),
-    );
-    if (!turn) continue;
+    const seconds = length;
     out.push({
       id: light.id,
       time: light.time,
       dv,
-      heading: turn.heading,
-      vector: turn.heading ? undefined : turn.direction,
+      heading: turn?.heading,
+      vector: turn?.heading ? undefined : turn?.direction,
       at: light.at,
       trigger: triggerOf(light),
       label: `출력 ${lights}`,
@@ -127,6 +157,7 @@ function enginePairs(stage: Stage | undefined, plan: RoutePlan): PlannedChange[]
         mass: startMass,
         exhaust: part.exhaustSpeed,
         seconds,
+        fuel: availableFuel,
       },
     });
   }
@@ -194,7 +225,15 @@ export function keplerApsis(
 }
 
 /** Apply a planned change to a state: the Δv in its heading at that state. */
-export function applyChange(stage: Stage, s: PreviewState, change: PlannedChange): PreviewState {
+export function applyChange(
+  stage: Stage,
+  s: PreviewState,
+  change: PlannedChange,
+): PreviewState | undefined {
+  stage = s.world ?? stage;
+  const body = dominantBody(stage, s.position, s.time);
+  if (!body || calculationBoundary(stage, s.position, s.time, body.id, s.halfHull))
+    return undefined;
   if (change.burn && change.burn.seconds > 0) return finiteBurn(stage, s, change, change.burn);
   const direction = change.vector
     ? scale(change.vector, 1 / Math.max(length(change.vector), 1e-12))
@@ -214,34 +253,69 @@ function finiteBurn(
   s: PreviewState,
   change: PlannedChange,
   b: NonNullable<PlannedChange['burn']>,
-): PreviewState {
-  const steps = Math.max(20, Math.ceil(b.seconds / 0.005)),
-    dt = b.seconds / steps,
-    flow = b.thrust / b.exhaust;
+): PreviewState | undefined {
+  stage = s.world ?? stage;
+  const worldAt = celestialEphemeris(stage, s.time);
+  const body = dominantBody(stage, s.position, s.time);
+  if (!body) return undefined;
   let p = s.position,
     v = s.velocity,
     t = s.time,
-    m = b.mass;
-  const accel = (pos: Vec, vel: Vec, time: number, mass: number) => {
-    const dir = change.vector
-      ? scale(change.vector, 1 / Math.max(length(change.vector), 1e-12))
-      : change.heading
-        ? resolveHeading(stage, pos, vel, time, change.heading)
-        : { x: 0, y: 0 };
-    return add(gravity(stage, pos, time), scale(dir, b.thrust / mass));
-  };
-  for (let i = 0; i < steps; i++) {
-    // Midpoint step: enough for a burn of a few tenths of a second.
-    const a1 = accel(p, v, t, m);
-    const pm = add(p, scale(v, dt / 2)),
-      vm = add(v, scale(a1, dt / 2));
-    const a2 = accel(pm, vm, t + dt / 2, m - (flow * dt) / 2);
-    p = add(p, scale(vm, dt));
-    v = add(v, scale(a2, dt));
+    m = s.mass ?? b.mass;
+  const flow = b.thrust / b.exhaust,
+    fuel = s.fuel ? [...s.fuel] : undefined;
+  const part = s.partIndex ?? 0;
+  let remainingFuel = fuel ? fuel[part] : (b.fuel ?? flow * b.seconds);
+  let direction =
+    s.direction ??
+    (change.heading
+      ? resolveHeading(stage, p, v, t, change.heading)
+      : (change.vector ?? { x: 1, y: 0 }));
+  const end = t + b.seconds;
+  while (t < end - 1e-10) {
+    if (calculationBoundary(worldAt(t), p, t, body.id, s.halfHull)) return undefined;
+    const dt = Math.min(end - t, nextPhysicsBoundary(t) - t);
+    const base = sub(p, scale(direction, s.halfHull ?? 0));
+    const target = change.heading
+      ? resolveHeading(worldAt(t), base, v, t, change.heading)
+      : (change.vector ?? direction);
+    direction = turnTowards(direction, target, attitudeRate(stage, part, fuel) * dt);
+    const spent = Math.min(m - 1e-12, remainingFuel, flow * dt);
+    remainingFuel = Math.max(0, remainingFuel - spent);
+    v = add(v, scale(direction, b.exhaust * Math.log(m / (m - spent))));
+    m -= spent;
+    if (fuel) fuel[part] -= spent;
+    const beforeWorld = worldAt(t),
+      beforeBody = beforeWorld.bodies.find((q) => q.id === body.id)!;
+    const relativePosition = sub(p, bodyPosition(beforeWorld, beforeBody, t));
+    const relativeVelocity = sub(v, bodyVelocity(beforeWorld, beforeBody, t));
+    const [r, rv] = nativeRk4(
+      (position) => nativeAttraction(position, { x: 0, y: 0 }, body.mu, body.radius * 0.2),
+      relativePosition,
+      relativeVelocity,
+      t,
+      dt,
+    );
+    const afterWorld = worldAt(t + dt),
+      afterBody = afterWorld.bodies.find((q) => q.id === body.id)!;
+    p = add(bodyPosition(afterWorld, afterBody, t + dt), r);
+    v = add(bodyVelocity(afterWorld, afterBody, t + dt), rv);
     t += dt;
-    m -= flow * dt;
+    if (calculationBoundary(worldAt(t), p, t, body.id, s.halfHull)) return undefined;
   }
-  return { position: p, velocity: v, time: t };
+  return {
+    ...s,
+    position: p,
+    velocity: v,
+    time: t,
+    direction,
+    mass: m,
+    fuel,
+    world:
+      stage.bodies.some((b) => b.dynamic) || stage.objects.some((o) => o.dynamic)
+        ? worldAt(t)
+        : undefined,
+  };
 }
 /**
  * States right after each previewable planned change. `recorded(t)` returns the previous
@@ -272,36 +346,25 @@ export function previewStates(
     const met = seen !== undefined ? recorded(seen) : undefined;
     if (met) {
       const after = applyChange(stage, met, change);
+      if (!after) {
+        chain = undefined;
+        continue;
+      }
       out.push({ change, state: after, before: met });
       chain = after;
       continue;
     }
     if (change.at === 'apoapsis' || change.at === 'periapsis') {
       const from = chain ?? recorded(change.time);
-      before = from && keplerApsis(stage, from, change.at);
-      // Its moment, for drawing on the clock: coast the same two-body orbit to it.
-      if (before && from) {
-        const timed = coastUntil(
+      before =
+        from &&
+        coastUntil(
           stage,
           from,
           { at: change.at },
           undefined,
           change.trigger?.ref ? undefined : change.time,
         );
-        if (timed) before = { ...before, time: timed.time };
-      }
-      if (before && change.heading && change.heading.frame !== 'match') {
-        const frame = apsisFrame(stage, from!.position, from!.velocity, from!.time, change.at);
-        if (frame) {
-          const after = {
-            ...before,
-            velocity: add(before.velocity, scale(headingIn(frame, change.heading), change.dv)),
-          };
-          out.push({ change, state: after, before });
-          chain = after;
-          continue;
-        }
-      }
     } else if (
       change.trigger &&
       (change.at === 'after' ||
@@ -327,6 +390,10 @@ export function previewStates(
       continue;
     }
     const after = applyChange(stage, before, change);
+    if (!after) {
+      chain = undefined;
+      continue;
+    }
     out.push({ change, state: after, before });
     chain = after;
   }
@@ -346,6 +413,8 @@ export function coastUntil(
   /** Start waiting only from this time (an item armed by its own clock time). */
   armedAt?: number,
 ): PreviewState | undefined {
+  stage = from.world ?? stage;
+  const worldAt = celestialEphemeris(stage, from.time);
   const body = referenceBody(stage, from.position, from.time);
   if (!body || !(body.mu > 0)) return;
   const c0 = bodyPosition(stage, body, from.time),
@@ -355,18 +424,30 @@ export function coastUntil(
   const at = (dt: number): PreviewState => {
     const s = propagate(body.mu, r0, v0, dt);
     const t = from.time + dt;
+    const world = worldAt(t),
+      currentBody = world.bodies.find((q) => q.id === body.id)!;
     return {
-      position: add(bodyPosition(stage, body, t), s.r),
-      velocity: add(bodyVelocity(stage, body, t), s.v),
+      ...from,
+      world: world === stage ? undefined : world,
+      position: add(bodyPosition(world, currentBody, t), s.r),
+      velocity: add(bodyVelocity(world, currentBody, t), s.v),
       time: t,
     };
   };
-  if (trigger.at === 'after') return at(Math.max(0, trigger.delay ?? 0));
+  const safe = (s: PreviewState) =>
+    !calculationBoundary(worldAt(s.time), s.position, s.time, body.id, from.halfHull);
+  if (!safe(from)) return undefined;
+  if (trigger.at === 'after') {
+    const duration = Math.max(0, trigger.delay ?? 0);
+    for (let dt = 0; dt < duration; dt += 0.05) if (!safe(at(dt))) return undefined;
+    const result = at(duration);
+    return safe(result) ? result : undefined;
+  }
   const fired = (a: PreviewState, b: PreviewState) =>
     triggerFired(
       trigger,
-      triggerReading(stage, a.position, a.velocity, a.time, trigger.phaseTarget, body.id),
-      triggerReading(stage, b.position, b.velocity, b.time, trigger.phaseTarget, body.id),
+      triggerReading(worldAt(a.time), a.position, a.velocity, a.time, trigger.phaseTarget, body.id),
+      triggerReading(worldAt(b.time), b.position, b.velocity, b.time, trigger.phaseTarget, body.id),
       refId ? { [refId]: from.time } : undefined,
     );
   const step = 0.05;
@@ -374,9 +455,12 @@ export function coastUntil(
   // Nothing after the mission ends can be planned for: search no further than its clock.
   const limit = typeof stage.rules.maxTime === 'number' ? stage.rules.maxTime : from.time + 600;
   const horizon = Math.min(first + 600, Math.max(first, limit - from.time));
+  for (let dt = 0; dt < first; dt += 0.05) if (!safe(at(dt))) return undefined;
   let prev = at(first);
+  if (!safe(prev)) return undefined;
   for (let dt = first + step; dt <= horizon; dt += step) {
     const next = at(dt);
+    if (!safe(next)) return undefined;
     if (fired(prev, next)) {
       let lo = dt - step,
         hi = dt;

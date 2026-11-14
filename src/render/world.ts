@@ -548,7 +548,7 @@ export function drawWorld(canvas: HTMLCanvasElement, s: DrawState) {
     ctx.fillStyle = '#9ccebd';
     ctx.fillRect(a.x - 2, a.y - 2, 4, 4);
   }
-  if (s.orbits?.length && !foreground) drawOrbitSketches(ctx, s.orbits, c, w, h);
+  if (s.orbits?.length && !foreground) drawOrbitSketches(ctx, s.orbits, c, w, h, s.stage);
   if (s.miss && !foreground) {
     const a = screen(s.miss.craft),
       b = screen(s.miss.target);

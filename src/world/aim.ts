@@ -1,5 +1,7 @@
+import { celestialEphemeris } from './ephemeris';
+import { calculationBoundary } from './calculation-domain';
 /* Aiming calculator (the orbit calculator's time axis; AGENTS.md exception).
- * From one state, the two-body path around the body pulling hardest at that moment,
+ * From one state, the two-body path around the body selected by relative perturbation,
  * propagated in time analytically, and how close it comes to a mission target whose
  * motion is scripted. Only that one body's gravity: no target gravity, other bodies,
  * atmosphere, burn duration or contact. A calculation the player aims with, never a
@@ -9,7 +11,7 @@ import { bodyPosition, bodyVelocity, objectPosition } from './celestial';
 import { dominantBody } from './conic';
 import type { Body, Stage, WorldObject } from './types';
 
-export type AimState = { position: Vec; velocity: Vec; time: number };
+export type AimState = { position: Vec; velocity: Vec; time: number; world?: Stage };
 
 const stumpffC = (z: number) =>
   z > 1e-8
@@ -92,14 +94,16 @@ export function propagate(mu: number, r0: Vec, v0: Vec, dt: number): { r: Vec; v
 }
 
 /**
- * The calculator's path from a state: the two-body conic around the body pulling
- * hardest, re-based on a new body whenever another one starts pulling harder
- * (patched conics). Each moment still uses one body's gravity only. Ends where it
- * meets the current body's surface or at `until`.
+ * The calculator's path from a state: the two-body conic around the influence body
+ * selected at the start. Stops at influence, air or contact boundaries; never
+ * rebases onto another body or simulates the flight beyond the calculation domain.
  */
 export function twoBodyPath(stage: Stage, from: AimState, until = from.time + 600) {
+  stage = from.world ?? stage;
+  const worldAt = celestialEphemeris(stage, from.time);
   const first = dominantBody(stage, from.position, from.time);
-  if (!first || !(first.mu > 0)) return undefined;
+  if (!first || !(first.mu > 0) || calculationBoundary(stage, from.position, from.time, first.id))
+    return undefined;
   type Segment = { body: Body; t0: number; r0: Vec; v0: Vec };
   const segments: Segment[] = [];
   const begin = (body: Body, time: number, position: Vec, velocity: Vec) =>
@@ -111,44 +115,44 @@ export function twoBodyPath(stage: Stage, from: AimState, until = from.time + 60
     });
   begin(first, from.time, from.position, from.velocity);
   const local = (seg: Segment, time: number) => {
+    const world = worldAt(time),
+      body = world.bodies.find((b) => b.id === seg.body.id)!;
     const s = propagate(seg.body.mu, seg.r0, seg.v0, time - seg.t0);
     return {
-      position: add(bodyPosition(stage, seg.body, time), s.r),
-      velocity: add(bodyVelocity(stage, seg.body, time), s.v),
+      position: add(bodyPosition(world, body, time), s.r),
+      velocity: add(bodyVelocity(world, body, time), s.v),
       height: length(s.r) - seg.body.radius,
     };
   };
-  // Walk forward once to find the hand-overs and the surface contact.
-  const steps = 1200,
-    dt = Math.max(1e-3, (until - from.time) / steps);
+  const dt = Math.min(0.05, Math.max(0.001, (until - from.time) / 1200));
   let end = until,
     impactBody: Body | undefined;
-  for (let t = from.time + dt; t <= until + 1e-9; t += dt) {
-    const seg = segments.at(-1)!;
-    const s = local(seg, t);
-    if (s.height < 0) {
-      // Bisect the contact moment.
-      let a = t - dt,
-        b = t;
-      for (let i = 0; i < 40; i++) {
+  let boundary: ReturnType<typeof calculationBoundary>;
+  for (let t = from.time + dt; t <= until + dt / 2; t += dt) {
+    const time = Math.min(t, until),
+      seg = segments[0],
+      state = local(seg, time);
+    const reason = calculationBoundary(worldAt(time), state.position, time, first.id);
+    if (reason) {
+      let a = Math.max(from.time, time - dt),
+        b = time;
+      for (let i = 0; i < 35; i++) {
         const m = (a + b) / 2;
-        if (local(seg, m).height < 0) b = m;
+        if (calculationBoundary(worldAt(m), local(seg, m).position, m, first.id)) b = m;
         else a = m;
       }
-      end = b;
-      impactBody = seg.body;
+      end = a;
+      boundary = reason;
       break;
     }
-    const next = dominantBody(stage, s.position, t);
-    if (next && next.id !== seg.body.id && next.mu > 0) begin(next, t, s.position, s.velocity);
   }
   const at = (time: number) => {
     const t = Math.min(Math.max(time, from.time), end);
     let seg = segments[0];
     for (const s of segments) if (s.t0 <= t + 1e-12) seg = s;
-    return { ...local(seg, t), body: seg.body };
+    return { ...local(seg, t), body: worldAt(t).bodies.find((b) => b.id === seg.body.id)! };
   };
-  return { body: first, end, impactBody, at };
+  return { body: first, end, impactBody, boundary, at, worldAt };
 }
 
 export type AimTarget =
@@ -200,11 +204,11 @@ export type Approach = {
 function targetState(stage: Stage, t: AimTarget, time: number) {
   if (t.kind === 'body')
     return {
-      position: bodyPosition(stage, t.body, time),
-      velocity: bodyVelocity(stage, t.body, time),
+      position: bodyPosition(stage, stage.bodies.find((b) => b.id === t.id) ?? t.body, time),
+      velocity: bodyVelocity(stage, stage.bodies.find((b) => b.id === t.id) ?? t.body, time),
     };
-  const p = objectPosition(stage, t.object, time),
-    q = objectPosition(stage, t.object, time + 1e-3);
+  const p = objectPosition(stage, stage.objects.find((o) => o.id === t.id) ?? t.object, time),
+    q = objectPosition(stage, stage.objects.find((o) => o.id === t.id) ?? t.object, time + 1e-3);
   return { position: p, velocity: scale(sub(q, p), 1e3) };
 }
 
@@ -225,7 +229,7 @@ export function closestApproach(
   const end = path.end;
   const gap = (time: number) => {
     const c = path.at(time),
-      t = targetState(stage, target, time);
+      t = targetState(path.worldAt(time), target, time);
     return { c, t, d: length(sub(c.position, t.position)) };
   };
   const reach = (d: number) => target.kind === 'body' && d <= target.radius + 1e-9;
@@ -266,10 +270,10 @@ export function closestApproach(
   const landedOn =
     path.impactBody && target.kind === 'body' && path.impactBody.id === target.body.id;
   const offset = sub(g.c.position, g.t.position);
-  const centre = bodyPosition(stage, g.c.body, time);
+  const centre = bodyPosition(path.worldAt(time), g.c.body, time);
   const radial = sub(g.t.position, centre);
   const out = scale(radial, 1 / Math.max(length(radial), 1e-12));
-  const along = sub(g.c.velocity, bodyVelocity(stage, g.c.body, time));
+  const along = sub(g.c.velocity, bodyVelocity(path.worldAt(time), g.c.body, time));
   const fwd = scale(along, 1 / Math.max(length(along), 1e-12));
   return {
     target,

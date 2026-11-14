@@ -9,6 +9,8 @@ import type { Body, Stage } from './types';
 import { bodyPosition, bodyVelocity } from './celestial';
 
 export type Conic = {
+  world?: Stage;
+  time?: number;
   body: Body;
   /** Body centre (the focus) and its velocity at the sampled time. */
   focus: Vec;
@@ -45,7 +47,6 @@ export type Conic = {
   escapeSpeed: number;
 };
 
-/** The body with the strongest pull (mu / r²) at a point. */
 /** The body whose orbit the craft is on: the sphere of influence it is in. */
 export function dominantBody(stage: Stage, position: Vec, time: number): Body | undefined {
   return influenceBody(stage, position, time);
@@ -128,13 +129,20 @@ export function conicOf(
 ): Conic | undefined {
   const body = calculatorBody(stage, position, time);
   if (!body) return undefined;
-  return conicAround(
-    body,
-    bodyPosition(stage, body, time),
-    bodyVelocity(stage, body, time),
-    position,
-    velocity,
-  );
+  return {
+    world:
+      stage.bodies.some((b) => b.dynamic) || stage.objects.some((o) => o.dynamic)
+        ? stage
+        : undefined,
+    time,
+    ...conicAround(
+      body,
+      bodyPosition(stage, body, time),
+      bodyVelocity(stage, body, time),
+      position,
+      velocity,
+    ),
+  };
 }
 
 /** World point at true anomaly ν. */

@@ -3,7 +3,7 @@ import { bodyPosition, gravity } from './celestial.ts';
 import { add, scale, type Vec } from '../physics/vector.ts';
 import { nativeGravity } from '../physics/nonlinear-native';
 export type BodyState = { position: Vec; velocity: Vec };
-export function dynamicView(stage: Stage, run: Run): Stage {
+export function dynamicView(stage: Stage, run: Pick<Run, 'time' | 'bodies' | 'objects'>): Stage {
   return run.bodies || run.objects
     ? {
         ...stage,
@@ -30,7 +30,11 @@ export function dynamicView(stage: Stage, run: Run): Stage {
       }
     : stage;
 }
-export function advanceBodies(stage: Stage, run: Run, dt: number) {
+export function advanceBodies(
+  stage: Stage,
+  run: Pick<Run, 'time' | 'bodies' | 'objects'>,
+  dt: number,
+) {
   if (!run.bodies && !run.objects) return;
   // Massless spacecraft/debris follow gravity without perturbing astronomical bodies.
   const objectWorld = run.objects ? dynamicView(stage, run) : stage;
@@ -63,7 +67,7 @@ export function advanceBodies(stage: Stage, run: Run, dt: number) {
         position: s.velocity,
         velocity: nativeGravity(
           world,
-          world.bodies.filter((b) => b.id !== ids[i] && b.kind !== 'barycenter' && b.mu > 0),
+          world.bodies.filter((b) => b.id !== ids[i] && b.mu > 0),
           s.position,
           time,
           bodyPosition,

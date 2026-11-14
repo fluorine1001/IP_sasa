@@ -1,7 +1,7 @@
 // 계산기 예측(연소 뒤 근점/원점)과 실제 비행 비교: node scripts/calc-fidelity.mjs
 // How well the calculator's after-burn orbit matches the real flight (record of the same plan).
 import { createServer } from 'vite';
-import { readdir, readFile } from 'node:fs/promises';
+import { readdir, readFile, writeFile } from 'node:fs/promises';
 const server = await createServer({
   configFile: false,
   logLevel: 'error',
@@ -10,7 +10,9 @@ const server = await createServer({
 });
 const { parseStage } = await server.ssrLoadModule('/src/stages/validation.ts');
 const { execute } = await server.ssrLoadModule('/src/world/engine.ts');
-const { previewStates } = await server.ssrLoadModule('/src/world/plan-preview.ts');
+const { previewStates, recordedPreviewState } = await server.ssrLoadModule(
+  '/src/world/plan-preview.ts',
+);
 const { replayAt } = await server.ssrLoadModule('/src/world/replay.ts');
 const { segmentLength } = await server.ssrLoadModule('/src/world/hull.ts');
 const { influenceBody, bodyPosition, bodyVelocity } =
@@ -32,6 +34,7 @@ const apsides = (s, st) => {
     apo: e < 0 ? a * (1 + ecc) - b.radius : Infinity,
   };
 };
+const report = [];
 for (const f of await readdir('data/stages')) {
   const s = parseStage(JSON.parse(await readFile('data/stages/' + f, 'utf8')));
   if (!s.referencePlans[0] || s.track === 'tutorial') continue;
@@ -39,12 +42,12 @@ for (const f of await readdir('data/stages')) {
     r = execute(s, p, true);
   const at = (t) => {
     const fr = replayAt(r.frames, t, r.plan, segmentLength(s));
-    return fr && { position: fr.position, velocity: fr.velocity, time: fr.time };
+    return fr && recordedPreviewState(s, fr);
   };
   for (const { change, state } of previewStates(
     s,
     p,
-    (t) => (t <= r.time ? at(Math.max(0, t - 1e-3)) : undefined),
+    (t) => (t <= r.time ? at(Math.max(0, t - 1e-6)) : undefined),
     undefined,
     Object.fromEntries(Object.entries(r.blackbox ?? {}).map(([k, e]) => [k, e.time])),
   )) {
@@ -53,10 +56,18 @@ for (const f of await readdir('data/stages')) {
       change.id;
     const done = r.firedAt?.[cutId];
     if (done === undefined) continue;
-    const real = at(done + 0.02);
+    const real = at(done);
     if (!real) continue;
     const A = apsides(s, state),
       B = apsides(s, real);
+    const passed =
+      A.body === B.body &&
+      ['peri', 'apo'].every((k) =>
+        Number.isFinite(A[k]) && Number.isFinite(B[k])
+          ? Math.abs(A[k] - B[k]) <= Math.max(0.01, Math.abs(B[k]) * 0.01)
+          : A[k] === B[k],
+      );
+    report.push({ order: s.order, change: change.label, predicted: A, actual: B, passed });
     const f3 = (x) => (Number.isFinite(x) ? x.toFixed(3) : '탈출');
     console.log(
       s.order,
@@ -71,4 +82,14 @@ for (const f of await readdir('data/stages')) {
     );
   }
 }
+if (process.argv.includes('--write'))
+  await writeFile(
+    'data/fidelity-report.json',
+    JSON.stringify(
+      report,
+      (_k, v) => (typeof v === 'number' && !Number.isFinite(v) ? 'escape' : v),
+      2,
+    ) + '\n',
+  );
+if (!report.length || report.some((r) => !r.passed)) process.exitCode = 1;
 await server.close();

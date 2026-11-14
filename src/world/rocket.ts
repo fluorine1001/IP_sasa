@@ -6,7 +6,6 @@ import { add, dot, sub, length, scale, unit } from '../physics/vector.ts';
 import { burn, engineSetting, hybridFloat, separationReset } from '../physics/hybrid-kernel';
 import {
   resolveHeadingNear,
-  relativeTo,
   triggerFired,
   triggerReading,
   type Heading,
@@ -447,17 +446,6 @@ export function poweredStep(run: Run, stage: Stage, dt: number, actor?: Detached
       else run.rocket.ignitions[index] = setting.ignitions;
       state.throttle = setting.throttle;
       pending.lit = true;
-    }
-    // A burn against the motion relative to a target ends once that motion along the
-    // burn is gone: matching cannot overshoot, so its size never has to be guessed.
-    if (pending.lit && pending.heading?.frame === 'match') {
-      const v = relativeTo(
-        stage,
-        actor?.velocity ?? run.velocity,
-        run.time,
-        pending.heading.targetId,
-      );
-      pending.remaining = Math.min(pending.remaining, Math.max(0, -dot(v, state.direction)));
     }
     if (pending.lit && state.throttle > 0) {
       const mass = actor ? actor.dryMass + actor.fuel : rocketMass(stage, run),

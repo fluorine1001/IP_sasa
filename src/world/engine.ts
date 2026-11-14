@@ -37,6 +37,7 @@ import {
   bodyPosition,
   bodyVelocity,
   gravity,
+  influenceField,
   objectPosition,
   objectVelocity,
 } from './celestial.ts';
@@ -51,10 +52,8 @@ import {
 import { nativeRk4 } from '../physics/nonlinear-native';
 import { flightOutcome, hybridFloat } from '../physics/hybrid-kernel';
 import type { DvBurn, Impulse, Observation, RoutePlan, Run, Stage, WorldObject } from './types.ts';
-export const WORLD_STEP = 0.01;
-export function nextPhysicsBoundary(time: number) {
-  return (Math.floor((time + 1e-9) / WORLD_STEP) + 1) * WORLD_STEP;
-}
+import { WORLD_STEP, nextPhysicsBoundary } from './physics-clock';
+export { WORLD_STEP, nextPhysicsBoundary } from './physics-clock';
 export function createRun(stage: Stage, plan: RoutePlan, probe = false): Run {
   const start = surfaceLaunch(stage) ?? stage.spawn;
   // A held cold-gas launch sits on the pad until its window (see RoutePlan.launchHold).
@@ -184,8 +183,16 @@ function integrate(
   mass = 1,
   area = 0,
 ): [Vec, Vec] {
-  const acceleration = (p: Vec, v: Vec, t: number) =>
-    add(gravity(stage, p, t), drag(stage, p, v, t, mass, area));
+  // Reuse celestial data at the repeated RK4 midpoint, not the position-dependent force.
+  let sampledTime = NaN,
+    field: ReturnType<typeof influenceField>;
+  const acceleration = (p: Vec, v: Vec, time: number) => {
+    if (time !== sampledTime) {
+      sampledTime = time;
+      field = influenceField(stage, time);
+    }
+    return add(field(p)?.acceleration ?? { x: 0, y: 0 }, drag(stage, p, v, time, mass, area));
+  };
   return nativeRk4(acceleration, p, v, t, dt);
 }
 /** The push a cold-gas command gives now: fixed on the map, or relative to the orbit. */
@@ -537,8 +544,14 @@ export function tick(
         run.reason = '수정 추진의 총량 한도를 넘었습니다.';
         return;
       }
+      const recordedCommands = Object.keys(run.blackbox ?? {}).length;
       recordBlackbox(run, stage);
-      if (record && run.applied.size !== appliedBefore) captureFrame(run, true);
+      if (
+        record &&
+        (run.applied.size !== appliedBefore ||
+          Object.keys(run.blackbox ?? {}).length !== recordedCommands)
+      )
+        captureFrame(run, true);
       // A push that just fired may release reservations chained to it at this instant.
       if (chainedEvents(run).length) continue;
       const nextCommand = Math.min(nextEventTime(run), Math.max(run.time, nextChainedTime(run)));

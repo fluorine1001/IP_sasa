@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { blankStage, newBody, newObject } from '../src/stages/factory';
-import { aimTargets, approachText, closestApproach, propagate } from '../src/world/aim';
+import {
+  aimTargets,
+  approachText,
+  closestApproach,
+  propagate,
+  twoBodyPath,
+} from '../src/world/aim';
 import { integrate } from '../src/physics/orbit';
 import { length, sub } from '../src/physics/vector';
 
@@ -116,7 +122,7 @@ describe('목표 최근접', () => {
 });
 
 describe('천체가 바뀌는 경로', () => {
-  it('행성 영향권을 벗어나면 태양 기준 궤도로 이어 붙인다', () => {
+  it('영향권 경계에서 계산을 끝내고 다른 천체 궤도로 이어 붙이지 않는다', () => {
     const s = blankStage();
     const sun = s.bodies[0];
     sun.mu = 1;
@@ -140,9 +146,12 @@ describe('천체가 바뀌는 경로', () => {
       8,
     )!;
     // A planet-only conic would be hyperbolic and never come back towards the gate.
-    expect(a.atStart).toBe(false);
-    expect(a.inside).toBe(true);
-    expect(a.time).toBeGreaterThan(2.5);
+    expect(a.inside).toBe(false);
+    expect(a.time).toBeLessThan(0.1);
+    const path = twoBodyPath(s, start, 8)!;
+    expect(path.boundary).toBe('influence');
+    expect(path.end).toBeLessThan(0.1);
+    expect(path.at(8).body.id).toBe(planet.id);
   });
 
   it('멀어지기만 하는 대상은 멀어지는 중으로 표시한다', () => {

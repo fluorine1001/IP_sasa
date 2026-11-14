@@ -62,7 +62,7 @@ it('환경 유지 100%는 연속 유지이며 일부 비율은 완전한 시간 
   expect(JSON.stringify(partial.condition)).toContain('coverage');
   expect(JSON.stringify(partial.condition)).toContain('fractionPositive');
 });
-it('상호 중력은 운동량을 보존하고 기체의 상대 가속도는 선택 천체의 중심력이다', () => {
+it('상호 중력은 운동량을 보존하고 기체는 모든 천체의 중력을 합산해 받는다', () => {
   const stage = blankStage(),
     a = stage.bodies[0],
     b = structuredClone(a);
@@ -89,17 +89,21 @@ it('상호 중력은 운동량을 보존하고 기체의 상대 가속도는 선
     { x: -1, y: 0.4 },
     { x: 2, y: 1 },
   ]) {
-    const body = influenceBody(stage, position, 0)!;
-    const whole = gravity(stage, position, 0),
-      acceleration = bodyAcceleration(stage, body, 0);
-    const central = nativeAttraction(
-      position,
-      bodyPosition(stage, body, 0),
-      body.mu,
-      body.radius * 0.2,
+    const whole = gravity(stage, position, 0);
+    const sum = stage.bodies.reduce(
+      (s, body) => {
+        const f = nativeAttraction(
+          position,
+          bodyPosition(stage, body, 0),
+          body.mu,
+          body.radius * 0.2,
+        );
+        return { x: s.x + f.x, y: s.y + f.y };
+      },
+      { x: 0, y: 0 },
     );
-    expect(whole.x - acceleration.x).toBeCloseTo(central.x, 12);
-    expect(whole.y - acceleration.y).toBeCloseTo(central.y, 12);
+    expect(whole.x).toBeCloseTo(sum.x, 12);
+    expect(whole.y).toBeCloseTo(sum.y, 12);
   }
 });
 it('휠 단발은 제한된 거리, 연속 입력은 누적, 반대 방향은 즉시 전환한다', () => {

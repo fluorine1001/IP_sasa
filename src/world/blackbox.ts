@@ -43,8 +43,9 @@ type Item = {
   actorId?: string;
   throttle?: number;
   ref?: string;
+  body?: string;
   phaseTarget?: string;
-  heading?: { targetId?: string };
+  heading?: { targetId?: string; body?: string };
 };
 
 function actorOf(run: Run, actorId = 'craft') {
@@ -90,7 +91,12 @@ export function recordBlackbox(run: Run, stage: Stage) {
     if (actor) {
       entry.position = { ...craftCenter(stage, run, actorId) };
       entry.velocity = { ...actor.velocity };
-      const body = referenceBody(stage, actor.position, run.time);
+      const body = referenceBody(
+        stage,
+        actor.position,
+        run.time,
+        item?.body ?? item?.heading?.body,
+      );
       if (body) {
         const r = sub(actor.position, bodyPosition(stage, body, run.time)),
           v = sub(actor.velocity, bodyVelocity(stage, body, run.time));

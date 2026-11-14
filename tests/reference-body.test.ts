@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { blankStage } from '../src/stages/factory';
 import { influenceBody } from '../src/world/celestial';
 import { triggerFired, triggerReading, resolveHeading } from '../src/world/heading';
-it('altitude uses the current influence even when armed elsewhere', () => {
+it('an unnamed reading is taken around the body the craft is around at that point', () => {
   const stage = blankStage(),
     p = stage.bodies[0];
   Object.assign(p, { id: 'planet', mu: 1, radius: 1, position: { x: 0, y: 0 } });

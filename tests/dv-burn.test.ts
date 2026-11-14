@@ -113,7 +113,7 @@ describe('Δv 연소 예약', () => {
 });
 
 describe('궤도 기준 방향', () => {
-  it('진행·반대·바깥·안쪽은 가장 강하게 당기는 천체에 대한 운동으로 정한다', () => {
+  it('진행은 기준 천체에 대한 실제 운동 방향, 바깥은 중심에서 멀어지는 방향, 기울기는 지도 위 반시계', () => {
     const stage = deepSpace();
     const body = newBody();
     body.mu = 1;
@@ -124,11 +124,21 @@ describe('궤도 기준 방향', () => {
       v = { x: -0.7, y: 0 };
     const pro = resolveHeading(stage, at, v, 0, { frame: 'prograde', angle: 0 });
     const out = resolveHeading(stage, at, v, 0, { frame: 'outward', angle: 0 });
-    const tilted = resolveHeading(stage, at, v, 0, { frame: 'prograde', angle: 90 });
+    const clockwise = resolveHeading(stage, at, v, 0, { frame: 'prograde', angle: -90 });
     expect(pro.x).toBeCloseTo(-1);
     expect(out.y).toBeCloseTo(1);
-    expect(length(sub(tilted, out))).toBeLessThan(1e-12);
+    // Turning −x clockwise by 90° points +y: here that is straight out.
+    expect(length(sub(clockwise, out))).toBeLessThan(1e-12);
     expect(resolveHeading(stage, at, v, 0, { frame: 'inward', angle: 0 }).y).toBeCloseTo(-1);
+    // Climbing while moving round: prograde follows the actual motion, not the horizon.
+    const climbing = { x: -0.6, y: 0.8 };
+    const along = resolveHeading(stage, at, climbing, 0, { frame: 'prograde', angle: 0 });
+    expect(along.x).toBeCloseTo(-0.6);
+    expect(along.y).toBeCloseTo(0.8);
+    // Straight out tilted 90° counter-clockwise is level with the ground (−x here).
+    const level = resolveHeading(stage, at, climbing, 0, { frame: 'outward', angle: 90 });
+    expect(level.x).toBeCloseTo(-1);
+    expect(level.y).toBeCloseTo(0);
   });
 
   it('냉가스 추진도 궤도 기준 방향과 세기로 예약할 수 있다', () => {

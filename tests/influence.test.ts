@@ -23,7 +23,7 @@ const system = (mass = 1e-5) => {
   stage.bodies = [primary, secondary];
   return stage;
 };
-it('all representations give the selected central acceleration in the moving frame', () => {
+it('every representation sums all pulls; the reference choice ignores listing order', () => {
   for (const mode of ['fixed', 'rails', 'dynamic'] as const) {
     const stage = system(0.2);
     if (mode === 'fixed') {
@@ -42,16 +42,16 @@ it('all representations give the selected central acceleration in the moving fra
       { x: 15, y: -3 },
     ]) {
       const body = influenceBody(stage, position, 0)!;
-      const actual = gravity(stage, position, 0),
-        a = bodyAcceleration(stage, body, 0);
-      const central = nativeAttraction(
-        position,
-        bodyPosition(stage, body, 0),
-        body.mu,
-        body.radius * 0.2,
+      const actual = gravity(stage, position, 0);
+      const sum = stage.bodies.reduce(
+        (s, b) => {
+          const f = nativeAttraction(position, bodyPosition(stage, b, 0), b.mu, b.radius * 0.2);
+          return { x: s.x + f.x, y: s.y + f.y };
+        },
+        { x: 0, y: 0 },
       );
-      expect(actual.x - a.x).toBeCloseTo(central.x, 12);
-      expect(actual.y - a.y).toBeCloseTo(central.y, 12);
+      expect(actual.x).toBeCloseTo(sum.x, 12);
+      expect(actual.y).toBeCloseTo(sum.y, 12);
       expect(
         influenceBody({ ...stage, bodies: [...stage.bodies].reverse() }, position, 0)?.id,
       ).toBe(body.id);

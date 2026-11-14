@@ -4,17 +4,22 @@ import { dominantBody } from './conic';
 import type { Stage } from './types';
 
 /**
- * Directions in the orbit's own frame. Orbital principles are stated this way
- * ("burn prograde at periapsis"), so the plan is written this way too.
- * The frame is the craft's motion relative to the body with the strongest pull.
+ * Directions read from what the player sees: "진행" is the craft's actual motion
+ * relative to the reference body, "바깥" points straight away from that body's centre.
+ * The reference body is fixed when the reservation is armed (see settleBody).
  */
 export type HeadingFrame = 'prograde' | 'retrograde' | 'outward' | 'inward' | 'match';
 export type Heading = {
   frame: HeadingFrame;
   /** For 'match': the object or body whose relative motion the burn cancels. */
   targetId?: string;
-  /** Degrees. Along/against motion: + tilts toward outward. Outward/inward: + tilts toward prograde. */
+  /** Degrees turned from the frame's direction on the map: + counter-clockwise, − clockwise. */
   angle: number;
+  /**
+   * The body the frame is read around. Unset: chosen when the turn begins (or its
+   * reservation is armed), then kept for as long as it holds — it never switches.
+   */
+  body?: string;
 };
 /**
  * Where an armed command waits after its time: the next highest or lowest point of the
@@ -45,6 +50,8 @@ export type TriggerSpec = {
   /** angle: craft's angle around the body; phase: target's angle minus the craft's (degrees). */
   atAngle?: number;
   phaseTarget?: string;
+  /** The body height, apsis and angle are read around. Unset: fixed when armed. */
+  body?: string;
 };
 export type TriggerReading = {
   body?: string;
@@ -60,9 +67,21 @@ export type TriggerReading = {
 function objectPositionOf(stage: Stage, o: Stage['objects'][number], time: number) {
   return objectPosition(stage, o, time);
 }
-/** A named reference body, or (unset or unknown) the body pulling hardest here and now. */
-export function referenceBody(stage: Stage, position: Vec, time: number, _bodyId?: string) {
-  return dominantBody(stage, position, time);
+/** A named reference body, or (unset or unknown) the body the craft is around here and now. */
+export function referenceBody(stage: Stage, position: Vec, time: number, bodyId?: string) {
+  const named = bodyId ? stage.bodies.find((b) => b.id === bodyId && b.mu > 0) : undefined;
+  return named ?? dominantBody(stage, position, time);
+}
+/** Fix an unnamed reference body to the one the craft is around now (it then never switches). */
+export function settleBody<T extends { body?: string }>(
+  stage: Stage,
+  x: T,
+  position: Vec,
+  time: number,
+): T {
+  if (x.body) return x;
+  const body = dominantBody(stage, position, time);
+  return body ? { ...x, body: body.id } : x;
 }
 const wrap180 = (d: number) => ((((d + 180) % 360) + 360) % 360) - 180;
 /** Radial speed and height above the reference body's surface at a state. */
@@ -128,6 +147,7 @@ export function triggerOf(x: {
   ref?: string;
   atAngle?: number;
   phaseTarget?: string;
+  body?: string;
 }): TriggerSpec | undefined {
   return x.at
     ? {
@@ -137,6 +157,7 @@ export function triggerOf(x: {
         ref: x.ref,
         atAngle: x.atAngle,
         phaseTarget: x.phaseTarget,
+        ...(x.body ? { body: x.body } : {}),
       }
     : undefined;
 }
@@ -155,10 +176,10 @@ const rotate = (v: Vec, radians: number): Vec => ({
 const unit = (v: Vec) => scale(v, 1 / Math.max(length(v), 1e-12));
 
 /**
- * Local horizon frame: "outward" is straight up from the body, "prograde" is horizontal
- * in the direction the craft goes round (counter-clockwise when it has no sideways motion
- * yet). Unlike the velocity direction, this stays steady at the top of a vertical climb,
- * so "at apoapsis, push prograde" always means the sideways push.
+ * The frame directions are read in: "outward" is straight away from the body's centre,
+ * "prograde" is the actual motion relative to the body (what the trail on the map shows).
+ * Only when the craft is at rest relative to the body is prograde the counter-clockwise
+ * horizontal — there is no motion to follow then.
  */
 export function orbitFrame(
   stage: Stage,
@@ -177,22 +198,16 @@ export function orbitFrame(
     return { body, prograde, outward: rotate(prograde, Math.PI / 2), radialSpeed: 0 };
   }
   const outward = unit(r);
-  const sense = senseOverride ?? turningSense(r, v, body.mu);
-  const prograde = rotate(outward, (sense * Math.PI) / 2);
+  const prograde =
+    senseOverride === undefined && length(v) > 1e-6
+      ? unit(v)
+      : rotate(outward, ((senseOverride ?? turningSense(r, v)) * Math.PI) / 2);
   return { body, prograde, outward, radialSpeed: dot(v, outward) };
 }
 
-/**
- * Which way the craft goes round: clockwise only when it clearly does; a straight
- * up-and-down flight counts as counter-clockwise. Shared by every frame so a burn
- * aimed early and re-read at its trigger agree.
- */
-function turningSense(r: Vec, v: Vec, mu: number) {
-  const h = r.x * v.y - r.y * v.x;
-  // Clockwise only when the craft clearly goes round that way: a twentieth of a circular
-  // orbit's angular momentum there. Straight up and down, or nearly, is counter-clockwise,
-  // so the top of a climb never flips "진행 방향" on a speck of sideways speed.
-  return h < -0.05 * Math.sqrt(Math.max(mu, 0) * length(r)) ? -1 : 1;
+/** Which way the craft goes round: the sign of its angular momentum (none: counter-clockwise). */
+function turningSense(r: Vec, v: Vec) {
+  return r.x * v.y - r.y * v.x < 0 ? -1 : 1;
 }
 /**
  * The horizon frame at the next apoapsis or periapsis of the two-body orbit (the same
@@ -216,7 +231,7 @@ export function apsisFrame(
   const e = scale(sub(scale(r, dot(v, v) - body.mu / rl), scale(v, dot(r, v))), 1 / body.mu);
   if (length(e) < 1e-3) return undefined;
   const outward = at === 'periapsis' ? unit(e) : scale(unit(e), -1);
-  const sense = turningSense(r, v, body.mu);
+  const sense = turningSense(r, v);
   return { outward, prograde: rotate(outward, (sense * Math.PI) / 2) };
 }
 /** A heading in a given frame (see resolveHeading). */
@@ -231,8 +246,9 @@ export function headingIn(frame: { prograde: Vec; outward: Vec }, heading: Headi
         : heading.frame === 'outward'
           ? outward
           : scale(outward, -1);
-  const toward =
-    heading.frame === 'prograde' || heading.frame === 'retrograde' ? outward : prograde;
+  // A tilt is a turn on the map: + is counter-clockwise, − clockwise, for every frame.
+  // It never depends on which way the craft goes round, so it has no edge cases.
+  const toward = rotate(base, Math.PI / 2);
   const a = (heading.angle * Math.PI) / 180;
   return unit(add(scale(base, Math.cos(a)), scale(toward, Math.sin(a))));
 }
@@ -244,7 +260,7 @@ export function resolveHeading(
   heading: Heading,
 ): Vec {
   if (heading.frame === 'match') return matchHeading(stage, velocity, time, heading);
-  return headingIn(orbitFrame(stage, position, velocity, time, undefined), heading);
+  return headingIn(orbitFrame(stage, position, velocity, time, undefined, heading.body), heading);
 }
 /**
  * The heading of this moment, keeping the turning sense that brings it closest to
@@ -294,13 +310,6 @@ export function relativeTo(stage: Stage, velocity: Vec, time: number, targetId?:
 }
 /** Short Korean label: "진행 방향", "진행 방향 · 바깥 15°", "바깥 · 진행 10°". */
 export function headingLabel(h: Heading) {
-  if (h.frame === 'match')
-    return (
-      headingNames.match +
-      (h.angle ? ` · ${h.angle > 0 ? '왼쪽' : '오른쪽'} ${Math.abs(h.angle)}°` : '')
-    );
-  if (!h.angle) return headingNames[h.frame];
-  const along = h.frame === 'prograde' || h.frame === 'retrograde';
-  const side = along ? (h.angle > 0 ? '바깥' : '안쪽') : h.angle > 0 ? '진행' : '역진행';
-  return `${headingNames[h.frame]} · ${side} ${Math.abs(h.angle)}°`;
+  const turn = h.angle ? ` · ${h.angle > 0 ? '반시계' : '시계'} ${Math.abs(h.angle)}°` : '';
+  return headingNames[h.frame] + turn;
 }

@@ -129,7 +129,7 @@
     }
   },
   "rules": {
-    "launchLimit": 0,
+    "launchLimit": 1.1,
     "maneuverBudget": 0.1,
     "maxTime": 12,
     "timelineDuration": 12,
@@ -157,10 +157,5 @@
     "seed": 31415,
     "timeLimit": 12
   },
-  "published": true,
-  "learning": {
-    "briefing": "이미 하강 중인 착륙선입니다. 높이와 속력을 관측해 감속을 예약하고, 실제 접촉 기록으로 출력과 끄기 간격을 수정하세요. 남은 연료와 착륙 자세도 확인하세요.",
-    "instruments": [],
-    "cues": []
-  }
+  "published": true
 }

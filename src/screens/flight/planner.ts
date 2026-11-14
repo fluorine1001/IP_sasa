@@ -1,4 +1,3 @@
-import { reservationDefaults } from './reservation-defaults';
 import { launchWindowTime } from '../../world/launch-window';
 import { nameOf } from '../../world/blackbox';
 import {
@@ -175,6 +174,7 @@ export function timelinePlanner(
     altitude?: number;
     atAngle?: number;
     phaseTarget?: string;
+    body?: string;
   };
   const hostFor = (id: string): TriggerHost | undefined => {
     const c = command(id);
@@ -242,19 +242,23 @@ export function timelinePlanner(
                 { heading: { frame: 'prograde' as HeadingFrame, angle: 0 } }
               : { throttle: kind === 'stop' ? 0 : 1 }),
       });
-    // A second or later speed change follows the one before it by default: moving or
-    // retuning the earlier one then carries this one along instead of leaving it at a
-    // clock time that now means a different place on the path.
-    if (['burn', 'push', 'turn', 'ignite', 'stop'].includes(kind)) {
-      const ref = previousOf(p, id);
-      const target = kind === 'burn' ? command(id)?.burn : kind === 'push' ? push(id) : command(id);
-      if (ref !== 'launch' && target) {
-        target.at = 'after';
-        target.ref = ref;
-        target.delay = Math.max(0, round2(time - chainTime(p, ref)));
+    // A new reservation acts at the time it is placed. Event conditions and links to
+    // other reservations are the player's explicit choice; adding one never rewires
+    // another. The one pairing is a cut: it ends its engine's last ignition after a
+    // burn length, so moving that ignition carries its cut (the burn stays one burn).
+    if (kind === 'stop') {
+      const c = command(id)!;
+      const light = (p.engineCommands ?? [])
+        .filter(
+          (v) => v.id !== id && v.actorId === c.actorId && v.time <= time && (v.throttle ?? 0) > 0,
+        )
+        .at(-1);
+      if (light) {
+        c.at = 'after';
+        c.ref = light.id;
+        c.delay = Math.max(0, Math.round((time - chainTime(p, light.id)) * 1000) / 1000);
       }
     }
-    reservationDefaults(stage, p, id, kind, get().record?.box);
     selected = id;
     action?.('reserve');
     changed();
@@ -452,6 +456,9 @@ export function timelinePlanner(
             ),
             trigger.at ?? '',
           ) + fields;
+        // Heights, apsides and angles are read around one named body, never a switching one.
+        if (['apoapsis', 'periapsis', 'angle', 'altitude'].includes(trigger.at ?? ''))
+          fields += bodyPick('atbody', trigger.body);
         if (trigger.at === 'angle' || trigger.at === 'phase')
           fields +=
             (trigger.at === 'phase'
@@ -518,13 +525,7 @@ export function timelinePlanner(
           '</select></label>';
       // Tilt is a fine adjustment of the chosen direction: one compact typed value.
       if (relative)
-        fields += `<label class="dv-field compact">기울기<span class="dv-entry"><input type="number" data-edit="tilt" min="-90" max="90" step="1" value="${relative.angle}" aria-label="기울기 (도)"> °</span><small>${
-          relative.frame === 'match'
-            ? '+ 왼쪽 / − 오른쪽'
-            : relative.frame === 'prograde' || relative.frame === 'retrograde'
-              ? '+ 바깥 / − 안쪽'
-              : '+ 진행 / − 역진행'
-        }</small></label>`;
+        fields += `<label class="dv-field compact">기울기<span class="dv-entry"><input type="number" data-edit="tilt" min="-180" max="180" step="1" value="${relative.angle}" aria-label="기울기 (도)"> °</span><small>+ 반시계 / − 시계</small></label>`;
       if (c?.burn) {
         const estimate = burnEstimate(stage, p, c.id);
         fields += dvField('속력 변화 Δv', 'dv', c.burn.dv, Math.max(0.01, estimate.stageDv));
@@ -712,7 +713,7 @@ export function timelinePlanner(
       }
       if (key === 'tilt') {
         const h = c?.burn?.heading ?? c?.heading ?? impulse?.heading;
-        if (h) h.angle = Math.round(clamp(value, -90, 90));
+        if (h) h.angle = Math.round(clamp(value, -180, 180));
       }
       if (key === 'dv' && c?.burn) c.burn.dv = Math.max(0.001, round3(value));
       if (key === 'launch-dv') p.launchDv = value > 0 ? round3(value) : undefined;
@@ -949,6 +950,24 @@ export function timelinePlanner(
         open(selected);
         return;
       }
+      const framebody = button.dataset.framebody,
+        atbody = button.dataset.atbody;
+      if (framebody !== undefined || atbody !== undefined) {
+        const c = command(selected),
+          impulse = push(selected);
+        if (framebody !== undefined) {
+          const h = c?.burn?.heading ?? c?.heading ?? impulse?.heading;
+          if (h) h.body = framebody || undefined;
+        } else {
+          const target = hostFor(selected);
+          if (target) target.body = atbody || undefined;
+        }
+        action?.('edit');
+        changed();
+        update();
+        open(selected);
+        return;
+      }
       const frame = button.dataset.frame;
       if (frame) {
         const c = command(selected),
@@ -1156,16 +1175,18 @@ export function timelinePlanner(
     );
   }
   function frameButtons(h: Heading | undefined, allowMap: boolean) {
-    return pick(
-      'frame',
-      '방향',
-      [
-        ...frames.map((f) => [f, FRAME_LONG[f]] as const),
-        // Meeting something: a burn against the motion relative to it.
-        ...(matchTargets().length ? ([['match', FRAME_LONG.match]] as const) : []),
-        ...(allowMap ? ([['map', FRAME_LONG.map]] as const) : []),
-      ],
-      h?.frame ?? 'map',
+    return (
+      pick(
+        'frame',
+        '방향',
+        [
+          ...frames.map((f) => [f, FRAME_LONG[f]] as const),
+          // Meeting something: a burn against the motion relative to it.
+          ...(matchTargets().length ? ([['match', FRAME_LONG.match]] as const) : []),
+          ...(allowMap ? ([['map', FRAME_LONG.map]] as const) : []),
+        ],
+        h?.frame ?? 'map',
+      ) + (h && h.frame !== 'match' ? bodyPick('framebody', h.body) : '')
     );
   }
   /**
@@ -1205,6 +1226,20 @@ export function timelinePlanner(
       `<section class="flight-record">${head}<dl>` +
       rows.map(([k, v]) => `<dt>${escape(k)}</dt><dd>${v}</dd>`).join('') +
       '</dl></section>'
+    );
+  }
+  /** Bodies a frame or trigger can be read around (only when there is a choice). */
+  function referenceBodies() {
+    return stage.bodies.filter((b) => b.kind !== 'barycenter' && b.mu > 0);
+  }
+  function bodyPick(kind: 'framebody' | 'atbody', current: string | undefined) {
+    const bodies = referenceBodies();
+    if (bodies.length < 2) return '';
+    return pick(
+      kind,
+      '기준 천체',
+      [['', '걸 때 도는 천체 (그 뒤 고정)'], ...bodies.map((b) => [b.id, b.name] as const)],
+      current ?? '',
     );
   }
   /** A labelled single choice (a native list: one visible answer, the rest on demand). */

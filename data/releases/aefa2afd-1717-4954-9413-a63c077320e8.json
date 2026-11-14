@@ -311,11 +311,12 @@
     "maxTime": 85,
     "worldRadius": 24,
     "sensorSlots": 4,
+    "attempts": 8,
     "commandLimits": {
       "ignite": 3,
       "stop": 3,
       "turn": 3,
-      "separate": 1,
+      "separate": 0,
       "push": 0
     },
     "timelineDuration": 25
@@ -335,7 +336,7 @@
   "launchBodyId": "ffe05052-9a08-42d7-9aa3-c856825202f3",
   "launchAngle": 0,
   "learning": {
-    "briefing": "상승 부스터와 궤도 엔진의 역할을 나눕니다. 상승을 마치고 단을 분리한 뒤, 지도 방향 회전과 출력·끄기를 예약하세요. 실제 기록에서 궤도 띠에 머무는지를 확인하며 수정하세요.",
+    "briefing": "먼저 위로 올라간 뒤 엔진을 꺼 관성 비행을 관측하세요. 가장 높아진 곳에서 옆 방향으로 속도를 더하면 다시 내려오는 정도가 달라집니다. 분사 시간을 하나씩 바꾸고 실제 기록을 비교하세요.",
     "instruments": [
       {
         "id": "peak",
@@ -423,23 +424,9 @@
     "parts": [
       {
         "id": "00566d0b-441d-4e67-8020-0d2f7fa92c40",
-        "name": "상승 부스터",
-        "dryMass": 0.1,
-        "fuelMass": 0.14,
-        "thrust": 1.2,
-        "exhaustSpeed": 3,
-        "area": 0.01,
-        "maxQ": 1,
-        "maxHeat": 2,
-        "ignitionLimit": 1,
-        "turnRate": 3.141592653589793,
-        "maxLandingSpeed": 0.16
-      },
-      {
-        "id": "6d5627bc-b7f4-4fb2-a7e9-080daaf20b3c",
-        "name": "궤도 엔진",
-        "dryMass": 0.2,
-        "fuelMass": 0.22,
+        "name": "비행·제동 엔진",
+        "dryMass": 0.3,
+        "fuelMass": 1.4,
         "thrust": 1.2,
         "exhaustSpeed": 3,
         "area": 0.01,

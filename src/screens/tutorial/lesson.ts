@@ -113,14 +113,8 @@ export function tutorialLesson(root: HTMLElement, steps: Instruction[], signal: 
       selector = visible('[data-edit="output"], [data-edit="angle"]')
         ? '[data-edit="output"], [data-edit="angle"]'
         : '#program-toggle';
-    if (next.id === 'move') {
-      selector = visible('[data-edit="time"]')
-        ? '[data-edit="time"]'
-        : visible('select[data-pick="at"]')
-          ? 'select[data-pick="at"]'
-          : '#timeline-track';
-      hint = '새 출력은 궤도 사건에 맞춰집니다. 언제에서 정한 시각에를 고른 뒤 시각을 바꿔보세요.';
-    }
+    if (next.id === 'move')
+      selector = visible('[data-edit="time"]') ? '[data-edit="time"]' : '#timeline-track';
     if (next.id === 'remove')
       selector = visible('[data-remove]') ? '[data-remove]' : '#program-toggle';
     if (next.id === 'launch' && view.phase === 'plan') {
@@ -190,7 +184,7 @@ export function tutorialLesson(root: HTMLElement, steps: Instruction[], signal: 
     ],
     planning: [
       '예약 하나를 만들고 편집해보세요',
-      '시각 선택 → 출력 예약 → 값 바꾸기 → 시각 옮기기 → 삭제. 새 출력은 궤도 사건에 맞춰집니다. 시각을 옮기려면 언제에서 정한 시각에를 고르세요.',
+      '시각 선택 → 출력 예약 → 값 바꾸기 → 표식 옮기기 → 삭제. 직접 해본 조작에 체크가 남습니다.',
     ],
     flight: [
       '비행을 멈추고 두 기체를 살펴보세요',

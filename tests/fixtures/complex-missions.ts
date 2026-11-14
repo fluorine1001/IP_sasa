@@ -87,7 +87,7 @@ function carrierPlan(): RoutePlan {
     engineCommands: [
       command('separate', 0.63, { separate: true }),
       command('relight', 0.68, {
-        burn: { dv: 0.21, heading: { frame: 'prograde', angle: 0 }, at: 'apoapsis' },
+        burn: { dv: 0.21, heading: { frame: 'outward', angle: 90 }, at: 'apoapsis' },
       }),
     ],
   };
@@ -262,7 +262,7 @@ export function complexMissions(): MissionCase[] {
       impulses: [],
       engineCommands: [
         command('relight', 1, {
-          burn: { dv: 0.22, heading: { frame: 'prograde', angle: 0 }, at: 'apoapsis' },
+          burn: { dv: 0.22, heading: { frame: 'outward', angle: 90 }, at: 'apoapsis' },
         }),
         ...s.rocket!.payloads.map((p, i) =>
           command(`release-${i}`, 16 + i * 0.2, { releasePayload: p.id }),

@@ -47,10 +47,10 @@ export function bodyAcceleration(stage: Stage, body: Body, time: number): Vec {
   });
 }
 /**
- * One rule for every arrangement: minimise the perturbation left in a body's
- * accelerating frame, |G - A_b - g_b| / |g_b|. Positions and velocities are never
- * remapped at a boundary; only the selected acceleration changes.
- * Build once when sampling many positions at the same celestial instant.
+ * Which body a craft is "around": the one whose accelerating frame leaves the smallest
+ * perturbation, |G - A_b - g_b| / |g_b|. This only names a reference (for readouts, the
+ * one-body calculator and the first choice of a reservation's frame); it never changes
+ * the force. Build once when sampling many positions at the same celestial instant.
  */
 export function influenceField(stage: Stage, time: number) {
   const candidates = stage.bodies
@@ -76,8 +76,9 @@ export function influenceBody(stage: Stage, position: Vec, time: number): Body |
   return influenceField(stage, time)(position)?.body;
 }
 export const calculatorBody = influenceBody;
+/** Every body pulls, everywhere: one continuous rule, no boundaries in the force. */
 export function gravity(stage: Stage, position: Vec, time: number): Vec {
-  return influenceField(stage, time)(position)?.acceleration ?? { x: 0, y: 0 };
+  return nativeGravity(stage, stage.bodies, position, time, bodyPosition);
 }
 export function previewStage(stage: Stage, estimates: Record<string, number>): Stage {
   return {

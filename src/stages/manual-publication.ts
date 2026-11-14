@@ -48,7 +48,6 @@ export function manualPublication(stage: Stage, options: { margins?: boolean } =
       );
     const bad = planMargin(stage, result.successes[0], {
       reaimLast: true,
-      calculatedPrecision: true,
       stopAfter: 3,
       maxMilliseconds: 30000,
     }).filter((c) => !c.won);

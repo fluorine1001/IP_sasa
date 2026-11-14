@@ -34,7 +34,6 @@ test('단일 훈련에서 실제 편집·분리·재점화·재생·한 변수 �
   await page.locator('#timeline-time').fill('2.4');
   await page.locator('[data-tool="ignite"]').click();
   await page.locator('[data-edit="output"]').fill('50');
-  await page.locator('#command-popover select[data-pick="at"]').selectOption('');
   await page.locator('[data-edit="time"]').fill('2.8');
   await page.locator('[data-remove]').click();
   await expect(page.locator('#training-progress')).toHaveText('2 / 7');

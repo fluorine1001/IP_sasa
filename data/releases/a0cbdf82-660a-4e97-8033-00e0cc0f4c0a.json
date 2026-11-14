@@ -3,7 +3,7 @@
   "id": "a0cbdf82-660a-4e97-8033-00e0cc0f4c0a",
   "order": 4,
   "title": "지구에서 화성의 위성으로",
-  "description": "지구 주변 궤도에서 출발해 화성의 궤도 띠 안에서 한 바퀴를 완성하세요.",
+  "description": "표시된 넓은 궤도 띠 안에서 한 바퀴를 완성하세요.",
   "theme": "frontier",
   "bodies": [
     {
@@ -334,14 +334,13 @@
   ],
   "goalMode": "all",
   "spawn": {
-    "placed": true,
     "position": {
-      "x": 3.14,
+      "x": 3.095,
       "y": 0
     },
     "velocity": {
       "x": 0,
-      "y": 1.00548
+      "y": 0.816496580927726
     }
   },
   "rules": {
@@ -350,6 +349,7 @@
     "maxTime": 100,
     "worldRadius": 24,
     "sensorSlots": 4,
+    "attempts": 5,
     "commandLimits": {
       "ignite": 3,
       "stop": 3,
@@ -372,9 +372,10 @@
     "seed": 31415
   },
   "published": true,
+  "launchBodyId": "7f8ebeda-2469-4885-bebc-97545bf7e0d8",
   "launchAngle": 0,
   "learning": {
-    "briefing": "지구의 낮은 궤도에서 출발합니다. 작은 출발 부스터를 분리하고, 지도 방향의 전이와 화성에서의 포획을 나누어 계획하세요. 영향권을 지난 뒤에는 새 비행 기록으로 궤도 띠를 겨냥하세요.",
+    "briefing": "1단으로 지구를 떠나 화성 쪽으로 가세요. 다 쓴 1단은 버리고, 화성에 가장 가까워질 때 2단을 켜 붙잡힐 만큼 느려져야 합니다. 제동이 끝나면 2단도 떼어 내 가벼운 위성만 표시된 띠를 돕니다. 출발 방향과 제동 시각을 하나씩 바꿔 비교하세요.",
     "instruments": [
       {
         "id": "approach",
@@ -449,8 +450,8 @@
         "maxQ": 2,
         "maxHeat": 2,
         "turnRate": 3.141592653589793,
-        "dryMass": 0.1,
-        "fuelMass": 0.04,
+        "dryMass": 0.3,
+        "fuelMass": 0.55,
         "thrust": 2.5,
         "exhaustSpeed": 2,
         "ignitionLimit": 1

@@ -1,5 +1,4 @@
 import { claimLabel, haloText, leaderLabel, resetLabels } from './annotate';
-import { paintInfluenceBoundary } from './influence-boundary';
 import { palette } from '../ui/palette';
 import { canvasFont } from './fonts';
 import { drawOrbitSketches, type OrbitSketch } from './orbit-overlay';
@@ -202,7 +201,6 @@ export function drawWorld(canvas: HTMLCanvasElement, s: DrawState) {
     }
     ctx.restore();
     backdrop(ctx, w, h, c);
-    paintInfluenceBoundary(ctx, s.stage, t, c, w, h);
   }
   if (s.divergence && !foreground) {
     const p = screen(s.divergence.position);

@@ -23,7 +23,7 @@ export const ko = {
   'settings.trails': '지나온 궤적',
   'settings.reducedMotion': '장식 움직임 줄이기',
   'settings.play': '플레이',
-  'settings.orbitTool': '궤도 계산기',
+  'settings.orbitTool': '궤도 계산기 (한 천체 근사)',
   'settings.briefing': '임무 브리핑 자동 표시',
   'settings.data': '저장 데이터',
   'settings.reset': '진행 기록 지우기',

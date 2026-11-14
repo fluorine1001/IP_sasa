@@ -78,13 +78,13 @@ export function burnEstimate(stage: Stage, plan: RoutePlan, id: string) {
 export function frameDiagram(h: Heading) {
   // A relative-motion burn has no orbit-frame picture; its target and Δv say it all.
   if (h.frame === 'match') return '';
-  const base = { prograde: 0, retrograde: 180, outward: 90, inward: -90 }[h.frame];
-  // Along-track bases tilt toward outward (up); radial bases tilt toward prograde (right).
-  const tilt = h.frame === 'retrograde' ? -h.angle : h.frame === 'outward' ? -h.angle : h.angle;
-  const a = ((base + tilt) * Math.PI) / 180;
-  const cx = 70,
+  // The chosen direction drawn pointing right, and the burn turned from it on the map
+  // (+ counter-clockwise). No ground is drawn: the real orientation depends on where
+  // the craft is, but the turn from the chosen direction never does.
+  const a = (h.angle * Math.PI) / 180;
+  const cx = 52,
     cy = 46,
-    r = 30;
+    r = 34;
   const x = cx + Math.cos(a) * r,
     y = cy - Math.sin(a) * r;
   const head = (px: number, py: number, angle: number) => {
@@ -92,5 +92,8 @@ export function frameDiagram(h: Heading) {
       w = 0.5;
     return `M${px - Math.cos(angle - w) * l} ${py + Math.sin(angle - w) * l}L${px} ${py}L${px - Math.cos(angle + w) * l} ${py + Math.sin(angle + w) * l}`;
   };
-  return `<svg class="frame-diagram" viewBox="0 0 140 84" role="img" aria-label="궤도 기준 방향 그림"><path class="frame-ground" d="M6 82Q70 66 134 82"/><path class="frame-axis" d="M${cx} ${cy}h44${head(cx + 44, cy, 0)}"/><text class="frame-label" x="${cx + 46}" y="${cy + 14}">진행</text><path class="frame-axis dashed" d="M${cx} ${cy}v-38"/><text class="frame-label" x="${cx + 4}" y="12">바깥</text><path class="frame-burn" d="M${cx} ${cy}L${x.toFixed(1)} ${y.toFixed(1)}${head(x, y, a)}"/><circle class="frame-craft" cx="${cx}" cy="${cy}" r="3"/></svg>`;
+  const name = { prograde: '진행', retrograde: '진행 반대', outward: '바깥', inward: '안쪽' }[
+    h.frame
+  ];
+  return `<svg class="frame-diagram" viewBox="0 0 140 84" role="img" aria-label="${name} 방향에서 ${h.angle > 0 ? '반시계' : '시계'} ${Math.abs(h.angle)}°"><path class="frame-axis dashed" d="M${cx} ${cy}h44${head(cx + 44, cy, 0)}"/><text class="frame-label" x="${cx + 48}" y="${cy + 4}">${name}</text><path class="frame-burn" d="M${cx} ${cy}L${x.toFixed(1)} ${y.toFixed(1)}${head(x, y, a)}"/><circle class="frame-craft" cx="${cx}" cy="${cy}" r="3"/></svg>`;
 }

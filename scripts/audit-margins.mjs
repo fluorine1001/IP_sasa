@@ -20,10 +20,6 @@ try {
   console.log(
     `여유 기준: 시각 ±${MARGIN.time}초 · Δv ±max(${MARGIN.dv}, ${MARGIN.dvShare * 100}%) · 각도 ±${MARGIN.angle}° · 발사 세기 ±${MARGIN.launchPower * 100}% · 냉가스 발사 방향 ±${MARGIN.launchAngle}°`,
   );
-  if (!process.argv.includes('--legacy'))
-    console.log(
-      '계산 정확도를 확인한 후반 조작은 UI 한 칸으로 검사합니다 (방향 1°, 간격 0.01초, 길이·Δv 0.001). 초기 입력 기준은 유지합니다.',
-    );
   let failed = false;
   // Published stages that do not meet the rule yet, each with the redesign it needs. They
   // are reported, never hidden; a stage published from the workshop gets no such entry.
@@ -49,7 +45,6 @@ try {
     // Early choices need only be roughly right when the final correction can be re-aimed.
     const checks = planMargin(stage, plan, {
       reaimLast: true,
-      calculatedPrecision: !process.argv.includes('--legacy'),
       maxMilliseconds: 120000,
       onCheck: process.argv.includes('--progress')
         ? (c) =>

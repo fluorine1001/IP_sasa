@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { parseStage } from '../../src/stages/validation';
 import { enterPlan } from './helpers';
 const mission = parseStage(
@@ -50,7 +50,7 @@ test('recorded planning and signed cut measurements fit both desktop sizes', asy
   expect(errors).toEqual([]);
 });
 
-test('new reservations use event defaults and preserve ignition links', async ({ page }) => {
+test('new reservations act at their placed time and never rewire others', async ({ page }) => {
   await page.addInitScript(
     (s) => localStorage.setItem('orbit-editor-draft-v2', JSON.stringify(s)),
     { ...mission, referencePlans: [] },
@@ -59,60 +59,24 @@ test('new reservations use event defaults and preserve ignition links', async ({
   await page.locator('#test-stage').click();
   await page.locator('#timeline-time').fill('1');
   await page.locator('[data-tool="ignite"]').click();
-  await expect(page.locator('#command-popover select[data-pick="at"]')).toHaveValue('apoapsis');
+  // No event condition is chosen for the player: the ignition acts at 1 s.
+  await expect(page.locator('#command-popover select[data-pick="at"]')).toHaveValue('');
   const light = await page.locator('.timeline-event.ignite:not(.fixed)').getAttribute('data-event');
   await page.locator('[data-close]').click();
   await page.locator('#timeline-time').fill('1.5');
   await page.locator('[data-tool="stop"]').click();
+  // A cut ends its ignition after a burn length: the pair is one burn.
   await expect(page.locator('#command-popover [data-edit="chain-ref"]')).toHaveValue(light!);
   await page.locator('[data-close]').click();
-  await page.locator('#timeline-time').fill('0');
+  await page.locator('#timeline-time').fill('0.5');
   await page.locator('[data-tool="turn"]').click();
-  const turn = await page.locator('.timeline-event.turn').getAttribute('data-event');
   await page.locator('[data-close]').click();
+  // Adding the turn left the ignition as it was: still at its own time, linked to nothing.
   await page.locator('.timeline-event.ignite:not(.fixed)').click();
-  await expect(page.locator('#command-popover [data-edit="chain-ref"]')).toHaveValue(turn!);
+  await expect(page.locator('#command-popover select[data-pick="at"]')).toHaveValue('');
+  await expect(page.locator('.timeline-event.ignite:not(.fixed)')).toHaveAttribute(
+    'data-time',
+    '1',
+  );
   await page.screenshot({ path: 'test-results/screens/puzzle-defaults.png' });
-});
-test('moving influence boundaries render at desktop sizes', async ({ page }, testInfo) => {
-  const stage = parseStage(
-    JSON.parse(readFileSync('data/stages/efbf631d-ade7-4f04-8b76-5fd39a47a0d3.json', 'utf8')),
-  );
-  await page.addInitScript(
-    (s) => localStorage.setItem('orbit-editor-draft-v2', JSON.stringify(s)),
-    { ...stage, referencePlans: [] },
-  );
-  await page.goto('/editor.html');
-  await page.locator('#test-stage').click();
-  await page.locator('#launch').click();
-  const timing = await page.evaluate(
-    () =>
-      new Promise<{ median: number; p95: number }>((resolve) => {
-        const times: number[] = [];
-        let previous = performance.now();
-        const frame = (now: number) => {
-          times.push(now - previous);
-          previous = now;
-          if (times.length < 90) requestAnimationFrame(frame);
-          else {
-            times.sort((a, b) => a - b);
-            resolve({ median: times[45], p95: times[85] });
-          }
-        };
-        requestAnimationFrame(frame);
-      }),
-  );
-  writeFileSync('test-results/frame-intervals.json', JSON.stringify(timing));
-  await testInfo.attach('frame-intervals', {
-    body: JSON.stringify(timing),
-    contentType: 'application/json',
-  });
-  await page.locator('#pause').click();
-  for (const [width, height] of [
-    [1440, 900],
-    [1920, 1080],
-  ]) {
-    await page.setViewportSize({ width, height });
-    await page.screenshot({ path: 'test-results/screens/puzzle-boundary-' + width + '.png' });
-  }
 });

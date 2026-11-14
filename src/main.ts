@@ -41,7 +41,8 @@ const settings: Settings = {
   sfxVolume: unit(saved.sfxVolume, 0.8),
   uiVolume: unit(saved.uiVolume, 0.6),
   ambienceVolume: unit(saved.ambienceVolume, 0.5),
-  orbitTool: saved.orbitTool !== false,
+  // The one-body calculator is an optional reference, off until the player turns it on.
+  orbitTool: saved.orbitTool === true,
   uiScale:
     typeof saved.uiScale === 'number' && Number.isFinite(saved.uiScale)
       ? Math.max(0.85, Math.min(1.25, saved.uiScale))

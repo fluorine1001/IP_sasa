@@ -1,4 +1,3 @@
-import { calculatedControls } from './calculated-controls';
 import { execute } from '../world/engine';
 import { length } from '../physics/vector';
 import { surfaceLaunch } from '../world/launch';
@@ -53,7 +52,6 @@ const scaled = (v: { x: number; y: number }, to: number) => {
 export function nudges(
   stage: Stage,
   plan: RoutePlan,
-  precise = new Set<string>(),
 ): { knob: string; delta: string; plan: RoutePlan }[] {
   const out: { knob: string; delta: string; plan: RoutePlan }[] = [];
   const variant = (knob: string, delta: string, edit: (p: RoutePlan) => boolean | void) => {
@@ -101,9 +99,10 @@ export function nudges(
         },
       );
   (plan.engineCommands ?? []).forEach((c, i) => {
-    const resolution = precise.has(c.id),
-      timeStep = resolution ? 0.01 : MARGIN.time,
-      angleStep = resolution ? 1 : MARGIN.angle;
+    // Every control is nudged by what a person can deliberately tell apart, never by the
+    // finest step the input accepts (see docs/common-system-plan.md).
+    const timeStep = MARGIN.time,
+      angleStep = MARGIN.angle;
     const name = c.burn
       ? `연소 ${i + 1}`
       : c.separate
@@ -127,11 +126,7 @@ export function nudges(
         (plan.engineCommands ?? []).some((o) => o.id === c.ref && (o.throttle ?? 0) > 0);
       if (control && c.at === 'after') {
         // Like a Δv (±max(0.001, 2%)): a burn length is typed to 0.001 s.
-        const step = lengthOfBurn
-          ? resolution
-            ? 0.001
-            : Math.max(0.001, (c.delay ?? 0) * 0.02)
-          : timeStep;
+        const step = lengthOfBurn ? Math.max(0.001, (c.delay ?? 0) * 0.02) : timeStep;
         variant(name + (lengthOfBurn ? ' 연소 길이' : ' 간격'), `${s}${step.toFixed(3)}초`, (p) => {
           const q = p.engineCommands![i];
           if ((q.delay ?? 0) + sign * step < 0) return false;
@@ -200,9 +195,8 @@ export function nudges(
     }
   });
   plan.impulses.forEach((m, i) => {
-    const resolution = precise.has(m.id),
-      timeStep = resolution ? 0.01 : MARGIN.time,
-      angleStep = resolution ? 1 : MARGIN.angle;
+    const timeStep = MARGIN.time,
+      angleStep = MARGIN.angle;
     const name = `추진 ${i + 1}`;
     for (const sign of [1, -1]) {
       const s = sign > 0 ? '+' : '−';
@@ -222,7 +216,7 @@ export function nudges(
           const q = p.impulses[i];
           q.atAngle = (q.atAngle ?? 0) + sign * angleStep;
         });
-      const pushStep = resolution ? 0.001 : dvMargin(m.magnitude ?? length(m.vector));
+      const pushStep = dvMargin(m.magnitude ?? length(m.vector));
       variant(name + ' 세기', `${s}${pushStep.toFixed(3)}`, (p) => {
         const q = p.impulses[i],
           size = (q.magnitude ?? length(q.vector)) + sign * pushStep;
@@ -465,14 +459,12 @@ export function planMargin(
     stopAfter?: number;
     onCheck?: (check: MarginCheck) => void;
     maxMilliseconds?: number;
-    calculatedPrecision?: boolean;
   } = {},
 ): MarginCheck[] {
   const out: MarginCheck[] = [];
   deadline = performance.now() + (opts.maxMilliseconds ?? Infinity);
   let failed = 0;
-  const precise = opts.calculatedPrecision ? calculatedControls(stage, plan) : new Set<string>();
-  for (const { knob, delta, plan: p } of nudges(stage, plan, precise)) {
+  for (const { knob, delta, plan: p } of nudges(stage, plan)) {
     budget = Infinity;
     let won = false;
     try {

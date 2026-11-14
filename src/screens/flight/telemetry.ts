@@ -69,7 +69,7 @@ export function orbitHtml(
     label: `옆 속력 ${sideways.toFixed(3)} u/s, 원궤도 ${c.circularSpeed.toFixed(3)}, 탈출 ${c.escapeSpeed.toFixed(3)}`,
   });
   return (
-    `<section class="orbit-calc" aria-label="궤도 계산"><header><b>궤도 계산</b><small>기준 ${escape(c.body.name)}</small></header>` +
+    `<section class="orbit-calc" aria-label="궤도 계산"><header><b>궤도 계산</b><small>${escape(c.body.name)} 하나만 당긴다고 본 근사</small></header>` +
     `<div class="orbit-figure">${orbitFigure(c, 96)}<div class="orbit-rows">` +
     row('근점 고도', peri, c.impactNu !== undefined ? 'bad' : '') +
     row('원점 고도', c.bound ? `${alt(c.apoapsis)} u` : '탈출', c.bound ? '' : 'info') +

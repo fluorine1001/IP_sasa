@@ -460,8 +460,8 @@
           "time": 0.5,
           "actorId": "craft",
           "heading": {
-            "frame": "prograde",
-            "angle": 3
+            "frame": "outward",
+            "angle": 87
           },
           "at": "after",
           "ref": "c0",

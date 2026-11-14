@@ -1,4 +1,3 @@
-import { selectInfluence } from '../physics/influence';
 import { createRun } from '../world/engine';
 import { FlightClock } from './research/flight-clock';
 import { parameterRelation } from './research/parameter-relation';
@@ -28,13 +27,7 @@ import { capsuleSweep, logic } from '../physics/hybrid-kernel';
 import { attraction, rk4, type VectorOf } from '../physics/nonlinear-kernel';
 import { constantKernel } from '../physics/constant-kernel';
 import { advanceBodies, dynamicView } from '../world/dynamics';
-import {
-  bodyPosition,
-  bodyVelocity,
-  bodyAcceleration,
-  objectPosition,
-  objectVelocity,
-} from '../world/celestial';
+import { bodyPosition, bodyVelocity, objectPosition, objectVelocity } from '../world/celestial';
 import { surfaceLaunch, surfaceClearance } from '../world/launch';
 import {
   ROCKET_SEGMENT_LENGTH,
@@ -264,24 +257,20 @@ export function* inverseProjection(
       }
       return point(body.position);
     };
-    const gravityAt = (world: Stage, p: VectorOf<Term>, time: Term) => {
-      const candidates = world.bodies
-        .filter((body) => body.mu > 0)
-        .sort((a, b) => a.id.localeCompare(b.id));
-      return selectInfluence(
-        algebra,
-        candidates.map((body) => ({
-          force: attraction(
+    const gravityAt = (world: Stage, p: VectorOf<Term>, time: Term) =>
+      world.bodies.reduce(
+        (sum, body) => {
+          const force = attraction(
             algebra,
             p,
             bodyAt(world, body.id, time),
             c(body.mu),
             c(body.radius * 0.2),
-          ),
-          acceleration: point(bodyAcceleration(world, body, r.constantValue(time) ?? 0)),
-        })),
-      ).acceleration;
-    };
+          );
+          return { x: algebra.add(sum.x, force.x), y: algebra.add(sum.y, force.y) };
+        },
+        { x: zero, y: zero },
+      );
     if (resources)
       resources.initializeLaunch(
         stage.rules.launchLimit > 0

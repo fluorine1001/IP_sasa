@@ -65,6 +65,8 @@ export type Impulse = {
   /** Trigger 'angle' / 'phase': the angle in degrees; 'phase' measures toward `phaseTarget`. */
   atAngle?: number;
   phaseTarget?: string;
+  /** The body its height, apsis and angle are measured around (unset: fixed when armed). */
+  body?: string;
 };
 /** Engine burn measured in delivered speed change: turn, ignite when aligned, stop at Δv. */
 export type DvBurn = {
@@ -80,6 +82,8 @@ export type DvBurn = {
   /** Trigger 'angle' / 'phase': the angle in degrees; 'phase' measures toward `phaseTarget`. */
   atAngle?: number;
   phaseTarget?: string;
+  /** The body its height, apsis and angle are measured around (unset: fixed when armed). */
+  body?: string;
 };
 export type RoutePlan = {
   launch: Vec;
@@ -108,6 +112,8 @@ export type RoutePlan = {
     atAngle?: number;
     phaseTarget?: string;
     altitude?: number;
+    /** The body its trigger is measured around (unset: fixed when armed). */
+    body?: string;
   }[];
   deployments?: { id: string; time: number; kind: DeviceKind }[];
   /** The player's own measurements: recorded each flight, never change it. */

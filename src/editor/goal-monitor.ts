@@ -48,7 +48,7 @@ export function createGoalMonitor(root: HTMLElement): (run: Run, stage: Stage) =
       panel.id = 'goal-monitor';
       panel.className = 'goal-monitor panel';
       panel.innerHTML = '<summary>개발 · 판정 관찰</summary><div class="monitor-body"></div>';
-      root.append(panel);
+      (root.querySelector('.mission-panel') ?? root).append(panel);
     }
     if (!panel.open) return;
     // Diagnostics read copies; observing statistics cannot advance authoritative goal state.

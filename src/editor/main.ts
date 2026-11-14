@@ -1,3 +1,5 @@
+import '@fontsource/jua/korean-400.css';
+import '@fontsource/jua/latin-400.css';
 import '../ui/tokens.css';
 import '../style.css';
 import './manual-flight.css';
@@ -9,12 +11,22 @@ import { editorCredentials } from './credentials';
 import { createGoalMonitor } from './goal-monitor';
 import type { FlightSession } from '../screens/flight/session';
 import '../app/expedition-theme.css';
+import '../app/console-theme.css';
+import '../app/console-readability.css';
+import '../app/console-timeline.css';
+import '../app/console-panels.css';
+import '../ui/components.css';
+import '../ui/screens.css';
+import '../ui/figures.css';
+import '../ui/kit.css';
+import '../ui/system.css';
 import {
   manualArchiveKey,
   manualStageIdentity,
   readManualArchive,
   writeManualArchive,
 } from './manual-flight';
+document.body.classList.add('game-ui');
 const settings = readSaved<Settings>('orbit-settings-v1', {
   volume: 0.5,
   sfxVolume: 0.8,

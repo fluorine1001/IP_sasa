@@ -7,11 +7,19 @@
 import { length, sub, dot, type Vec } from '../physics/vector';
 import { bodyPosition, bodyVelocity, objectPosition, objectVelocity } from './celestial';
 import { referenceBody } from './heading';
+import { craftCenter } from './craft-center';
 import { rocketMass } from './rocket';
 import type { Run, Stage } from './types';
 
 export type BlackboxEntry = {
   time: number;
+  position?: Vec;
+  velocity?: Vec;
+  burnDirection?: Vec;
+  /** Whether the observed osculating orbit is closed in the current influence frame. */
+  bound?: boolean;
+  /** Positive: motion remains opposite the ignition direction; negative: passed it. */
+  remainingAlongBurn?: number;
   /** The body heights and speeds are read around. */
   body?: string;
   height?: number;
@@ -80,11 +88,15 @@ export function recordBlackbox(run: Run, stage: Stage) {
     const actor = actorOf(run, actorId);
     const entry: BlackboxEntry = { time };
     if (actor) {
+      entry.position = { ...craftCenter(stage, run, actorId) };
+      entry.velocity = { ...actor.velocity };
       const body = referenceBody(stage, actor.position, run.time);
       if (body) {
         const r = sub(actor.position, bodyPosition(stage, body, run.time)),
           v = sub(actor.velocity, bodyVelocity(stage, body, run.time));
         entry.body = body.id;
+        const centreRadius = length(sub(entry.position, bodyPosition(stage, body, run.time)));
+        entry.bound = dot(v, v) / 2 - body.mu / Math.max(centreRadius, 1e-12) < 0;
         entry.height = length(r) - body.radius;
         entry.speed = length(v);
         entry.radial = length(r) > 1e-9 ? dot(v, r) / length(r) : 0;
@@ -92,7 +104,9 @@ export function recordBlackbox(run: Run, stage: Stage) {
       // A cut is judged against what the burn it ends was aiming at.
       const lightOf = item?.throttle === 0 && item.ref ? box[item.ref] : undefined;
       const watched =
-        item?.phaseTarget ?? item?.heading?.targetId ?? lightOf?.target ?? holdTarget(run, actorId);
+        item?.throttle === 0
+          ? lightOf?.target
+          : (item?.phaseTarget ?? item?.heading?.targetId ?? holdTarget(run, actorId));
       const t = watched ? targetState(stage, watched, run.time) : undefined;
       if (watched && t) {
         entry.target = watched;
@@ -102,6 +116,14 @@ export function recordBlackbox(run: Run, stage: Stage) {
     }
     if (item?.throttle !== undefined && item.throttle > 0) {
       entry.mass = massOf(run, stage, actorId);
+      const hold = run.holding?.find((h) => h.actorId === actorId)?.heading;
+      if (hold?.frame === 'match') {
+        const direction =
+          actorId === 'craft'
+            ? run.rocket?.direction
+            : run.detached.find((a) => a.id === actorId)?.direction;
+        if (direction) entry.burnDirection = { ...direction };
+      }
       if (actorId === 'craft') entry.part = run.rocket?.partIndex;
     }
     if (item?.throttle === 0) {
@@ -114,6 +136,13 @@ export function recordBlackbox(run: Run, stage: Stage) {
             return e.mass !== undefined && (o?.actorId ?? 'craft') === actorId && e.time <= time;
           })
           .sort((a, b) => b[1].time - a[1].time)[0]?.[1];
+      if (light?.burnDirection && light.target && actor) {
+        const target = targetState(stage, light.target, time);
+        if (target) {
+          entry.target = light.target;
+          entry.remainingAlongBurn = -dot(sub(actor.velocity, target.v), light.burnDirection);
+        }
+      }
       const now = massOf(run, stage, actorId),
         ve = exhaustOf(run, stage, actorId);
       // A stage dropped in between is mass let go, not speed gained: no figure then.

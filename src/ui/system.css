@@ -851,3 +851,39 @@
     color: var(--n-300);
   }
 }
+
+@layer components {
+  body.game-ui .flight-deck #flight-timeline #timeline-known {
+    background: transparent;
+    border: 0;
+    border-bottom: 2px solid var(--c-doc);
+    border-radius: 0;
+    pointer-events: none;
+  }
+  body.game-ui .flight-deck #flight-timeline #timeline-estimated {
+    position: absolute;
+    top: calc(var(--ruler) + var(--lanes, 1) * var(--lane-h) + 4px);
+    height: 6px;
+    border-bottom: 2px dashed var(--c-info);
+    pointer-events: none;
+  }
+  #timeline-confidence .record-key {
+    border-bottom: 2px solid var(--c-doc);
+  }
+  #timeline-confidence .estimate-key {
+    border-bottom: 2px dashed var(--c-info);
+  }
+}
+
+@layer components {
+  #timeline-confidence:not([hidden]) {
+    display: inline-flex;
+    gap: 8px;
+    margin-left: 12px;
+    font-size: var(--fs-1);
+    color: var(--n-300);
+  }
+  #timeline-confidence i {
+    font-style: normal;
+  }
+}

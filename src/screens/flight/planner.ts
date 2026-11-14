@@ -1,3 +1,4 @@
+import { reservationDefaults } from './reservation-defaults';
 import { launchWindowTime } from '../../world/launch-window';
 import { nameOf } from '../../world/blackbox';
 import {
@@ -174,7 +175,6 @@ export function timelinePlanner(
     altitude?: number;
     atAngle?: number;
     phaseTarget?: string;
-    body?: string;
   };
   const hostFor = (id: string): TriggerHost | undefined => {
     const c = command(id);
@@ -254,6 +254,7 @@ export function timelinePlanner(
         target.delay = Math.max(0, round2(time - chainTime(p, ref)));
       }
     }
+    reservationDefaults(stage, p, id, kind, get().record?.box);
     selected = id;
     action?.('reserve');
     changed();
@@ -374,16 +375,18 @@ export function timelinePlanner(
     let fields = '';
     if (id === 'launch')
       fields =
-        (stage.rocket
-          ? range('첫 출력', 'launch-power', launchFraction(stage, p) * 100, 0, 100, '%')
-          : // A cold-gas launch is an instant push the calculator shows exactly: aim it finely.
-            `<label class="dv-field">발사 세기<span class="dv-entry"><input type="number" data-edit="launch-power" min="0" max="100" step="0.1" value="${(launchFraction(stage, p) * 100).toFixed(1)}" aria-label="발사 세기 (%)"> %</span>` +
-            `<input type="range" data-edit="launch-power" min="0" max="100" step="0.1" value="${launchFraction(stage, p) * 100}" aria-label="발사 세기 조절"><span class="range-ends">0%<span>100%</span></span></label>`) +
-        (stage.rocket ? launchDvField(p) : '') +
-        (stage.rocket
-          ? ''
-          : range('발사 방향', 'launch-angle', degrees(p.launch), -180, 180, '°')) +
-        launchWindowFields(p);
+        stage.rules.launchLimit <= 0
+          ? '<p class="muted">현재 상태에서 비행을 시작합니다.</p>' + launchWindowFields(p)
+          : (stage.rocket
+              ? range('첫 출력', 'launch-power', launchFraction(stage, p) * 100, 0, 100, '%')
+              : // A cold-gas launch is an instant push the calculator shows exactly: aim it finely.
+                `<label class="dv-field">발사 세기<span class="dv-entry"><input type="number" data-edit="launch-power" min="0" max="100" step="0.1" value="${(launchFraction(stage, p) * 100).toFixed(1)}" aria-label="발사 세기 (%)"> %</span>` +
+                `<input type="range" data-edit="launch-power" min="0" max="100" step="0.1" value="${launchFraction(stage, p) * 100}" aria-label="발사 세기 조절"><span class="range-ends">0%<span>100%</span></span></label>`) +
+            (stage.rocket ? launchDvField(p) : '') +
+            (stage.rocket
+              ? ''
+              : range('발사 방향', 'launch-angle', degrees(p.launch), -180, 180, '°')) +
+            launchWindowFields(p);
     else {
       const host = hostFor(id);
       const at = host?.at;
@@ -1189,6 +1192,14 @@ export function timelinePlanner(
       rows.push([`${t}까지`, n(e.gap) + ' u']);
       rows.push([`${t}와 상대속력`, n(e.relSpeed ?? 0) + ' u/s']);
     }
+    if (e.remainingAlongBurn !== undefined)
+      rows.push([
+        '연소 방향 상대속도',
+        (e.remainingAlongBurn >= 0 ? '+' : '−') +
+          n(Math.abs(e.remainingAlongBurn)) +
+          ' u/s · ' +
+          (e.remainingAlongBurn >= 0 ? '남음' : '지나침'),
+      ]);
     if (e.dv !== undefined) rows.push(['이 연소의 실제 Δv', n(e.dv) + ' u/s']);
     return (
       `<section class="flight-record">${head}<dl>` +

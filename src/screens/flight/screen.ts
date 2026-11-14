@@ -1,3 +1,4 @@
+import type { Stage } from '../../world/types';
 import { editProbes, probeEditorHtml, probeLabel, probeRowsHtml, probeValue } from './probes';
 import { nameOf } from '../../world/blackbox';
 import { heldLaunchState, launchWindowTime } from '../../world/launch-window';
@@ -55,7 +56,7 @@ import { sub, scale, length, unit, type Vec } from '../../physics/vector.ts';
 import { createRun, tick, WORLD_STEP } from '../../world/engine.ts';
 import { FrameClock } from '../../world/frame-clock';
 import type { LogAttempt } from './flight-log';
-import { previewStates } from '../../world/plan-preview';
+import { previewStates, recordedPreviewState } from '../../world/plan-preview';
 import { craftScale, segmentLength } from '../../world/hull';
 import { flightMisses, missSide, type Miss } from '../../world/miss';
 import { goalGaugesHtml } from './goal-gauges';
@@ -121,23 +122,35 @@ export function playScreen(app: App, args: PlayArgs, session?: FlightSession): S
   function recordedState(time: number, p: RoutePlan) {
     const last = trials.at(-1);
     if (!last) return undefined;
-    const changed = firstChangeTime(last.scheduledPlan, p) ?? Infinity;
+    const changed =
+      firstChangeTime(
+        last.scheduledPlan,
+        p,
+        Object.fromEntries(Object.entries(last.blackbox ?? {}).map(([id, e]) => [id, e.time])),
+      ) ?? Infinity;
     if (time > last.duration || changed < time - 1e-9) return undefined;
     const f = replayAt(
       last.frames,
-      Math.max(0, time - 1e-3),
+      Math.max(0, time - 1e-6),
       last.flightPlan,
       segmentLength(stage),
     );
     return f && !f.landed && f.rocket?.airborne !== false
-      ? { position: f.position, velocity: f.velocity, time: f.time }
+      ? recordedPreviewState(stage, f)
       : undefined;
   }
   /** Until when the current plan repeats the last flight exactly (its record is this plan's past). */
   function repeatsUntil() {
     const last = trials.at(-1);
     if (!last) return undefined;
-    return Math.min(last.duration, firstChangeTime(last.scheduledPlan, plan) ?? Infinity);
+    return Math.min(
+      last.duration,
+      firstChangeTime(
+        last.scheduledPlan,
+        plan,
+        Object.fromEntries(Object.entries(last.blackbox ?? {}).map(([id, e]) => [id, e.time])),
+      ) ?? Infinity,
+    );
   }
   /** The state the aiming calculator starts from right after a planned item. */
   /**
@@ -266,7 +279,7 @@ export function playScreen(app: App, args: PlayArgs, session?: FlightSession): S
     if (!targets.length) return '';
     const { state, reason } = aimStart(id, p);
     const head =
-      '<header><b>겨냥 계산</b><small>그때 가장 센 천체 중력만 · 이 뒤 예약은 빼고</small></header>';
+      '<header><b>겨냥 계산</b><small>현재 영향권의 천체 중력만 · 이 뒤 예약은 빼고</small></header>';
     if (!state) return `<section class="aim-calc">${head}<p>${escape(reason ?? '')}</p></section>`;
     const view = dynamicView(stage, { ...createRun(stage, p), ...state } as Run);
     const all = targets
@@ -282,8 +295,10 @@ export function playScreen(app: App, args: PlayArgs, session?: FlightSession): S
       return `<li class="${q.hit ? 'hit' : ''}"><span class="aim-name">${escape(q.name)}</span><b>${escape(q.value)}</b><small>${escape(q.detail)}</small></li>`;
     });
     const end = all.find((a) => a.impact !== undefined)?.impact;
-    const foot =
-      end !== undefined
+    const bounded = twoBodyPath(view, state, aimUntil());
+    const foot = bounded?.boundary
+      ? '<p class="aim-foot">여기부터는 비행으로 확인</p>'
+      : end !== undefined
         ? `<p class="aim-foot">${end.toFixed(1)}초에 지면에 닿아 계산이 끝납니다.</p>`
         : '';
     return `<section class="aim-calc">${head}${rows.length ? `<ul>${rows.join('')}</ul>` : '<p>이 경로는 목표 쪽으로 계산할 수 없습니다.</p>'}${foot}</section>`;
@@ -397,8 +412,15 @@ export function playScreen(app: App, args: PlayArgs, session?: FlightSession): S
   /** Orbit calculator: two-body conics of the visible craft and of planned pushes. */
   function orbitSketches(view: Run | FlightFrame | undefined): OrbitSketch[] {
     if (!app.settings.orbitTool) return [];
-    const conicFor = (v: Pick<Run, 'position' | 'velocity' | 'time'> & Partial<Run>) =>
-      conicOf(dynamicView(stage, v as Run), v.position, v.velocity, v.time);
+    const conicFor = (
+      v: Pick<Run, 'position' | 'velocity' | 'time'> & Partial<Run> & { world?: Stage },
+    ) =>
+      conicOf(
+        v.world ?? dynamicView(stage, v as Run),
+        v.rocket ? craftCenter(stage, v as Run) : v.position,
+        v.velocity,
+        v.time,
+      );
     if (view) {
       if (view.landed || view.rocket?.airborne === false) return [];
       if (view.status !== 'running' && view.status !== 'impact' && replayIndex < 0) return [];
@@ -462,7 +484,8 @@ export function playScreen(app: App, args: PlayArgs, session?: FlightSession): S
         return out;
       }
       approachMemo = { key: memoKey, value: undefined };
-      const view = dynamicView(stage, { ...createRun(stage, plan), ...state } as Run);
+      const view =
+        state.world ?? dynamicView(stage, { ...createRun(stage, plan), ...state } as Run);
       const near = targets
         .map((t) => closestApproach(view, state, t, aimUntil()))
         .filter((a): a is Approach => !!a && !a.atStart)
@@ -473,30 +496,26 @@ export function playScreen(app: App, args: PlayArgs, session?: FlightSession): S
         )[0];
       if (near) {
         const path = twoBodyPath(view, state, aimUntil())!;
+        const targetWorld = path.worldAt(near.time);
         finalPlan.sketch.approach = {
           craft: path.at(near.time).position,
           target:
             near.target.kind === 'body'
-              ? bodyPosition(view, near.target.body, near.time)
-              : objectPosition(view, near.target.object, near.time),
+              ? bodyPosition(
+                  targetWorld,
+                  targetWorld.bodies.find((b) => b.id === near.target.id) ?? near.target.body,
+                  near.time,
+                )
+              : objectPosition(
+                  targetWorld,
+                  targetWorld.objects.find((o) => o.id === near.target.id) ?? near.target.object,
+                  near.time,
+                ),
           // The map shows only the number; names and times are in the item's 겨냥 계산.
           text: near.inside
             ? '✓'
             : (near.distance - (near.target.kind === 'body' ? near.target.radius : 0)).toFixed(2),
           inside: near.inside,
-          // Past the first hand-over the drawn conic is the wrong body's; draw the rest.
-          handover: (() => {
-            const first = path.at(state.time).body.id;
-            const pts: Vec[] = [];
-            let switched = false;
-            const steps = 200;
-            for (let i = 0; i <= steps; i++) {
-              const q = path.at(state.time + ((near.time - state.time) * i) / steps);
-              if (q.body.id !== first) switched = true;
-              pts.push(q.position);
-            }
-            return switched ? pts : undefined;
-          })(),
         };
         approachMemo.value = finalPlan.sketch.approach;
       }
@@ -891,7 +910,7 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight')}
   }
   el('dock-replay').append(el('replay-toggle'), el('replay-exit'));
   el('dock-phase').append(el('timeline-mode'));
-  el('dock-clock').append(el('timeline-clock'));
+  el('dock-clock').append(el('timeline-clock'), el('timeline-confidence'));
   app.root.querySelector('.timeline-heading')!.remove();
   // One toolbar row reads left to right: plan · state | transport | records · launch.
   // The tool palette sits on the status row under the track, beside the clock. The row

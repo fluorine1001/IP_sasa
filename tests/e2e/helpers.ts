@@ -145,6 +145,10 @@ async function enterEventPlan(page: Page, stage: Stage, plan: RoutePlan) {
       await choose(page, 'frame', c.heading.frame);
       if (c.heading.targetId) await edit(page, 'match-target', c.heading.targetId);
     }
+    if (tool === 'turn' && c.direction) {
+      await choose(page, 'frame', 'map');
+      await edit(page, 'angle', (Math.atan2(c.direction.y, c.direction.x) * 180) / Math.PI);
+    }
     await choose(page, 'at', trigger.at ?? '');
     if (trigger.at && trigger.at !== 'after') {
       const chained = await page.locator('#command-popover [data-arm="time"]').count();

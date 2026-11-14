@@ -13,7 +13,6 @@ type Trigger = {
   altitude?: number;
   atAngle?: number;
   phaseTarget?: string;
-  body?: string;
 };
 
 /** What kind of control a reservation is, in the words of the timeline. */

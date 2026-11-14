@@ -1498,3 +1498,11 @@
 .editor .editor-search:has(details[open]) {
   max-height: 38dvh;
 }
+
+.mission-panel .goal-monitor {
+  position: static;
+  width: auto;
+  max-height: 24vh;
+  margin-top: 12px;
+  pointer-events: auto;
+}

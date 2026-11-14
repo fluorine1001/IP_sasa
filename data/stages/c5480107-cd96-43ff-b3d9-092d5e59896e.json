@@ -910,7 +910,7 @@
           "actorId": "craft",
           "heading": {
             "frame": "outward",
-            "angle": 94.5
+            "angle": 95
           }
         },
         {
@@ -927,7 +927,7 @@
           "throttle": 0,
           "at": "after",
           "ref": "relightb",
-          "delay": 0.3455
+          "delay": 0.345
         },
         {
           "id": "release-0",

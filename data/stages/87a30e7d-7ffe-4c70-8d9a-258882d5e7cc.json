@@ -148,7 +148,7 @@
           "actorId": "craft",
           "heading": {
             "frame": "outward",
-            "angle": 96.5
+            "angle": 96
           },
           "at": "after",
           "ref": "c0",
@@ -170,7 +170,7 @@
           "throttle": 0,
           "at": "after",
           "ref": "c1b",
-          "delay": 0.246
+          "delay": 0.243
         },
         {
           "id": "c2a",
@@ -178,7 +178,7 @@
           "actorId": "craft",
           "heading": {
             "frame": "outward",
-            "angle": 16.5
+            "angle": 16
           },
           "at": "after",
           "ref": "c1",
@@ -200,7 +200,7 @@
           "throttle": 0,
           "at": "after",
           "ref": "c2b",
-          "delay": 0.028
+          "delay": 0.032
         },
         {
           "id": "c3a",
@@ -233,7 +233,7 @@
           "throttle": 0,
           "at": "after",
           "ref": "c3b",
-          "delay": 0.0575
+          "delay": 0.058
         }
       ],
       "launchDv": 1.484

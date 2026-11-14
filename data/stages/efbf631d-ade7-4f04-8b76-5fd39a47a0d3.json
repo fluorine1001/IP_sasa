@@ -3,7 +3,7 @@
   "id": "efbf631d-ade7-4f04-8b76-5fd39a47a0d3",
   "order": 7,
   "title": "지구에서 태양 너머로",
-  "description": "지구 표면에서 출발해 외곽 항로를 지나 태양계 밖으로 날아가세요. 방향을 놓치거나 빠르기가 부족하면 성공할 수 없습니다.",
+  "description": "지구 주변 궤도에서 출발해 외곽 항로를 지나 태양계 밖으로 날아가세요.",
   "theme": "frontier",
   "bodies": [
     {
@@ -138,18 +138,19 @@
   ],
   "goalMode": "all",
   "spawn": {
+    "placed": true,
     "position": {
-      "x": 3.095,
+      "x": 3.14,
       "y": 0
     },
     "velocity": {
       "x": 0,
-      "y": 0.816496580927726
+      "y": 1.00548
     }
   },
   "rules": {
-    "launchLimit": 0.65,
-    "maneuverBudget": 0.05,
+    "launchLimit": 0.03,
+    "maneuverBudget": 0.7,
     "maxTime": 100,
     "worldRadius": 24,
     "sensorSlots": 4,
@@ -163,28 +164,28 @@
   },
   "referencePlans": [
     {
+      "launch": {
+        "x": 0.015,
+        "y": 0
+      },
       "impulses": [
         {
-          "id": "p1",
+          "id": "escape",
           "time": 1,
+          "at": "after",
+          "ref": "launch",
+          "delay": 0.21,
           "vector": {
-            "x": 0.005,
+            "x": 0,
             "y": 0
           },
           "heading": {
-            "frame": "outward",
-            "angle": 0
+            "frame": "prograde",
+            "angle": 40.5
           },
-          "magnitude": 0.005,
-          "at": "after",
-          "ref": "launch",
-          "delay": 2
+          "magnitude": 0.5500000000000002
         }
-      ],
-      "launch": {
-        "x": 0.3552058528794401,
-        "y": 0.3953843725796322
-      }
+      ]
     }
   ],
   "audit": {
@@ -193,10 +194,9 @@
     "seed": 31415
   },
   "published": true,
-  "launchBodyId": "e4545460-52ec-42bb-a440-89a67145436c",
   "launchAngle": 0,
   "learning": {
-    "briefing": "바깥으로 가다가 다시 돌아온 실제 경로와, 끝까지 멀어지는 경로를 구분하세요. 같은 방향의 추진 세기를 비교하되, 표시된 게이트를 지나가는 방향도 함께 맞춰야 합니다.",
+    "briefing": "지구 주변의 낮은 궤도에서 출발합니다. 출발 후 실제 위치와 속도를 관측하고, 추진의 방향과 크기로 외곽 항로를 겨냥하세요. 옅은 점선 밖의 움직임은 다시 비행해 확인하세요.",
     "instruments": [
       {
         "id": "exit",

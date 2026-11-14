@@ -35,8 +35,8 @@
       "sensor": "gravity",
       "motion": {
         "parentId": "2be2629e-ada7-43da-8cb7-db47a6a08fcc",
-        "radius": 4,
-        "phase": 1.6792303607289567
+        "radius": 1.8,
+        "phase": -0.9
       }
     }
   ],
@@ -127,15 +127,16 @@
   },
   "referencePlans": [
     {
-      "impulses": [],
       "launch": {
         "x": 1,
         "y": 0
       },
+      "launchDv": 1.025,
+      "impulses": [],
       "engineCommands": [
         {
-          "id": "c0",
-          "time": 0.5,
+          "id": "sep",
+          "time": 1,
           "actorId": "craft",
           "separate": true,
           "at": "after",
@@ -143,67 +144,7 @@
           "delay": 0
         },
         {
-          "id": "c1a",
-          "time": 0.5,
-          "actorId": "craft",
-          "heading": {
-            "frame": "prograde",
-            "angle": -6.5
-          },
-          "at": "after",
-          "ref": "c0",
-          "delay": 0
-        },
-        {
-          "id": "c1b",
-          "time": 0.5,
-          "actorId": "craft",
-          "throttle": 1,
-          "at": "apoapsis",
-          "ref": "c0",
-          "delay": 0
-        },
-        {
-          "id": "c1",
-          "time": 0.5,
-          "actorId": "craft",
-          "throttle": 0,
-          "at": "after",
-          "ref": "c1b",
-          "delay": 0.246
-        },
-        {
-          "id": "c2a",
-          "time": 1,
-          "actorId": "craft",
-          "heading": {
-            "frame": "outward",
-            "angle": 16.5
-          },
-          "at": "after",
-          "ref": "c1",
-          "delay": 0
-        },
-        {
-          "id": "c2b",
-          "time": 1,
-          "actorId": "craft",
-          "throttle": 1,
-          "at": "after",
-          "ref": "c1",
-          "delay": 11
-        },
-        {
-          "id": "c2",
-          "time": 1,
-          "actorId": "craft",
-          "throttle": 0,
-          "at": "after",
-          "ref": "c2b",
-          "delay": 0.028
-        },
-        {
-          "id": "c3a",
+          "id": "match-turn",
           "time": 1,
           "actorId": "craft",
           "heading": {
@@ -212,31 +153,61 @@
             "targetId": "d8c96f5a-3681-4963-b530-0bb4835bde8d"
           },
           "at": "after",
-          "ref": "c2",
+          "ref": "sep",
           "delay": 0
         },
         {
-          "id": "c3b",
+          "id": "coarse",
           "time": 1,
           "actorId": "craft",
           "throttle": 1,
           "at": "near",
-          "ref": "c2",
-          "delay": 0,
           "phaseTarget": "d8c96f5a-3681-4963-b530-0bb4835bde8d",
-          "altitude": 0.05
+          "altitude": 0.5,
+          "ref": "match-turn"
         },
         {
-          "id": "c3",
+          "id": "coarse-stop",
           "time": 1,
           "actorId": "craft",
           "throttle": 0,
           "at": "after",
-          "ref": "c3b",
-          "delay": 0.0575
+          "ref": "coarse",
+          "delay": 0.36
+        },
+        {
+          "id": "fine-turn",
+          "time": 1,
+          "actorId": "craft",
+          "heading": {
+            "frame": "match",
+            "angle": 0,
+            "targetId": "d8c96f5a-3681-4963-b530-0bb4835bde8d"
+          },
+          "at": "after",
+          "ref": "coarse-stop",
+          "delay": 0
+        },
+        {
+          "id": "fine",
+          "time": 1,
+          "actorId": "craft",
+          "throttle": 1,
+          "at": "near",
+          "phaseTarget": "d8c96f5a-3681-4963-b530-0bb4835bde8d",
+          "altitude": 0.2,
+          "ref": "fine-turn"
+        },
+        {
+          "id": "fine-stop",
+          "time": 1,
+          "actorId": "craft",
+          "throttle": 0,
+          "at": "after",
+          "ref": "fine",
+          "delay": 0.09
         }
-      ],
-      "launchDv": 1.484
+      ]
     }
   ],
   "audit": {
@@ -248,7 +219,7 @@
   "launchBodyId": "2be2629e-ada7-43da-8cb7-db47a6a08fcc",
   "launchAngle": 0,
   "learning": {
-    "briefing": "1단으로 우편 위성이 도는 높이까지 올라가고, 다 쓴 1단은 버리세요. 위성 곁에서 2단을 켜 엇갈리는 속도를 맞춰야 함께 움직일 수 있습니다. 상승 방향과 2단 점화 시각을 하나씩 바꿔 비교하세요.",
+    "briefing": "낮은 궤도의 우편 위성과 만나세요. 실제 비행 기록에서 접근 거리와 상대속력을 비교하고, 목표 맞춤 회전과 거친 감속·세부 감속을 나누어 예약하세요. 끄기 기록의 남음·지나침은 관측값이며 다음 길이는 직접 정합니다.",
     "instruments": [
       {
         "id": "approach",
@@ -323,8 +294,8 @@
         "maxQ": 2,
         "maxHeat": 2,
         "turnRate": 3.141592653589793,
-        "dryMass": 0.4,
-        "fuelMass": 1.25,
+        "dryMass": 0.2,
+        "fuelMass": 0.65,
         "thrust": 6,
         "exhaustSpeed": 2.3,
         "ignitionLimit": 1

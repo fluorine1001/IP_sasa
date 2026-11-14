@@ -7,7 +7,7 @@
         "id": "df5cec02-5023-5488-89d3-0280dd699c4b",
         "name": "회수 부스터",
         "dryMass": 0.3,
-        "fuelMass": 0.8,
+        "fuelMass": 0.4,
         "thrust": 0.95,
         "exhaustSpeed": 1.5,
         "area": 0.03,
@@ -887,8 +887,7 @@
       "deploy": 2
     },
     "worldRadius": 64,
-    "sensorSlots": 0,
-    "attempts": 3
+    "sensorSlots": 0
   },
   "camera": {
     "x": 0,
@@ -903,5 +902,10 @@
     "timeLimit": 65
   },
   "published": true,
-  "launchBodyId": "70b79833-36fe-5afa-8edf-92411a90b34e"
+  "launchBodyId": "70b79833-36fe-5afa-8edf-92411a90b34e",
+  "learning": {
+    "briefing": "상승 단과 궤도 엔진을 나누어 사용합니다. 분리 후 실제 기록으로 궤도를 계산하고, 안정된 궤도에서 두 위성을 각각 놓아주세요. 각 위성의 한 바퀴 기록을 확인하세요.",
+    "instruments": [],
+    "cues": []
+  }
 }

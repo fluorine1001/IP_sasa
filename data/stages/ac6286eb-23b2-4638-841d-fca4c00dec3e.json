@@ -3,7 +3,7 @@
   "id": "ac6286eb-23b2-4638-841d-fca4c00dec3e",
   "order": 6,
   "title": "달의 도움을 빌려",
-  "description": "지구 표면에서 출발해 움직이는 달에서 에너지를 얻고 출구로 나가세요. 달 근처에서는 추진하지 않아야 합니다.",
+  "description": "지구 주변 궤도에서 달을 향해 전이하고, 달 근처에서 추가 추진 없이 에너지를 얻으세요.",
   "theme": "frontier",
   "bodies": [
     {
@@ -40,20 +40,7 @@
       }
     }
   ],
-  "objects": [
-    {
-      "id": "69c90d42-dbfb-4a66-8341-1489f9230939",
-      "kind": "gate",
-      "name": "에너지 획득 뒤 이탈 항로",
-      "position": {
-        "x": -3.3561351719975145,
-        "y": 0.2120495321065059
-      },
-      "radius": 0.09,
-      "angle": -1.9338790723004395,
-      "sensor": "gravity"
-    }
-  ],
+  "objects": [],
   "goals": [
     {
       "id": "18a4e868-7909-4562-a4b2-b6c5b607d466",
@@ -225,7 +212,7 @@
                 "operator": "lte",
                 "right": {
                   "kind": "constant",
-                  "value": 1e-6
+                  "value": 0.000001
                 }
               }
             ]
@@ -237,42 +224,26 @@
         "min": 0.7,
         "max": 0.7
       }
-    },
-    {
-      "id": "db02f539-1d4d-4cb2-a814-1de996be7ca7",
-      "title": "표시된 이탈 항로 지나기",
-      "position": {
-        "x": 3,
-        "y": 0
-      },
-      "startTime": 0,
-      "endTime": 65,
-      "dependsOn": ["18a4e868-7909-4562-a4b2-b6c5b607d466"],
-      "condition": {
-        "kind": "event",
-        "event": "gate",
-        "targetId": "69c90d42-dbfb-4a66-8341-1489f9230939"
-      }
     }
   ],
   "goalMode": "all",
   "spawn": {
+    "placed": true,
     "position": {
-      "x": 0.805,
+      "x": 1,
       "y": 0
     },
     "velocity": {
       "x": 0,
-      "y": 0
+      "y": 1.02469507659596
     }
   },
   "rules": {
-    "launchLimit": 1.8,
-    "maneuverBudget": 0.12,
+    "launchLimit": 0.03,
+    "maneuverBudget": 0.5,
     "maxTime": 65,
     "worldRadius": 24,
     "sensorSlots": 4,
-    "attempts": 5,
     "craftScale": 0.341
   },
   "camera": {
@@ -282,33 +253,29 @@
   },
   "referencePlans": [
     {
+      "launch": {
+        "x": 0.015,
+        "y": 0
+      },
       "impulses": [
         {
-          "id": "p1",
-          "time": 0.1,
-          "vector": {
-            "x": 0,
-            "y": 0
-          },
+          "id": "transfer",
+          "time": 0,
+          "at": "phase",
+          "phaseTarget": "1ef1cdd6-ab67-4e61-addc-e26bf10ff7e7",
+          "atAngle": -180,
+          "ref": "launch",
           "heading": {
             "frame": "prograde",
             "angle": 0
           },
-          "magnitude": 0.006,
-          "at": "after",
-          "ref": "launch",
-          "delay": 1
+          "vector": {
+            "x": 0,
+            "y": 0
+          },
+          "magnitude": 0.28
         }
-      ],
-      "launch": {
-        "x": 0,
-        "y": 1.476
-      },
-      "launchHold": {
-        "at": "phase",
-        "atAngle": -165,
-        "phaseTarget": "1ef1cdd6-ab67-4e61-addc-e26bf10ff7e7"
-      }
+      ]
     }
   ],
   "audit": {
@@ -317,10 +284,9 @@
     "seed": 31415
   },
   "published": true,
-  "launchBodyId": "f7382d0e-4101-49fb-9df0-e6171174f5e4",
   "launchAngle": 0,
   "learning": {
-    "briefing": "달이 당기는 방향을 지나가며 길이 휘어집니다. 달의 어느 쪽을 지나갔는지 실제 경로를 겹쳐보고, 달 근처에서의 빠르기와 뒤쪽 게이트 접근을 비교하세요.",
+    "briefing": "낮은 궤도에서 달을 향한 전이를 계획하세요. 달에 접근한 순간과 멀어진 순간의 에너지를 비교합니다. 달을 도는 동안에는 추진하지 않고, 달의 움직임으로 얻은 에너지를 확인하세요.",
     "instruments": [
       {
         "id": "approach",
@@ -350,36 +316,6 @@
           "below": "달에 너무 가까움",
           "inside": "달의 영향이 큰 곳",
           "above": "달을 멀리 지나감"
-        }
-      },
-      {
-        "id": "exit",
-        "label": "탈출 게이트에 가장 가까웠던 간격",
-        "value": {
-          "kind": "metric",
-          "metric": "distance",
-          "targetId": "69c90d42-dbfb-4a66-8341-1489f9230939"
-        },
-        "when": {
-          "kind": "compare",
-          "left": {
-            "kind": "metric",
-            "metric": "time",
-            "targetId": ""
-          },
-          "operator": "gte",
-          "right": {
-            "kind": "constant",
-            "value": 0
-          }
-        },
-        "summary": "min",
-        "range": {
-          "min": 0,
-          "max": 0.09,
-          "below": "관측 확인",
-          "inside": "게이트 근처에 도달",
-          "above": "게이트를 비껴감"
         }
       }
     ],

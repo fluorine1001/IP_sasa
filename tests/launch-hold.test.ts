@@ -16,9 +16,13 @@ describe('held launch (launch window)', () => {
       launchHold: { at: 'phase' as const, atAngle: 90, phaseTarget: moon },
       impulses: [],
     };
-    const t = launchWindowTime(stage, plan)!;
+    const padStage = structuredClone(stage);
+    padStage.spawn = { position: { x: 0.805, y: 0 }, velocity: { x: 0, y: 0 } };
+    padStage.launchBodyId = stage.bodies.find((b) => !b.motion)!.id;
+    padStage.rules.launchLimit = 1.8;
+    const t = launchWindowTime(padStage, plan)!;
     expect(t).toBeGreaterThan(0.5);
-    const run = execute(stage, plan, true);
+    const run = execute(padStage, plan, true);
     expect(run.firedAt?.launch).toBeCloseTo(t, 1);
     expect(run.used).toBe(0);
     const before = (run.frames ?? []).filter((f) => f.time < t - 0.1);

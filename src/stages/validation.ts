@@ -280,8 +280,7 @@ export function issues(stage: Stage, allowIncomplete = false): string[] {
       r.payloadMass <= 0 ||
       !Array.isArray(r.parts) ||
       r.parts.length < 1 ||
-      r.parts.length > 6 ||
-      stage.rules.launchLimit <= 0
+      r.parts.length > 6
     )
       out.push('로켓 탑재체 질량과 1~6단 구성을 확인하세요.');
     else

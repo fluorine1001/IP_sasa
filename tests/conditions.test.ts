@@ -134,8 +134,11 @@ describe('제작자가 조합하는 판정 블록', () => {
     expect(run.status).toBe('failed');
   });
   it('블랙홀 경계 안으로 진입하면 돌아오지 못한다', () => {
-    const stage = structuredClone(stages.find((s) => s.order === 7)!);
+    const stage = legacyStage();
     const hole = stage.bodies[0];
+    hole.kind = 'black-hole';
+    delete stage.launchBodyId;
+    stage.bodies = [hole];
     stage.spawn = { position: { x: hole.radius + 0.01, y: 0 }, velocity: { x: 0, y: 0 } };
     const run = createRun(stage, { launch: { x: -0.5, y: 0 }, impulses: [] });
     run.position = { ...stage.spawn.position };

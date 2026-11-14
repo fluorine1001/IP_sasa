@@ -73,23 +73,37 @@ export function lockedTreeMatches(expected, installed) {
   );
 }
 
+export function directDependenciesMatch(pkg, lock, versions) {
+  const declared = { ...pkg.dependencies, ...pkg.devDependencies };
+  const locked = { ...lock.packages?.['']?.dependencies, ...lock.packages?.['']?.devDependencies };
+  return Object.entries(declared).every(
+    ([name, range]) =>
+      range === locked[name] &&
+      typeof versions[name] === 'string' &&
+      versions[name] === lock.packages?.['node_modules/' + name]?.version,
+  );
+}
 async function dependencies() {
   const lockText = await readFile(path.join(root, 'package-lock.json'));
   const lock = sha(lockText);
+  const locked = JSON.parse(lockText);
   const stamp = path.join(root, 'node_modules/.orbit-launch-deps.json');
   const previous = await json(stamp);
   const pkg = await json(path.join(root, 'package.json'));
   const installed = await Promise.all(
-    Object.entries({ ...pkg.dependencies, ...pkg.devDependencies }).map(
-      async ([name, version]) =>
-        (await json(path.join(root, 'node_modules', name, 'package.json')))?.version === version,
-    ),
+    Object.keys({ ...pkg.dependencies, ...pkg.devDependencies }).map(async (name) => [
+      name,
+      (await json(path.join(root, 'node_modules', name, 'package.json')))?.version,
+    ]),
   );
   const currentTree = lockedTreeMatches(
-    JSON.parse(lockText),
+    locked,
     await json(path.join(root, 'node_modules/.package-lock.json')),
   );
-  if (!installed.every(Boolean) || (previous?.lock !== lock && !currentTree)) {
+  if (
+    !directDependenciesMatch(pkg, locked, Object.fromEntries(installed)) ||
+    (previous?.lock !== lock && !currentTree)
+  ) {
     console.log('필요한 패키지를 설치합니다 (처음 실행하거나 의존성이 바뀐 경우, 인터넷 필요)...');
     if (process.platform === 'win32') await run('cmd.exe', ['/d', '/c', 'npm ci']);
     else await run('npm', ['ci']);

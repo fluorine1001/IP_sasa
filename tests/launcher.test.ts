@@ -4,8 +4,15 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const { sourceFingerprint, cachedOffline, lockedTreeMatches, nodeProblem, MIN_NODE, psQuote } =
-  await import(pathToFileURL(path.resolve('scripts/launch.mjs')).href);
+const {
+  sourceFingerprint,
+  cachedOffline,
+  lockedTreeMatches,
+  directDependenciesMatch,
+  nodeProblem,
+  MIN_NODE,
+  psQuote,
+} = await import(pathToFileURL(path.resolve('scripts/launch.mjs')).href);
 
 async function fixture(run: (root: string) => Promise<void>) {
   const root = await mkdtemp(path.join(tmpdir(), 'orbit-launcher-'));
@@ -109,4 +116,15 @@ test('실행기는 지원하지 않는 Node.js 버전에서 설치 방법을 알
 test('바로가기 경로는 작은따옴표·한글이 있어도 PowerShell 문자열 하나로 전달된다', () => {
   expect(psQuote("C:\\Users\\O'Neil\\문서\\IP_sasa")).toBe("'C:\\Users\\O''Neil\\문서\\IP_sasa'");
   expect(psQuote('아폴로.lnk')).toBe("'아폴로.lnk'");
+});
+
+test('a dependency range is checked against its pinned lock version without reinstalling it', () => {
+  const pkg = { dependencies: { font: '^5.3.0' } },
+    lock = { packages: { '': pkg, 'node_modules/font': { version: '5.3.2' } } };
+  expect(directDependenciesMatch(pkg, lock, { font: '5.3.2' })).toBe(true);
+  expect(directDependenciesMatch(pkg, lock, { font: '5.3.1' })).toBe(false);
+  expect(directDependenciesMatch(pkg, lock, {})).toBe(false);
+  expect(
+    directDependenciesMatch({ dependencies: { font: '^6.0.0' } }, lock, { font: '5.3.2' }),
+  ).toBe(false);
 });

@@ -49,6 +49,8 @@ test('배속 선택은 외부 클릭으로 닫히며 다른 임무·튜토리얼
   await expect(page.locator('#rate-options')).toBeHidden();
   await page.locator('#engine').click();
   await expect(page.locator('#command-popover')).toBeVisible();
+  // This check only opens the editor; do not leave an extra ignition in the plan.
+  await page.locator('[data-remove]').click();
   await page.locator('[data-tool="turn"]').click();
   await page.locator('#command-popover select[data-pick="frame"]').selectOption('map');
   await expect(page.locator('#command-popover .direction-dial')).toBeVisible();

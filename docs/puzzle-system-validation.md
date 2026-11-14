@@ -1,5 +1,7 @@
 # 아폴로 퍼즐 시스템 개편 검증
 
+> **지난 기록 (2026-11-14 대체됨).** 이 문서는 `codex/apollo-puzzle-system`(4d14433)의 검증 기록이다. 그 뒤 `docs/common-system-plan.md`에 따라 영향권 단일 천체 물리, 임무 재설계, 계산 정밀도 예외, 사건 기본값, 영향권 경계 표시를 되돌렸다. 아래 수치는 그 시점의 구현에 대한 것이며 현재 상태를 뜻하지 않는다.
+
 기준: `claude/steam-overhaul`의 `7d0267e`. 작업 브랜치: `codex/apollo-puzzle-system`. 원본 작업 폴더의 사용자 변경을 보존하기 위해 별도 worktree에서 개발했다.
 
 ## 규칙과 구현

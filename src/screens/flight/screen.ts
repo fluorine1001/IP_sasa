@@ -814,6 +814,8 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight')}
       return false;
     }
   })();
+  const recordOf = (t: Trial | undefined) =>
+    t ? { number: t.number, box: t.blackbox ?? {} } : undefined;
   const timeline = flightTimeline(
     el('timeline-host'),
     stage,
@@ -822,7 +824,11 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight')}
       return trial && replayIndex >= 0
         ? {
             phase: 'replay',
-            record: { number: trial.number, box: trial.blackbox ?? {} },
+            record: {
+              number: trial.number,
+              box: trial.blackbox ?? {},
+              previous: recordOf(trials[replayIndex - 1]),
+            },
             plan: trial.flightPlan,
             scheduled: trial.scheduledPlan,
             applied: new Set(trial.appliedIds),
@@ -847,9 +853,17 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight')}
             known: !run ? repeatsUntil() : undefined,
             estimates: run ? { ...run.firedAt } : planEstimates(),
             record: run
-              ? { number: trials.length + 1, box: run.blackbox ?? {} }
+              ? {
+                  number: trials.length + 1,
+                  box: run.blackbox ?? {},
+                  previous: recordOf(trials.at(-1)),
+                }
               : trials.at(-1)
-                ? { number: trials.at(-1)!.number, box: trials.at(-1)!.blackbox ?? {} }
+                ? {
+                    number: trials.at(-1)!.number,
+                    box: trials.at(-1)!.blackbox ?? {},
+                    previous: recordOf(trials.at(-2)),
+                  }
                 : undefined,
             log: (
               (!showLog

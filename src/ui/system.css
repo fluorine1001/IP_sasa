@@ -448,6 +448,30 @@
     font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
   }
+  .flight-record table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--fs-1);
+    font-variant-numeric: tabular-nums;
+  }
+  .flight-record th,
+  .flight-record td {
+    padding: 2px 0 2px var(--sp-2);
+    text-align: right;
+    font-weight: 400;
+    overflow-wrap: anywhere;
+  }
+  .flight-record thead th,
+  .flight-record tbody th {
+    color: var(--n-300);
+  }
+  .flight-record tbody th {
+    text-align: left;
+    padding-left: 0;
+  }
+  .flight-record td {
+    color: var(--n-100);
+  }
   .chain-estimate,
   .chain-followers {
     margin: 0;

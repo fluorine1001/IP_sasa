@@ -1197,35 +1197,57 @@ export function timelinePlanner(
     const record = get().record;
     if (!record) return '';
     const e = record.box[id];
+    const before = record.previous?.box[id];
     const head = `<h4>${record.number}번째 비행 기록</h4>`;
-    if (!e) return `<section class="flight-record">${head}<p>실행되지 않았습니다.</p></section>`;
+    if (!e && !before)
+      return `<section class="flight-record">${head}<p>실행되지 않았습니다.</p></section>`;
     const n = (v: number) => v.toFixed(3);
-    const rows: [string, string][] = [['마친 시각', e.time.toFixed(2) + '초']];
-    const body = nameOf(stage, e.body);
-    if (e.height !== undefined) rows.push([`${body} 위 높이`, n(e.height) + ' u']);
-    if (e.speed !== undefined)
-      rows.push([
-        `${body} 기준 속력`,
-        `${n(e.speed)} u/s · ${(e.radial ?? 0) >= 0 ? '오르며' : '내려오며'} ${n(Math.abs(e.radial ?? 0))}`,
-      ]);
-    if (e.gap !== undefined) {
-      const t = nameOf(stage, e.target);
-      rows.push([`${t}까지`, n(e.gap) + ' u']);
-      rows.push([`${t}와 상대속력`, n(e.relSpeed ?? 0) + ' u/s']);
-    }
-    if (e.remainingAlongBurn !== undefined)
-      rows.push([
-        '연소 방향 상대속도',
-        (e.remainingAlongBurn >= 0 ? '+' : '−') +
-          n(Math.abs(e.remainingAlongBurn)) +
-          ' u/s · ' +
-          (e.remainingAlongBurn >= 0 ? '남음' : '지나침'),
-      ]);
-    if (e.dv !== undefined) rows.push(['이 연소의 실제 Δv', n(e.dv) + ' u/s']);
+    const rows = (x: NonNullable<typeof e>) => {
+      const out: [string, string][] = [['마친 시각', x.time.toFixed(2) + '초']];
+      const body = nameOf(stage, x.body);
+      if (x.height !== undefined) out.push([`${body} 위 높이`, n(x.height) + ' u']);
+      if (x.speed !== undefined)
+        out.push([
+          `${body} 기준 속력`,
+          `${n(x.speed)} u/s · ${(x.radial ?? 0) >= 0 ? '오르며' : '내려오며'} ${n(Math.abs(x.radial ?? 0))}`,
+        ]);
+      if (x.gap !== undefined) {
+        const t = nameOf(stage, x.target);
+        out.push([`${t}까지`, n(x.gap) + ' u']);
+        out.push([`${t}와 상대속력`, n(x.relSpeed ?? 0) + ' u/s']);
+      }
+      if (x.remainingAlongBurn !== undefined)
+        out.push([
+          '연소 방향 상대속도',
+          (x.remainingAlongBurn >= 0 ? '+' : '−') +
+            n(Math.abs(x.remainingAlongBurn)) +
+            ' u/s · ' +
+            (x.remainingAlongBurn >= 0 ? '남음' : '지나침'),
+        ]);
+      if (x.dv !== undefined) out.push(['이 연소의 실제 Δv', n(x.dv) + ' u/s']);
+      return out;
+    };
+    const now = e ? rows(e) : [];
+    if (!record.previous)
+      return (
+        `<section class="flight-record">${head}<dl>` +
+        now.map(([k, v]) => `<dt>${escape(k)}</dt><dd>${v}</dd>`).join('') +
+        '</dl></section>'
+      );
+    // The flight before, beside it: the same moment of the same reservation, both as
+    // measured. Which change matters is the player's reading, not the game's.
+    const then = new Map(before ? rows(before) : []),
+      here = new Map(now),
+      labels = [...new Set([...now.map((r) => r[0]), ...then.keys()])];
     return (
-      `<section class="flight-record">${head}<dl>` +
-      rows.map(([k, v]) => `<dt>${escape(k)}</dt><dd>${v}</dd>`).join('') +
-      '</dl></section>'
+      `<section class="flight-record compare"><h4>같은 예약이 실행된 순간</h4><table><thead><tr><th></th><th>${record.previous.number}번째</th><th>${record.number}번째</th></tr></thead><tbody>` +
+      labels
+        .map(
+          (k) =>
+            `<tr><th>${escape(k)}</th><td>${then.get(k) ?? (before ? '—' : '실행 안 됨')}</td><td>${here.get(k) ?? (e ? '—' : '실행 안 됨')}</td></tr>`,
+        )
+        .join('') +
+      '</tbody></table></section>'
     );
   }
   /** Bodies a frame or trigger can be read around (only when there is a choice). */

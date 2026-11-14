@@ -38,7 +38,12 @@ export type TimelineState = {
   /** Clock times of event-anchored reservations (calculated before a flight, actual in it). */
   estimates?: Record<string, number>;
   /** The black box of the flight shown (the last one while planning): what each item met. */
-  record?: { number: number; box: import('../../world/blackbox').Blackbox };
+  record?: {
+    number: number;
+    box: import('../../world/blackbox').Blackbox;
+    /** The flight before it, shown beside it as measurements (never as advice). */
+    previous?: { number: number; box: import('../../world/blackbox').Blackbox };
+  };
 };
 import { eventIcon } from '../../render/program-icons';
 import { burnSpans, chipText, stageColor, textWidth } from './plan-strip';

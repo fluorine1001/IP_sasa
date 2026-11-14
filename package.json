@@ -33,7 +33,8 @@
     "check:boundaries": "node scripts/check-boundaries.mjs",
     "check:hosted": "node scripts/check-hosted.mjs",
     "check:app": "vite build --config vite.workshop.config.ts --logLevel warn && node scripts/check-app.mjs",
-    "audit:margins": "node scripts/audit-margins.mjs"
+    "audit:margins": "node scripts/audit-margins.mjs",
+    "audit:regions": "node scripts/audit-regions.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.5.9",

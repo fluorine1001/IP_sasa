@@ -33,6 +33,8 @@ jobs:
         run: npm run audit:stages
       - name: Puzzle margins (every published stage must survive small nudges)
         run: npm run audit:margins
+      - name: Initial control success regions (at least five percent)
+        run: npm run audit:regions
       - name: Game build and offline file
         run: npm run build
       - name: Online editor server (same build and start as the hosted service)

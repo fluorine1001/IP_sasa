@@ -1,3 +1,4 @@
+import { regionReview } from './region-review';
 import { installAuthoredGoals } from './authored-goals';
 import { objectMotion, objectOnOrbit, type FlightObjectKind } from './moving-objects';
 import { pickStack, SelectionCycle } from './selection';
@@ -374,7 +375,9 @@ export function editorScreen(app: App): Screen {
     if (key !== inspectedSelection) el('inspector').scrollTop = 0;
     inspectedSelection = key;
   }
+  let stopRegionReview = () => {};
   function showAudit() {
+    stopRegionReview();
     // A test flight replaces the workshop page; the panel is redrawn on return.
     if (!app.root.querySelector('#audit')) return;
     const errors = issues(model.stage),
@@ -383,6 +386,7 @@ export function editorScreen(app: App): Screen {
       `<div class="manual-review-heading"><b>제작 점검</b><span class="review-state ${errors.length ? 'bad' : 'good'}">${errors.length ? '배치 확인 필요' : '시험 비행 가능'}</span></div>
       <span>${model.stage.referencePlans.length ? '보관한 성공 기록 ' + model.stage.referencePlans.length + '개 · 공개할 때 현재 장면으로 재검증' : '직접 시험에서 목표를 완료한 뒤 공개하세요.'}</span>
       ${errors.length || warnings.length ? `<details><summary>확인할 항목 ${errors.length + warnings.length}개</summary>${[...errors, ...warnings].map((w) => `<p class="bad">${escape(w)}</p>`).join('')}</details>` : ''}`;
+    stopRegionReview = regionReview(el('audit'), model.stage);
   }
 
   function scheduleAudit() {
@@ -1888,6 +1892,7 @@ export function editorScreen(app: App): Screen {
       }
     },
     dispose() {
+      stopRegionReview();
       persist();
       abort.abort();
       keys.clear();

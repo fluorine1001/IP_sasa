@@ -1,5 +1,6 @@
 import { issues } from './validation';
 import { execute } from '../world/engine';
+import { planRegion, orthogonalityWarnings } from './region';
 import { planMargin } from './margin';
 import type { Stage, RoutePlan } from '../world/types';
 
@@ -35,17 +36,32 @@ export function manualPublication(stage: Stage, options: { margins?: boolean } =
   // flight by the precision a player works in; it must still win, or win again after
   // re-aiming the last correction from the record. Otherwise the result is luck.
   else if (options.margins) {
-    const bad = planMargin(stage, result.successes[0], { reaimLast: true, stopAfter: 3 }).filter(
-      (c) => !c.won,
-    );
-    if (bad.length)
+    const region = planRegion(stage, result.successes[0], { stopWhenPassed: true });
+    result.warnings.push(...orthogonalityWarnings(stage, result.successes[0]));
+    if (region.limited)
+      result.errors.push(
+        '성공 폭 검사 예산을 넘었습니다. 비행 시간과 예약 수를 줄여 다시 검사하세요.',
+      );
+    for (const width of region.widths.filter((w) => !w.passed))
+      result.errors.push(
+        `성공 폭 검사: ${width.label} ${(width.share * 100).toFixed(1)}% — 초기 입력의 연속 성공 폭은 슬라이더 범위의 5% 이상이어야 합니다.`,
+      );
+    const bad = planMargin(stage, result.successes[0], {
+      reaimLast: true,
+      calculatedPrecision: true,
+      stopAfter: 3,
+      maxMilliseconds: 30000,
+    }).filter((c) => !c.won);
+    if (bad.some((c) => c.timeLimited))
+      result.errors.push('흔들림 검사 시간 예산을 넘었습니다. 일부 조작은 확인하지 못했습니다.');
+    else if (bad.length)
       result.errors.push(
         `흔들림 검사: ${bad
           .slice(0, 3)
           .map((c) => `${c.knob} ${c.delta}`)
           .join(
             ', ',
-          )}에서 마지막 수정을 다시 맞춰도 이길 수 없습니다. 이 값 근처에서 결과가 급변하므로 플레이어가 추론으로 풀 수 없습니다.`,
+          )}에서 검사 예산 안에 성공하는 마지막 수정을 찾지 못했습니다. 이 값 근처의 성공 폭과 후반 조작을 다시 점검하세요.`,
       );
   }
   return result;

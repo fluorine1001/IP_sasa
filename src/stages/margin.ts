@@ -1,3 +1,4 @@
+import { calculatedControls } from './calculated-controls';
 import { execute } from '../world/engine';
 import { length } from '../physics/vector';
 import { surfaceLaunch } from '../world/launch';
@@ -31,7 +32,13 @@ export const MARGIN = {
 
 /** The Δv nudge for a burn of this size. */
 export const dvMargin = (dv: number) => Math.max(MARGIN.dv, MARGIN.dvShare * Math.abs(dv));
-export type MarginCheck = { knob: string; delta: string; won: boolean; reaimed?: boolean };
+export type MarginCheck = {
+  knob: string;
+  delta: string;
+  won: boolean;
+  reaimed?: boolean;
+  timeLimited?: boolean;
+};
 
 const rotate = (v: { x: number; y: number }, degrees: number) => {
   const a = (degrees * Math.PI) / 180;
@@ -46,6 +53,7 @@ const scaled = (v: { x: number; y: number }, to: number) => {
 export function nudges(
   stage: Stage,
   plan: RoutePlan,
+  precise = new Set<string>(),
 ): { knob: string; delta: string; plan: RoutePlan }[] {
   const out: { knob: string; delta: string; plan: RoutePlan }[] = [];
   const variant = (knob: string, delta: string, edit: (p: RoutePlan) => boolean | void) => {
@@ -93,6 +101,9 @@ export function nudges(
         },
       );
   (plan.engineCommands ?? []).forEach((c, i) => {
+    const resolution = precise.has(c.id),
+      timeStep = resolution ? 0.01 : MARGIN.time,
+      angleStep = resolution ? 1 : MARGIN.angle;
     const name = c.burn
       ? `연소 ${i + 1}`
       : c.separate
@@ -116,7 +127,11 @@ export function nudges(
         (plan.engineCommands ?? []).some((o) => o.id === c.ref && (o.throttle ?? 0) > 0);
       if (control && c.at === 'after') {
         // Like a Δv (±max(0.001, 2%)): a burn length is typed to 0.001 s.
-        const step = lengthOfBurn ? Math.max(0.001, (c.delay ?? 0) * 0.02) : MARGIN.time;
+        const step = lengthOfBurn
+          ? resolution
+            ? 0.001
+            : Math.max(0.001, (c.delay ?? 0) * 0.02)
+          : timeStep;
         variant(name + (lengthOfBurn ? ' 연소 길이' : ' 간격'), `${s}${step.toFixed(3)}초`, (p) => {
           const q = p.engineCommands![i];
           if ((q.delay ?? 0) + sign * step < 0) return false;
@@ -125,26 +140,26 @@ export function nudges(
       } else if (control && c.at && c.ref) {
         /* armed on an event after its predecessor: no clock knob */
       } else if (c.burn?.at === 'after')
-        variant(name + ' 간격', `${s}${MARGIN.time}초`, (p) => {
+        variant(name + ' 간격', `${s}${timeStep}초`, (p) => {
           const b = p.engineCommands![i].burn!;
-          if ((b.delay ?? 0) + sign * MARGIN.time < 0) return false;
-          b.delay = (b.delay ?? 0) + sign * MARGIN.time;
+          if ((b.delay ?? 0) + sign * timeStep < 0) return false;
+          b.delay = (b.delay ?? 0) + sign * timeStep;
         });
       else
-        variant(name + ' 시각', `${s}${MARGIN.time}초`, (p) => {
-          if (c.time + sign * MARGIN.time < 0) return false;
+        variant(name + ' 시각', `${s}${timeStep}초`, (p) => {
+          if (c.time + sign * timeStep < 0) return false;
           for (const other of p.engineCommands ?? [])
-            if (Math.abs(other.time - c.time) < 1e-9) other.time += sign * MARGIN.time;
+            if (Math.abs(other.time - c.time) < 1e-9) other.time += sign * timeStep;
         });
       if (control) {
         if (c.heading && !(c.heading.frame === 'match' && c.heading.angle === 0))
-          variant(name + ' 기울기', `${s}${MARGIN.angle}°`, (p) => {
-            p.engineCommands![i].heading!.angle += sign * MARGIN.angle;
+          variant(name + ' 기울기', `${s}${angleStep}°`, (p) => {
+            p.engineCommands![i].heading!.angle += sign * angleStep;
           });
         if (c.at === 'angle' || c.at === 'phase')
-          variant(name + ' 위치각', `${s}${MARGIN.angle}°`, (p) => {
+          variant(name + ' 위치각', `${s}${angleStep}°`, (p) => {
             const q = p.engineCommands![i];
-            q.atAngle = (q.atAngle ?? 0) + sign * MARGIN.angle;
+            q.atAngle = (q.atAngle ?? 0) + sign * angleStep;
           });
         if (c.at === 'altitude' || c.at === 'near')
           variant(name + ' 높이', `${s}${MARGIN.altitude}`, (p) => {
@@ -153,6 +168,10 @@ export function nudges(
             q.altitude = (q.altitude ?? 0) + sign * MARGIN.altitude;
           });
       }
+      if (c.direction && c.throttle === undefined)
+        variant(name + ' 지도 방향', `${s}${angleStep}°`, (p) => {
+          p.engineCommands![i].direction = rotate(c.direction!, sign * angleStep);
+        });
       if (c.burn) {
         variant(name + ' Δv', `${s}${dvMargin(c.burn.dv).toFixed(3)}`, (p) => {
           const b = p.engineCommands![i].burn!,
@@ -163,13 +182,13 @@ export function nudges(
         // A matching burn at its default (straight against the relative motion) is set
         // exactly by leaving it alone, not reasoned to.
         if (!(c.burn.heading.frame === 'match' && c.burn.heading.angle === 0))
-          variant(name + ' 기울기', `${s}${MARGIN.angle}°`, (p) => {
-            p.engineCommands![i].burn!.heading.angle += sign * MARGIN.angle;
+          variant(name + ' 기울기', `${s}${angleStep}°`, (p) => {
+            p.engineCommands![i].burn!.heading.angle += sign * angleStep;
           });
         if (c.burn.at === 'angle' || c.burn.at === 'phase')
-          variant(name + ' 위치각', `${s}${MARGIN.angle}°`, (p) => {
+          variant(name + ' 위치각', `${s}${angleStep}°`, (p) => {
             const b = p.engineCommands![i].burn!;
-            b.atAngle = (b.atAngle ?? 0) + sign * MARGIN.angle;
+            b.atAngle = (b.atAngle ?? 0) + sign * angleStep;
           });
         if (c.burn.at === 'altitude')
           variant(name + ' 높이', `${s}${MARGIN.altitude}`, (p) => {
@@ -181,26 +200,29 @@ export function nudges(
     }
   });
   plan.impulses.forEach((m, i) => {
+    const resolution = precise.has(m.id),
+      timeStep = resolution ? 0.01 : MARGIN.time,
+      angleStep = resolution ? 1 : MARGIN.angle;
     const name = `추진 ${i + 1}`;
     for (const sign of [1, -1]) {
       const s = sign > 0 ? '+' : '−';
       if (m.at === 'after')
-        variant(name + ' 간격', `${s}${MARGIN.time}초`, (p) => {
+        variant(name + ' 간격', `${s}${timeStep}초`, (p) => {
           const q = p.impulses[i];
-          if ((q.delay ?? 0) + sign * MARGIN.time < 0) return false;
-          q.delay = (q.delay ?? 0) + sign * MARGIN.time;
+          if ((q.delay ?? 0) + sign * timeStep < 0) return false;
+          q.delay = (q.delay ?? 0) + sign * timeStep;
         });
       else
-        variant(name + ' 시각', `${s}${MARGIN.time}초`, (p) => {
-          if (m.time + sign * MARGIN.time < 0) return false;
-          p.impulses[i].time += sign * MARGIN.time;
+        variant(name + ' 시각', `${s}${timeStep}초`, (p) => {
+          if (m.time + sign * timeStep < 0) return false;
+          p.impulses[i].time += sign * timeStep;
         });
       if (m.at === 'angle' || m.at === 'phase')
-        variant(name + ' 위치각', `${s}${MARGIN.angle}°`, (p) => {
+        variant(name + ' 위치각', `${s}${angleStep}°`, (p) => {
           const q = p.impulses[i];
-          q.atAngle = (q.atAngle ?? 0) + sign * MARGIN.angle;
+          q.atAngle = (q.atAngle ?? 0) + sign * angleStep;
         });
-      const pushStep = dvMargin(m.magnitude ?? length(m.vector));
+      const pushStep = resolution ? 0.001 : dvMargin(m.magnitude ?? length(m.vector));
       variant(name + ' 세기', `${s}${pushStep.toFixed(3)}`, (p) => {
         const q = p.impulses[i],
           size = (q.magnitude ?? length(q.vector)) + sign * pushStep;
@@ -214,10 +236,10 @@ export function nudges(
           if ((q.altitude ?? 0) + sign * MARGIN.altitude < 0) return false;
           q.altitude = (q.altitude ?? 0) + sign * MARGIN.altitude;
         });
-      variant(name + ' 방향', `${s}${MARGIN.angle}°`, (p) => {
+      variant(name + ' 방향', `${s}${angleStep}°`, (p) => {
         const q = p.impulses[i];
-        if (q.heading) q.heading.angle += sign * MARGIN.angle;
-        else q.vector = rotate(q.vector, sign * MARGIN.angle);
+        if (q.heading) q.heading.angle += sign * angleStep;
+        else q.vector = rotate(q.vector, sign * angleStep);
       });
     }
   });
@@ -226,9 +248,10 @@ export function nudges(
 
 /** Flights a single re-aim may spend before it counts as not found (bounded checks). */
 let budget = Infinity;
+let deadline = Infinity;
 class OutOfFlights extends Error {}
 const wins = (stage: Stage, p: RoutePlan) => {
-  if (budget-- <= 0) throw new OutOfFlights();
+  if (budget-- <= 0 || performance.now() > deadline) throw new OutOfFlights();
   try {
     return execute(stage, p).status === 'won';
   } catch {
@@ -242,8 +265,8 @@ const wins = (stage: Stage, p: RoutePlan) => {
  * is exact up to there once everything before it is unchanged).
  */
 /**
- * The plan's speed changes in the order they happen (chains resolved), excluding
- * matching burns (they size themselves). The last ones are what a player re-aims after
+ * The plan's speed changes in the order they happen (chains resolved), including
+ * manually sized matching burns. The last ones are what a player re-aims after
  * seeing a flight, with the precision the calculator gives from the record.
  */
 function changes(plan: RoutePlan) {
@@ -253,7 +276,7 @@ function changes(plan: RoutePlan) {
         i,
         id: c.id,
         kind: 'burn' as const,
-        ok: !!c.burn && c.burn.heading.frame !== 'match',
+        ok: !!c.burn,
       }))
       .filter((x) => x.ok),
     // A burn of plain controls: its size is the cut's delay after the 출력.
@@ -288,10 +311,13 @@ function holdHeading(plan: RoutePlan, c: Change) {
   const cut = all[c.i],
     light = all.find((o) => o.id === cut.ref);
   if (!light) return undefined;
-  const at = chainTime(plan, light.id);
-  return all
-    .filter((o) => o.heading && o.actorId === cut.actorId && chainTime(plan, o.id) <= at + 1e-9)
-    .sort((a, b) => chainTime(plan, b.id) - chainTime(plan, a.id))[0]?.heading;
+  return (
+    all.find((o) => o.id === light.ref && o.heading)?.heading ??
+    all
+      .slice(0, all.indexOf(light))
+      .reverse()
+      .find((o) => o.heading && o.actorId === cut.actorId)?.heading
+  );
 }
 const opposite = {
   prograde: 'retrograde',
@@ -437,15 +463,25 @@ export function planMargin(
     flightsPerReaim?: number;
     /** Stop once this many nudges failed (a publication check needs only a few). */
     stopAfter?: number;
+    onCheck?: (check: MarginCheck) => void;
+    maxMilliseconds?: number;
+    calculatedPrecision?: boolean;
   } = {},
 ): MarginCheck[] {
   const out: MarginCheck[] = [];
+  deadline = performance.now() + (opts.maxMilliseconds ?? Infinity);
   let failed = 0;
-  for (const { knob, delta, plan: p } of nudges(stage, plan)) {
+  const precise = opts.calculatedPrecision ? calculatedControls(stage, plan) : new Set<string>();
+  for (const { knob, delta, plan: p } of nudges(stage, plan, precise)) {
     budget = Infinity;
-    let won = wins(stage, p);
+    let won = false;
+    try {
+      won = wins(stage, p);
+    } catch (e) {
+      if (!(e instanceof OutOfFlights)) throw e;
+    }
     let reaimed = false;
-    if (!won && opts.reaimLast) {
+    if (!won && opts.reaimLast && performance.now() <= deadline) {
       budget = opts.flightsPerReaim ?? 600;
       try {
         if (reaim(stage, p, knob)) won = reaimed = true;
@@ -454,7 +490,15 @@ export function planMargin(
       }
       budget = Infinity;
     }
-    out.push({ knob, delta, won, ...(reaimed ? { reaimed } : {}) });
+    const check = {
+      knob,
+      delta,
+      won,
+      ...(reaimed ? { reaimed } : {}),
+      ...(performance.now() > deadline ? { timeLimited: true } : {}),
+    };
+    out.push(check);
+    opts.onCheck?.(check);
     if (!won && ++failed >= (opts.stopAfter ?? Infinity)) break;
   }
   return out;

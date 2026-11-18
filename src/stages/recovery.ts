@@ -180,12 +180,28 @@ export function shownSigned(stage: Stage, run: Run): Record<string, number> {
     out.speed = m.craftSpeed - m.targetSpeed;
   return out;
 }
-type Seen = { won: boolean; score: [number, number]; signed: Record<string, number> };
+type Seen = {
+  won: boolean;
+  score: [number, number];
+  signed: Record<string, number>;
+  /** The reservation the result screen points to ("계획 고치기"): the last change before the miss. */
+  cause?: string;
+};
 /** One flight and what its result screen shows. */
 function flown(stage: Stage, plan: RoutePlan): Seen {
   const r = execute(stage, plan, true);
-  return { won: r.status === 'won', score: shownScore(stage, r), signed: shownSigned(stage, r) };
+  const miss =
+    r.status !== 'won' && r.frames?.length
+      ? flightMisses(stage, r.goals, r.frames, r.initialPlan ?? r.plan)[0]
+      : undefined;
+  return {
+    won: r.status === 'won',
+    score: shownScore(stage, r),
+    signed: shownSigned(stage, r),
+    cause: miss?.cause,
+  };
 }
+const GIVE_UP = Symbol('give up');
 const better = (a: [number, number], b: [number, number]) =>
   a[0] > b[0] || (a[0] === b[0] && a[1] < b[1] - 1e-9);
 
@@ -200,9 +216,23 @@ export function steer(
   knob: LaterKnob,
   start: Seen,
   budget = 10,
-): { won: boolean; flights: number } {
+  /** A one-step probe already flown (k = +1), so it is not paid for twice. */
+  seed?: Seen,
+  /** Give up after this many flights in a row that brought nothing closer (a person moves on). */
+  patience = Infinity,
+): { won: boolean; flights: number; best: { plan: RoutePlan; seen: Seen } } {
   let flights = 0;
   const cache = new Map<number, Seen>();
+  let bestK = 0,
+    bestSeen = start,
+    stale = 0,
+    tracked: string | undefined,
+    trackedBest = Infinity;
+  const result = (won: boolean) => {
+    const plan2 = structuredClone(plan);
+    if (bestK) knob.set(plan2, knob.value + bestK * knob.step);
+    return { won, flights, best: { plan: plan2, seen: bestSeen } };
+  };
   const outside: Seen = { won: false, score: [-1, Infinity], signed: {} };
   const fly = (k: number): Seen => {
     if (cache.has(k)) return cache.get(k)!;
@@ -213,96 +243,127 @@ export function steer(
     knob.set(p, value);
     const out = flown(stage, p);
     cache.set(k, out);
+    if (better(out.score, bestSeen.score)) {
+      bestSeen = out;
+      bestK = k;
+      stale = 0;
+    } else if (
+      tracked &&
+      out.signed[tracked] !== undefined &&
+      Math.abs(out.signed[tracked]) < trackedBest - 1e-12
+    ) {
+      // The fact being steered got smaller: progress, even if the gauge has not moved yet.
+      trackedBest = Math.abs(out.signed[tracked]);
+      stale = 0;
+    } else stale++;
+    if (stale >= patience) throw GIVE_UP;
     return out;
   };
-  cache.set(0, start);
-  const up = fly(1);
-  if (up.won) return { won: true, flights };
+  try {
+    return steerInside();
+  } catch (e) {
+    if (e === GIVE_UP) return result(false);
+    throw e;
+  }
+  function steerInside() {
+    cache.set(0, start);
+    if (seed) {
+      cache.set(1, seed);
+      if (better(seed.score, bestSeen.score)) {
+        bestSeen = seed;
+        bestK = 1;
+      }
+    }
+    const up = fly(1);
+    if (up.won) return result(true);
 
-  // 1) A signed fact that answered the probe: drive it to zero ("late → earlier").
-  //    Pick the fact that moved most (relative to its size) and has not yet crossed zero.
-  const keys = Object.keys(start.signed).filter(
-    (f) => up.signed[f] !== undefined && Math.abs(up.signed[f] - start.signed[f]) > 1e-9,
-  );
-  const fact = keys.sort(
-    (a, b) =>
-      Math.abs(up.signed[b] - start.signed[b]) / (Math.abs(start.signed[b]) + 1e-9) -
-      Math.abs(up.signed[a] - start.signed[a]) / (Math.abs(start.signed[a]) + 1e-9),
-  )[0];
-  if (fact) {
-    const f0 = start.signed[fact],
-      slope = up.signed[fact] - f0;
-    const dir = -Math.sign(f0) * Math.sign(slope) || 1;
-    // Expand until the fact changes sign (or success), then halve between the two sides.
-    let lo = 0,
-      hi: number | undefined,
+    // 1) A signed fact that answered the probe: drive it to zero ("late → earlier").
+    //    Pick the fact that moved most (relative to its size) and has not yet crossed zero.
+    const keys = Object.keys(start.signed).filter(
+      (f) => up.signed[f] !== undefined && Math.abs(up.signed[f] - start.signed[f]) > 1e-9,
+    );
+    const fact = keys.sort(
+      (a, b) =>
+        Math.abs(up.signed[b] - start.signed[b]) / (Math.abs(start.signed[b]) + 1e-9) -
+        Math.abs(up.signed[a] - start.signed[a]) / (Math.abs(start.signed[a]) + 1e-9),
+    )[0];
+    if (fact) {
+      tracked = fact;
+      trackedBest = Math.min(Math.abs(start.signed[fact]), Math.abs(up.signed[fact]));
+      const f0 = start.signed[fact],
+        slope = up.signed[fact] - f0;
+      const dir = -Math.sign(f0) * Math.sign(slope) || 1;
+      // Expand until the fact changes sign (or success), then halve between the two sides.
+      let lo = 0,
+        hi: number | undefined,
+        stride = 1;
+      let k = dir === 1 ? 1 : -1;
+      const half = budget - 2;
+      while (flights < half) {
+        const r = k === 1 ? up : fly(k);
+        if (r.won) return result(true);
+        const f = r.signed[fact];
+        if (f === undefined) break;
+        if (Math.sign(f) !== Math.sign(f0)) {
+          hi = k;
+          break;
+        }
+        lo = k;
+        stride *= 2;
+        k = lo + dir * stride;
+      }
+      while (hi !== undefined && Math.abs(hi - lo) > 1 && flights < half) {
+        const mid = Math.round((lo + hi) / 2);
+        const r = fly(mid);
+        if (r.won) return result(true);
+        const f = r.signed[fact];
+        if (f === undefined) break;
+        if (Math.sign(f) === Math.sign(f0)) lo = mid;
+        else hi = mid;
+      }
+      if (hi !== undefined)
+        for (const k2 of [lo, hi, lo - dir, hi + dir]) {
+          if (flights >= half) break;
+          if (fly(k2).won) return result(true);
+        }
+    }
+
+    // 2) Otherwise (or after): follow the gauge reading toward "closer".
+    const down = fly(-1);
+    if (down.won) return result(true);
+    const dir = better(up.score, down.score) ? 1 : -1;
+    const first = dir === 1 ? up : down;
+    if (!better(first.score, start.score)) return result(false);
+    let climbK = dir,
+      best = first.score,
       stride = 1;
-    let k = dir === 1 ? 1 : -1;
-    const half = budget - 2;
-    while (flights < half) {
-      const r = k === 1 ? up : fly(k);
-      if (r.won) return { won: true, flights };
-      const f = r.signed[fact];
-      if (f === undefined) break;
-      if (Math.sign(f) !== Math.sign(f0)) {
-        hi = k;
-        break;
-      }
-      lo = k;
+    while (flights < budget) {
       stride *= 2;
-      k = lo + dir * stride;
-    }
-    while (hi !== undefined && Math.abs(hi - lo) > 1 && flights < half) {
-      const mid = Math.round((lo + hi) / 2);
-      const r = fly(mid);
-      if (r.won) return { won: true, flights };
-      const f = r.signed[fact];
-      if (f === undefined) break;
-      if (Math.sign(f) === Math.sign(f0)) lo = mid;
-      else hi = mid;
-    }
-    if (hi !== undefined)
-      for (const k2 of [lo, hi, lo - dir, hi + dir]) {
-        if (flights >= half) break;
-        if (fly(k2).won) return { won: true, flights };
-      }
-  }
-
-  // 2) Otherwise (or after): follow the gauge reading toward "closer".
-  const down = fly(-1);
-  if (down.won) return { won: true, flights };
-  const dir = better(up.score, down.score) ? 1 : -1;
-  const first = dir === 1 ? up : down;
-  if (!better(first.score, start.score)) return { won: false, flights };
-  let bestK = dir,
-    best = first.score,
-    stride = 1;
-  while (flights < budget) {
-    stride *= 2;
-    const k = bestK + dir * stride;
-    const r = fly(k);
-    if (r.won) return { won: true, flights };
-    if (better(r.score, best)) {
-      best = r.score;
-      bestK = k;
-    } else break;
-  }
-  let half = Math.max(1, Math.floor(stride / 2));
-  while (flights < budget && half >= 1) {
-    let moved = false;
-    for (const k of [bestK + half, bestK - half]) {
-      if (flights >= budget) break;
+      const k = climbK + dir * stride;
       const r = fly(k);
-      if (r.won) return { won: true, flights };
+      if (r.won) return result(true);
       if (better(r.score, best)) {
         best = r.score;
-        bestK = k;
-        moved = true;
-      }
+        climbK = k;
+      } else break;
     }
-    if (!moved) half = Math.floor(half / 2);
+    let half = Math.max(1, Math.floor(stride / 2));
+    while (flights < budget && half >= 1) {
+      let moved = false;
+      for (const k of [climbK + half, climbK - half]) {
+        if (flights >= budget) break;
+        const r = fly(k);
+        if (r.won) return result(true);
+        if (better(r.score, best)) {
+          best = r.score;
+          climbK = k;
+          moved = true;
+        }
+      }
+      if (!moved) half = Math.floor(half / 2);
+    }
+    return result(false);
   }
-  return { won: false, flights };
 }
 
 /** The early inputs themselves, retuned in human steps: 1% of a size's range, 2° of an angle. */
@@ -329,7 +390,81 @@ export type RecoveryCase = {
   by: string[];
   /** With `exhaustive`: later controls for which SOME value within ±20 steps wins. */
   exists?: string[];
+  /**
+   * Human model v2: every flight paid for — one probe step on each control, then the most
+   * responsive controls steered in turn, then a second control from the best state reached.
+   * Undefined = not recovered within the budget.
+   */
+  humanFlights?: number;
 };
+
+/** Human model v2 (see RecoveryCase.humanFlights). */
+export function humanRecovery(
+  stage: Stage,
+  plan: RoutePlan,
+  start: Seen,
+  cap = 60,
+  log?: string[],
+  /** Controls that fixed earlier failures of this mission (most recent first): tried first. */
+  learned: string[] = [],
+): { flights?: number; by?: string } {
+  let spent = 0;
+  const knobsOf = (p: RoutePlan) => [...earlyAsKnobs(stage, p), ...laterKnobs(p)];
+  const probe = (p: RoutePlan, from: Seen, skip?: string, keep?: (k: LaterKnob) => boolean) => {
+    const out: { knob: LaterKnob; seen: Seen }[] = [];
+    for (const knob of knobsOf(p)) {
+      if (knob.key === skip || (keep && !keep(knob))) continue;
+      const value = knob.value + knob.step;
+      if (value > knob.max) continue;
+      const q = structuredClone(p);
+      knob.set(q, value);
+      spent++;
+      const seen = flown(stage, q);
+      if (seen.won) return { won: true as const, out };
+      out.push({ knob, seen });
+    }
+    // Most responsive first: what improved the reading most, then what changed it most.
+    out.sort((a, b) =>
+      better(a.seen.score, b.seen.score)
+        ? -1
+        : better(b.seen.score, a.seen.score)
+          ? 1
+          : Math.abs(b.seen.score[1] - from.score[1]) - Math.abs(a.seen.score[1] - from.score[1]),
+    );
+    return { won: false as const, out };
+  };
+  // Experience first: controls that fixed this mission before, then every control probed once.
+  let best: { plan: RoutePlan; seen: Seen; key?: string } = { plan, seen: start };
+  for (const group of [true, false]) {
+    if (group && !learned.length) continue;
+    const first = probe(plan, start, undefined, (k) => learned.includes(k.key) === group);
+    log?.push(
+      `probe ${group ? 'learned' : 'all'}: ${first.out.map((x) => x.knob.label).join(', ')} → spent ${spent}`,
+    );
+    if (first.won) return { flights: spent };
+    if (group) first.out.sort((a, b) => learned.indexOf(a.knob.key) - learned.indexOf(b.knob.key));
+    for (const { knob, seen } of first.out.slice(0, 2)) {
+      if (spent >= cap) return {};
+      const r = steer(stage, plan, knob, start, 10, seen, 3);
+      spent += r.flights;
+      log?.push(`${knob.label}: ${r.flights} ${r.won ? 'won' : ''}`);
+      if (r.won) return { flights: spent, by: knob.key };
+      if (better(r.best.seen.score, best.seen.score)) best = { ...r.best, key: knob.key };
+    }
+  }
+  if (!best.key || spent >= cap) return {};
+  // Second control, from the closest state the first one reached.
+  const second = probe(best.plan, best.seen, best.key);
+  if (second.won) return { flights: spent };
+  for (const { knob, seen } of second.out.slice(0, 2)) {
+    if (spent >= cap) return {};
+    const r = steer(stage, best.plan, knob, best.seen, 10, seen, 3);
+    spent += r.flights;
+    log?.push(`then ${knob.label}: ${r.flights} ${r.won ? 'won' : ''}`);
+    if (r.won) return { flights: spent, by: knob.key };
+  }
+  return {};
+}
 
 /** Early errors of ±shift (share of the input's range), each corrected with one later control. */
 export function recovery(
@@ -341,11 +476,14 @@ export function recovery(
     exhaustive?: number;
     /** Also let the player retune the early inputs (as players do), not only later ones. */
     early?: boolean;
+    /** Also run human model v2 (implies `early`). */
+    human?: boolean;
   } = {},
 ): { referenceWon: boolean; cases: RecoveryCase[] } {
   const reference = execute(stage, plan);
   if (reference.status !== 'won') return { referenceWon: false, cases: [] };
   const cases: RecoveryCase[] = [];
+  const learned: string[] = [];
   for (const knob of earlyKnobs(stage, plan))
     // Off the human grid on purpose, so stepping back never lands exactly on the original.
     for (const share of options.shifts ?? (options.early ? [0.023, 0.053] : [0.02, 0.05]))
@@ -370,6 +508,11 @@ export function recovery(
           continue;
         }
         const start = r;
+        if (options.human) {
+          const h = humanRecovery(stage, p, start, 60, undefined, learned);
+          c.humanFlights = h.flights;
+          if (h.by) learned.splice(0, learned.length, h.by, ...learned.filter((k) => k !== h.by));
+        }
         for (const later of [...(options.early ? earlyAsKnobs(stage, p) : []), ...laterKnobs(p)]) {
           const s = steer(stage, p, later, start, options.budget ?? 10);
           if (s.won) {

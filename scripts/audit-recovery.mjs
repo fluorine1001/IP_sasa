@@ -20,6 +20,20 @@ try {
     .map(Number);
   const out = process.argv.find((s) => s.startsWith('--out='))?.slice(6);
   const reports = [];
+  const median = (xs) => xs.sort((a, b) => a - b)[Math.floor(xs.length / 2)];
+  // Human model v2 per mission: broken cases recovered (every probe paid for), median flights.
+  const humanLine = (cases) => {
+    const broken = cases.filter((c) => !c.stillWon);
+    if (!broken.length) return ' · 사람 모델: 깨짐 없음 [합격]';
+    const back = broken.filter((c) => c.humanFlights !== undefined).map((c) => c.humanFlights);
+    const m = back.length ? median([...back]) : undefined;
+    const pass = back.length * 2 > broken.length && m !== undefined && m <= 5;
+    return (
+      ` · 사람 모델: 회복 ${back.length}/${broken.length}` +
+      (m !== undefined ? ` · 중앙값 ${m}` : '') +
+      (pass ? ' [합격]' : ' [미달]')
+    );
+  };
   for (const file of (await readdir('data/stages')).sort()) {
     const s = parseStage(JSON.parse(await readFile('data/stages/' + file, 'utf8')));
     if (
@@ -33,9 +47,11 @@ try {
     const exhaustive = Number(
       process.argv.find((a) => a.startsWith('--exhaustive='))?.slice(13) ?? 0,
     );
+    const human = process.argv.includes('--human');
     const r = recovery(s, s.referencePlans[0], {
       exhaustive,
-      early: process.argv.includes('--early'),
+      early: human || process.argv.includes('--early'),
+      human,
     });
     const n = r.cases.length,
       held = r.cases.filter((c) => c.stillWon).length,
@@ -55,7 +71,15 @@ try {
                 : '')
             : '초기 조작 없음'
           : '기준 계획 실패') +
+        (human ? humanLine(r.cases) : '') +
         ` (${((performance.now() - t) / 1000).toFixed(0)}초)`,
+    );
+  }
+  if (process.argv.includes('--human')) {
+    const all = reports.flatMap((r) => r.cases).filter((c) => !c.stillWon);
+    const back = all.filter((c) => c.humanFlights !== undefined).map((c) => c.humanFlights);
+    console.log(
+      `전체 · 사람 모델: 회복 ${back.length}/${all.length} · 중앙값 ${back.length ? median([...back]) : '-'}`,
     );
   }
   if (out) await writeFile(out, JSON.stringify(reports, null, 2) + '\n');

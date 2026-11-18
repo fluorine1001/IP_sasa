@@ -99,6 +99,7 @@
         "stillWon": false,
         "recovered": true,
         "by": ["발사 Δv"],
+        "humanFlights": 5,
         "flights": 2
       },
       {
@@ -226,6 +227,7 @@
         "stillWon": false,
         "recovered": true,
         "by": ["발사 Δv", "c1 연소 길이"],
+        "humanFlights": 1,
         "flights": 1
       },
       {
@@ -265,6 +267,7 @@
         "stillWon": false,
         "recovered": true,
         "by": ["발사 Δv", "coarse-stop 연소 길이", "fine-stop 연소 길이"],
+        "humanFlights": 1,
         "flights": 1
       },
       {
@@ -281,6 +284,7 @@
         "stillWon": false,
         "recovered": true,
         "by": ["발사 Δv"],
+        "humanFlights": 10,
         "flights": 3
       },
       {
@@ -289,6 +293,7 @@
         "stillWon": false,
         "recovered": true,
         "by": ["발사 세기", "발사 Δv", "sep 간격", "coarse 높이", "fine 높이"],
+        "humanFlights": 3,
         "flights": 2
       }
     ]
@@ -368,6 +373,7 @@
         "stillWon": false,
         "recovered": true,
         "by": ["발사 Δv", "depart-stop 연소 길이", "capture-stop 연소 길이"],
+        "humanFlights": 1,
         "flights": 1
       },
       {
@@ -440,6 +446,7 @@
         "stillWon": false,
         "recovered": true,
         "by": ["발사 방향", "transfer 크기"],
+        "humanFlights": 2,
         "flights": 1
       },
       {
@@ -534,6 +541,7 @@
         "stillWon": false,
         "recovered": true,
         "by": ["발사 Δv", "relight 연소 길이"],
+        "humanFlights": 1,
         "flights": 1
       },
       {

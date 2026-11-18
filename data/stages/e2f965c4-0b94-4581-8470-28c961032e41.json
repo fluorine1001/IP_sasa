@@ -1459,7 +1459,7 @@
         },
         {
           "id": "p2",
-          "time": 0.2,
+          "time": 1,
           "vector": {
             "x": 0,
             "y": 0
@@ -1469,9 +1469,7 @@
             "angle": 0
           },
           "magnitude": 0.13,
-          "at": "apoapsis",
-          "ref": "p1",
-          "delay": 0
+          "at": "apoapsis"
         }
       ],
       "launch": {

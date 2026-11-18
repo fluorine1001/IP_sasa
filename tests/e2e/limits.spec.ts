@@ -38,17 +38,22 @@ test('개발 에디터의 계획 길이·종류별 한도를 실제 타임라인
   await expect(page.locator('[data-tool="turn"]')).toBeDisabled();
   await page.locator('[data-remove]').click();
   await expect(page.locator('[data-tool="turn"]')).toBeEnabled();
-  const placement = page.getByRole('spinbutton', { name: '새 예약 시각' });
-  await placement.fill('999');
-  await placement.press('Tab');
-  await expect(placement).toHaveValue('12.00');
+  // Placement is a hand control: it cannot go past the planning limit.
+  const placement = page.getByRole('slider', { name: '새 예약 시각' });
+  await placement.evaluate((e: HTMLInputElement) => {
+    e.value = '999';
+    e.dispatchEvent(new Event('input', { bubbles: true }));
+    e.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await expect(placement).toHaveValue('12');
   await expect(page.locator('#flight-scrub')).toHaveValue('12');
   await expect(page.locator('#timeline-clock')).toContainText('0.00 /');
   await page.mouse.click(r.x + r.width * 0.7, r.y + r.height / 2);
   await page.locator('[data-tool="separate"]').click();
   await expect(page.locator('#command-popover')).toBeVisible();
   await expect(page.locator('#command-popover')).toContainText('단 분리');
-  await expect(page.locator('#command-popover input')).toHaveCount(0);
+  // Nothing is typed: a separation has its time slider and its moment, no number field.
+  await expect(page.locator('#command-popover input[type="number"]')).toHaveCount(0);
   await expect(page.locator('[data-tool="separate"]')).toBeDisabled();
   await page.locator('#command-popover [data-remove]').click();
   await expect(page.locator('[data-tool="separate"]')).toBeEnabled();
@@ -106,7 +111,11 @@ test('두 무제한 옵션을 저장하고 시간선을 확장하며 표시 시�
   await page.locator('[data-tool="turn"]').click();
   await expect(page.locator('.timeline-event.turn')).toHaveAttribute('data-time', '1.5');
   await page.locator('[data-close]').click();
-  await page.getByRole('spinbutton', { name: '새 예약 시각' }).fill('16.37');
+  await page.getByRole('slider', { name: '새 예약 시각' }).evaluate((e: HTMLInputElement) => {
+    e.step = 'any';
+    e.value = '16.37';
+    e.dispatchEvent(new Event('input', { bubbles: true }));
+  });
   await expect(page.locator('#flight-scrub')).toHaveAttribute('max', '16.37');
   await expect(page.locator('.timeline-event.turn')).toHaveAttribute('data-time', '1.5');
   await page.locator('[data-event="launch"]').click();

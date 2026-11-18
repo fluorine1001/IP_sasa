@@ -1,3 +1,4 @@
+import { addNudges } from './nudge';
 import { chainRef } from '../../world/chain';
 import {
   timelineDuration,
@@ -150,14 +151,17 @@ export function flightTimeline(
       .map((w) => '<p class="program-warning">⚠ ' + escape(w) + '</p>')
       .join('');
   }
+  // Set by hand (drag, or "−"/"+" by 0.1 s), never typed; the time itself is shown.
   const timeInput = (id: string, t: number) =>
-    '<label>시각 <input data-time="' +
+    '<label>시각 <output>' +
+    t.toFixed(1) +
+    '초</output><input data-time="' +
     id +
-    '" type="number" min="0" ' +
-    (Number.isFinite(planningTimeLimit(stage)) ? 'max="' + planningTimeLimit(stage) + '" ' : '') +
-    'step="0.01" value="' +
+    '" type="range" min="0" max="' +
+    (Number.isFinite(planningTimeLimit(stage)) ? planningTimeLimit(stage) : 600) +
+    '" step="0.01" data-nudge="0.1" value="' +
     t +
-    '" aria-label="예약 시각"> 초</label>';
+    '" aria-label="예약 시각"></label>';
   function refreshFields() {
     if (!editorOpen) return;
     const state = get(),
@@ -190,11 +194,13 @@ export function flightTimeline(
                 actorOptions +
                 '</select></label>') +
             (command.throttle !== undefined && command.throttle > 0
-              ? '<label>엔진 출력 <input data-output="' +
-                e.id +
-                '" type="number" min="1" max="100" step="1" value="' +
+              ? '<label>엔진 출력 <output>' +
                 Math.round(command.throttle * 100) +
-                '"> %</label>'
+                '%</output><input data-output="' +
+                e.id +
+                '" type="range" min="1" max="100" step="1" data-nudge="1" value="' +
+                Math.round(command.throttle * 100) +
+                '"></label>'
               : '') +
             (command.direction
               ? '<label>방향 <input data-angle="' +
@@ -204,11 +210,11 @@ export function flightTimeline(
                 '"> °</label>'
               : '')
           : push
-            ? '<label>추진 세기 (u/s) <input data-push="' +
+            ? '<label>추진 세기 <input data-push="' +
               e.id +
-              '" type="number" min="0" max="' +
+              '" type="range" min="0" max="' +
               stage.rules.maneuverBudget +
-              '" step="0.005" value="' +
+              '" step="0.001" data-nudge-rel="0.02" value="' +
               length(push.vector).toFixed(4) +
               '"></label><label>방향 <input data-angle="' +
               e.id +
@@ -280,6 +286,7 @@ export function flightTimeline(
       '</div></div></fieldset>';
     readout();
   }
+  addNudges(el('program-fields'), signal);
   el('program-fields').addEventListener(
     'input',
     (e) => {
@@ -319,6 +326,9 @@ export function flightTimeline(
           heading(stage, degrees(push.vector)),
           Math.max(0, Math.min(stage.rules.maneuverBudget, value)),
         );
+      const shown = target.closest('label')?.querySelector('output');
+      if (shown && target.dataset.time) shown.textContent = value.toFixed(1) + '초';
+      if (shown && target.dataset.output) shown.textContent = Math.round(value) + '%';
       if (
         target.id === 'program-launch-power' ||
         target.dataset.output ||

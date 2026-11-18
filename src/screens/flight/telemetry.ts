@@ -66,7 +66,7 @@ export function orbitHtml(
       { at: c.circularSpeed, label: '원궤도' },
       { at: c.escapeSpeed, label: '탈출' },
     ],
-    label: `옆 속력 ${sideways.toFixed(3)} u/s, 원궤도 ${c.circularSpeed.toFixed(3)}, 탈출 ${c.escapeSpeed.toFixed(3)}`,
+    label: '옆 속력: 원궤도와 탈출 표시 사이의 위치',
   });
   return (
     `<section class="orbit-calc" aria-label="궤도 계산"><header><b>궤도 계산</b><small>${escape(c.body.name)} 하나만 당긴다고 본 근사</small></header>` +
@@ -75,7 +75,7 @@ export function orbitHtml(
     row('원점 고도', c.bound ? `${alt(c.apoapsis)} u` : '탈출', c.bound ? '' : 'info') +
     (c.period ? row('한 바퀴', `${c.period.toFixed(1)} 초`) : '') +
     `</div></div>` +
-    `<div class="orbit-speed"><span>옆 속력 <b>${sideways.toFixed(3)}</b> u/s · ${lacking > 0 ? '원궤도까지' : '원궤도보다'} ${Math.abs(lacking).toFixed(3)} ${lacking > 0 ? '부족' : '초과'}</span>${scale}</div>` +
+    `<div class="orbit-speed"><span>옆 속력 · ${lacking > 0 ? '원궤도보다 느림' : c.bound ? '원궤도보다 빠름' : '탈출 속력 넘음'}</span>${scale}</div>` +
     `</section>`
   );
 }
@@ -96,6 +96,13 @@ export function brakingHtml(stage: Stage, run: Run) {
   const a = part.thrust / rocketMass(stage, run);
   const net = a - g;
   const need = net > 0 ? (down * down) / (2 * net) : Infinity;
-  const margin = c.altitude - need;
-  return `<section class="orbit-calc braking" aria-label="착륙 계산"><header><b>착륙 계산</b><small>최대 출력 수직 감속</small></header><div class="orbit-row"><span>정지 높이</span><b>${Number.isFinite(need) ? need.toFixed(2) + ' u' : '추력 부족'}</b></div><div class="orbit-row"><span>지금 높이</span><b>${c.altitude.toFixed(2)} u</b></div><div class="orbit-row ${margin < 0 ? 'bad' : ''}"><span>여유</span><b>${Number.isFinite(margin) ? margin.toFixed(2) + ' u' : '—'}</b></div><div class="orbit-row"><span>감속 시간</span><b>${net > 0 ? (down / net).toFixed(2) + ' 초' : '—'}</b></div></section>`;
+  // One comparison, drawn: the height a full brake would need against the height there is.
+  const top = Math.max(c.altitude, Number.isFinite(need) ? need : 0) * 1.15 || 1;
+  const short = !Number.isFinite(need) || need > c.altitude;
+  const bar = meter(Number.isFinite(need) ? need : top, top, {
+    tone: short ? 'bad' : 'ok',
+    marks: [{ at: c.altitude, label: '지금 높이' }],
+    label: '최대 출력 감속에 필요한 높이',
+  });
+  return `<section class="orbit-calc braking" aria-label="착륙 계산"><header><b>착륙 계산</b><small>지금 최대 출력으로 수직 감속하면</small></header><div class="orbit-row ${short ? 'bad' : ''}"><span>멈추는 데 필요한 높이</span><b>${!Number.isFinite(need) ? '추력 부족' : short ? '지금 높이보다 큼' : '지금 높이 안'}</b></div>${bar}</section>`;
 }

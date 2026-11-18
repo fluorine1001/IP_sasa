@@ -103,22 +103,61 @@ export function resultSummary(
   }
 
   const m = run.status !== 'won' ? options.miss : undefined;
-  const pair = (label: string, mine: number, theirs: number, unit: string) =>
-    `<div class="miss-pair"><span>${label}</span><b>${mine.toFixed(mine < 10 ? 3 : 2)}</b><i>목표 ${theirs.toFixed(theirs < 10 ? 3 : 2)}</i><small>${unit}</small></div>`;
   const before =
     m && options.previousMiss && options.previousMiss.targetName === m.targetName
       ? options.previousMiss
       : undefined;
-  const missBlock = m
-    ? `<div class="result-miss">${missFigure(m.outward, m.ahead, Math.max(m.targetRadius, 1e-3), 88)}<div class="result-miss-text"><span>${escape(m.targetName)}에 가장 가까웠던 ${m.time.toFixed(1)}초${m.centreName ? ` · ${escape(m.centreName)} 기준` : ''}</span>${
-        m.craftHeight !== undefined && m.targetHeight !== undefined
-          ? pair('높이', m.craftHeight, m.targetHeight, 'u')
-          : `<b class="miss-gap">${m.gap.toFixed(3)} u</b>${before ? `<small class="miss-before">직전 ${before.gap.toFixed(3)} u</small>` : ''}`
-      }${m.craftSpeed !== undefined && m.targetSpeed !== undefined && m.targetSpeed > 1e-6 ? pair('속력', m.craftSpeed, m.targetSpeed, 'u/s') : ''}${
+  // Which way it was off, in words, beside the same fact from the flight before. Signed
+  // facts are what let a player choose the next change; the game never picks it for them.
+  const side = (d: number, more: string, less: string, unit: string) =>
+    Math.abs(d) < 5e-4 ? '맞음' : `${Math.abs(d).toFixed(2)}${unit} ${d > 0 ? more : less}`;
+  const row = (label: string, now: string, then?: string) =>
+    `<div class="miss-row"><span>${label}</span><b>${now}</b>${then !== undefined ? `<i>직전 ${then}</i>` : ''}</div>`;
+  const missRows = m
+    ? [
         m.late !== undefined
-          ? `<div class="miss-pair"><span>도착</span><b>${Math.abs(m.late).toFixed(1)}초 ${m.late > 0 ? '늦음' : '이름'}</b></div>`
-          : ''
-      }<button id="result-fix" class="primary" data-fix="${escape(m.cause)}">${escape(m.causeLabel)} 고치기</button></div></div>`
+          ? row(
+              '도착',
+              side(m.late, '늦음', '이름', '초'),
+              before?.late !== undefined ? side(before.late, '늦음', '이름', '초') : undefined,
+            )
+          : '',
+        m.craftHeight !== undefined && m.targetHeight !== undefined
+          ? row(
+              '높이',
+              side(m.craftHeight - m.targetHeight, '높음', '낮음', ' u'),
+              before?.craftHeight !== undefined && before.targetHeight !== undefined
+                ? side(before.craftHeight - before.targetHeight, '높음', '낮음', ' u')
+                : undefined,
+            )
+          : '',
+        m.craftSpeed !== undefined && m.targetSpeed !== undefined && m.targetSpeed > 1e-6
+          ? row(
+              '속력',
+              side(m.craftSpeed - m.targetSpeed, '빠름', '느림', ' u/s'),
+              before?.craftSpeed !== undefined && before.targetSpeed !== undefined
+                ? side(before.craftSpeed - before.targetSpeed, '빠름', '느림', ' u/s')
+                : undefined,
+            )
+          : '',
+        row(
+          '가장 가까울 때',
+          `${m.gap.toFixed(2)} u 떨어짐`,
+          before ? `${before.gap.toFixed(2)} u` : undefined,
+        ),
+      ].join('')
+    : '';
+  const missBlock = m
+    ? `<section class="result-miss"><h3>${escape(m.targetName)}에서 빗나간 쪽</h3><div class="result-miss-body">${missFigure(m.outward, m.ahead, Math.max(m.targetRadius, 1e-3), 96, before)}<div class="result-miss-text">${missRows}</div></div></section>`
+    : '';
+  // Reservations the flight never reached: a fact that often explains a flat result.
+  const unfired = Object.entries(run.blackbox ?? {}).length
+    ? ((run.initialPlan ?? run.plan).engineCommands
+        ?.filter((c) => !run.blackbox?.[c.id] && !run.applied.has(c.id))
+        .map((c) => nameOf(stage, c.id)) ?? [])
+    : [];
+  const unfiredLine = unfired.length
+    ? `<p class="result-unfired">실행되지 않은 예약 · ${unfired.map(escape).join(', ')}</p>`
     : '';
   const medals = flightMedals(stage, run);
   const medalRow =
@@ -136,7 +175,7 @@ export function resultSummary(
       : '';
 
   const share = medals.initial > 0 ? Math.min(1, medals.used / medals.initial) : 0;
-  const stats = `<dl class="result-stats">${options.attempt ? `<div><dt>시도</dt><dd>${options.attempt}번째</dd></div>` : ''}<div><dt>비행 시간</dt><dd>${run.time.toFixed(2)}초</dd></div><div><dt>${stage.rocket ? '연료 사용' : '추진 사용'}</dt><dd>${Math.round(share * 100)}%</dd></div></dl>`;
+  const stats = `<dl class="result-stats">${options.attempt ? `<div><dt>시도</dt><dd>${options.attempt}번째</dd></div>` : ''}<div><dt>${stage.rocket ? '연료 사용' : '추진 사용'}</dt><dd>${Math.round(share * 100)}%</dd></div></dl>`;
 
   const changes = previous
     ? planChanges(previous, run.initialPlan ?? run.plan, (id) => nameOf(stage, id))
@@ -153,11 +192,11 @@ export function resultSummary(
   // The reason line only adds information beyond the stamp.
   const cause = run.status === 'won' || run.reason === '비행 중단' ? '' : run.reason;
 
-  const actions = `<div class="result-actions">${run.status === 'won' && options.hasNext ? '<button id="result-next" class="primary">다음 임무</button>' : ''}<button id="result-retry" class="${run.status === 'won' && options.hasNext ? '' : 'primary'}">다시 발사 <kbd>R</kbd></button><button id="result-edit">계획 고치기</button><button id="result-moment">이 순간 보기</button></div>`;
+  const actions = `<div class="result-actions">${run.status === 'won' && options.hasNext ? '<button id="result-next" class="primary">다음 임무</button>' : ''}<button id="result-retry" class="${run.status === 'won' && options.hasNext ? '' : 'primary'}">다시 발사 <kbd>R</kbd></button><button id="result-edit">계획으로</button><button id="result-moment">이 순간 보기</button></div>`;
   // A flight stopped by hand has nothing to analyse: stamp and actions only.
   if (run.status === 'aborted')
     return `<button id="result-close" aria-label="결과 닫기">×</button><div class="result-stamp ${seal.tone}">${escape(seal.text)}</div>${actions}`;
-  return `<button id="result-close" aria-label="결과 닫기">×</button><div class="result-stamp ${seal.tone}">${escape(seal.text)}</div>${cause ? `<p class="result-cause">${escape(cause)}</p>` : ''}${measure}${missBlock}<ul class="result-goals">${goalRows.map((g) => g.html).join('')}</ul>${medalRow}${probeTable(options.probes)}${stats}${change ? `<p class="result-change">${escape(change)}</p>` : ''}${actions}`;
+  return `<button id="result-close" aria-label="결과 닫기">×</button><div class="result-stamp ${seal.tone}">${escape(seal.text)}</div>${cause ? `<p class="result-cause">${escape(cause)}</p>` : ''}${measure}${missBlock}${unfiredLine}<ul class="result-goals">${goalRows.map((g) => g.html).join('')}</ul>${medalRow}${probeTable(options.probes)}${stats}${change ? `<p class="result-change">${escape(change)}</p>` : ''}${actions}`;
 }
 
 /** 내 관측: the numbers the player chose to watch, this flight and the one before. */

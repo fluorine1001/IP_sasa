@@ -179,6 +179,20 @@
     stroke: var(--n-950);
     stroke-width: 1.5;
   }
+  .fig-miss .craft-before {
+    fill: none;
+    stroke: var(--n-300);
+    stroke-width: 1.5;
+  }
+  .fig-miss .moved {
+    stroke: var(--n-300);
+    stroke-width: 1;
+    stroke-dasharray: 3 2;
+  }
+  .fig-miss .axis-word {
+    font-size: 10px;
+    fill: var(--fig-text);
+  }
 
   /* Number beside a figure */
   .fig-stat {

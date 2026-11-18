@@ -147,7 +147,7 @@
       "engineCommands": [
         {
           "id": "c1a",
-          "time": 1,
+          "time": 0.69,
           "actorId": "craft",
           "heading": {
             "frame": "match",
@@ -160,14 +160,12 @@
         },
         {
           "id": "c1b",
-          "time": 1,
+          "time": 0.3,
           "actorId": "craft",
           "throttle": 1,
           "at": "near",
           "altitude": 0.27,
-          "phaseTarget": "a3d5fadc-89c0-5395-8bc5-4577127d3bc8",
-          "ref": "launch",
-          "delay": 0
+          "phaseTarget": "a3d5fadc-89c0-5395-8bc5-4577127d3bc8"
         },
         {
           "id": "c1",

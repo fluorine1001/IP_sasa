@@ -1,3 +1,4 @@
+import { setRange } from './helpers';
 import { test, expect } from '@playwright/test';
 test('전체화면 진입과 해제에 따라 메뉴 이름도 갱신된다', async ({ page }) => {
   await page.goto('/');
@@ -23,7 +24,7 @@ test('게임 설명은 선택되지 않고 입력창의 편집은 유지한다',
   await page.mouse.move(r.x + r.width - 2, r.y + 5, { steps: 8 });
   await page.mouse.up();
   expect(await page.evaluate(() => getSelection()?.toString())).toBe('');
-  await page.locator('#timeline-time').fill('3.25');
+  await setRange(page, '#timeline-time', '3.25');
   await expect(page.locator('#timeline-time')).toHaveValue('3.25');
   expect(await page.locator('#timeline-time').evaluate((e) => getComputedStyle(e).userSelect)).toBe(
     'text',
@@ -36,7 +37,7 @@ test('실습 완료와 설명 이동은 별개이며 앞뒤로 다시 읽을 수
   await page.locator('#goal-close').click();
   await expect(page.locator('#training-progress')).toHaveText('1 / 7');
   await page.locator('#training-next').click();
-  await page.locator('#timeline-time').fill('3');
+  await setRange(page, '#timeline-time', '3');
   await page.locator('#engine').click();
   await page.locator('[data-edit="output"]').fill('55');
   await expect(page.locator('#training-progress')).toHaveText('2 / 7');
@@ -102,7 +103,7 @@ test('예약 삭제는 표식 위 팝업에 있고 출력·방향은 그림으�
   const popup = (await page.locator('#command-popover').boundingBox())!;
   const marker = (await page.locator('.timeline-event.separate').boundingBox())!;
   expect(popup.y + popup.height).toBeLessThanOrEqual(marker.y + 8);
-  await expect(page.locator('#command-popover input')).toHaveCount(0);
+  await expect(page.locator('#command-popover input[type="number"]')).toHaveCount(0);
   await page.locator('[data-remove]').click();
   await page.locator('#engine').click();
   await expect(page.locator('.engine-bench')).toBeVisible();

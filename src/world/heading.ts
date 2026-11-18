@@ -35,7 +35,8 @@ export const apsisNames: Record<Apsis, string> = {
   apoapsis: '원점',
   periapsis: '근점',
   altitude: '높이',
-  after: '앞 예약 뒤',
+  // 'after' remains only for the launch burn's end and a cut's burn length.
+  after: '발사 연소 끝',
   angle: '위치각',
   phase: '목표 각도',
   near: '목표 접근',

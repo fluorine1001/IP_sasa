@@ -1,0 +1,697 @@
+[
+  {
+    "order": 3,
+    "id": "142e7c6e-0185-4a3a-90ec-9878691285d1",
+    "title": "지구에서 달에 내려놓기",
+    "referenceWon": true,
+    "cases": [
+      {
+        "knob": "발사 세기",
+        "shift": -0.023,
+        "stillWon": false,
+        "recovered": true,
+        "by": ["발사 세기", "발사 창"],
+        "humanFlights": 1,
+        "flights": 1
+      },
+      {
+        "knob": "발사 세기",
+        "shift": -0.053,
+        "stillWon": false,
+        "recovered": true,
+        "by": ["발사 창"],
+        "humanFlights": 6,
+        "flights": 2
+      },
+      {
+        "knob": "발사 창",
+        "shift": -0.023,
+        "stillWon": true,
+        "recovered": true,
+        "by": [],
+        "flights": 0
+      },
+      {
+        "knob": "발사 창",
+        "shift": 0.023,
+        "stillWon": false,
+        "recovered": false,
+        "by": []
+      },
+      {
+        "knob": "발사 창",
+        "shift": -0.053,
+        "stillWon": true,
+        "recovered": true,
+        "by": [],
+        "flights": 0
+      },
+      {
+        "knob": "발사 창",
+        "shift": 0.053,
+        "stillWon": false,
+        "recovered": false,
+        "by": []
+      }
+    ]
+  },
+  {
+    "order": 10,
+    "id": "1e0d4c42-347c-45b3-887b-4dee0562498b",
+    "title": "궤도 위의 동행",
+    "referenceWon": true,
+    "cases": [
+      {
+        "knob": "발사 세기",
+        "shift": -0.023,
+        "stillWon": true,
+        "recovered": true,
+        "by": [],
+        "flights": 0
+      },
+      {
+        "knob": "발사 세기",
+        "shift": -0.053,
+        "stillWon": true,
+        "recovered": true,
+        "by": [],
+        "flights": 0
+      },
+      {
+        "knob": "발사 Δv",
+        "shift": -0.023,
+        "stillWon": true,
+        "recovered": true,
+        "by": [],
+        "flights": 0
+      },
+      {
+        "knob": "발사 Δv",
+        "shift": 0.023,
+        "stillWon": true,
+        "recovered": true,
+        "by": [],
+        "flights": 0
+      },
+      {
+        "knob": "발사 Δv",
+        "shift": -0.053,
+        "stillWon": false,
+        "recovered": true,
+        "by": ["발사 Δv"],
+        "humanFlights": 5,
+        "flights": 2
+      },
+      {
+        "knob": "발사 Δv",
+        "shift": 0.053,
+        "stillWon": false,
+        "recovered": false,
+        "by": []
+      }
+    ]
+  },
+  {
+    "order": 8,
+    "id": "4b8dc121-43af-4bdc-8eb7-7d3351e8ca93",
+    "title": "검은 별의 중력 우물",
+    "referenceWon": true,
+    "cases": [
+      {
+        "knob": "발사 세기",
+        "shift": -0.023,
+        "stillWon": false,
+        "recovered": true,
+        "by": ["발사 세기", "발사 방향", "p1 크기", "p1 시각"],
+        "humanFlights": 1,
+        "flights": 1
+      },
+      {
+        "knob": "발사 세기",
+        "shift": 0.023,
+        "stillWon": false,
+        "recovered": true,
+        "by": ["발사 세기", "발사 방향"],
+        "humanFlights": 7,
+        "flights": 3
+      },
+      {
+        "knob": "발사 세기",
+        "shift": -0.053,
+        "stillWon": false,
+        "recovered": true,
+        "by": ["발사 세기", "발사 방향"],
+        "humanFlights": 7,
+        "flights": 6
+      },
+      {
+        "knob": "발사 세기",
+        "shift": 0.053,
+        "stillWon": false,
+        "recovered": true,
+        "by": ["발사 세기", "발사 방향"],
+        "humanFlights": 7,
+        "flights": 5
+      },
+      {
+        "knob": "발사 방향",
+        "shift": -0.023,
+        "stillWon": false,
+        "recovered": true,
+        "by": ["발사 세기", "발사 방향"],
+        "humanFlights": 4,
+        "flights": 4
+      },
+      {
+        "knob": "발사 방향",
+        "shift": 0.023,
+        "stillWon": false,
+        "recovered": true,
+        "by": ["발사 세기", "발사 방향"],
+        "humanFlights": 5,
+        "flights": 5
+      },
+      {
+        "knob": "발사 방향",
+        "shift": -0.053,
+        "stillWon": false,
+        "recovered": true,
+        "by": ["발사 방향"],
+        "humanFlights": 7,
+        "flights": 7
+      },
+      {
+        "knob": "발사 방향",
+        "shift": 0.053,
+        "stillWon": false,
+        "recovered": true,
+        "by": ["발사 방향"],
+        "humanFlights": 9,
+        "flights": 9
+      }
+    ]
+  },
+  {
+    "order": 12,
+    "id": "828dda53-5ef3-4326-b415-96c2937b8352",
+    "title": "부스터의 귀환",
+    "referenceWon": true,
+    "cases": [
+      {
+        "knob": "발사 세기",
+        "shift": -0.023,
+        "stillWon": true,
+        "recovered": true,
+        "by": [],
+        "flights": 0
+      },
+      {
+        "knob": "발사 세기",
+        "shift": -0.053,
+        "stillWon": true,
+        "recovered": true,
+        "by": [],
+        "flights": 0
+      },
+      {
+        "knob": "발사 Δv",
+        "shift": -0.023,
+        "stillWon": true,
+        "recovered": true,
+        "by": [],
+        "flights": 0
+      },
+      {
+        "knob": "발사 Δv",
+        "shift": 0.023,
+        "stillWon": true,
+        "recovered": true,
+        "by": [],
+        "flights": 0
+      },
+      {
+        "knob": "발사 Δv",
+        "shift": -0.053,
+        "stillWon": false,
+        "recovered": true,
+        "by": ["발사 Δv", "c1 연소 길이"],
+        "humanFlights": 1,
+        "flights": 1
+      },
+      {
+        "knob": "발사 Δv",
+        "shift": 0.053,
+        "stillWon": true,
+        "recovered": true,
+        "by": [],
+        "flights": 0
+      }
+    ]
+  },
+  {
+    "order": 5,
+    "id": "87a30e7d-7ffe-4c70-8d9a-258882d5e7cc",
+    "title": "발사해서 우편 위성과 만나기",
+    "referenceWon": true,
+    "cases": [
+      {
+        "knob": "발사 세기",
+        "shift": -0.023,
+        "stillWon": false,
+        "recovered": true,
+        "by": ["발사 세기"],
+        "humanFlights": 14,
+        "flights": 3
+      },
+      {
+        "knob": "발사 세기",
+        "shift": -0.053,
+        "stillWon": false,
+        "recovered": true,
+        "by": ["발사 세기"],
+        "humanFlights": 4,
+        "flights": 4
+      },
+      {
+        "knob": "발사 Δv",
+        "shift": -0.023,
+        "stillWon": false,
+        "recovered": true,
+        "by": ["c1 연소 길이"],
+        "humanFlights": 20,
+        "flights": 7
+      },
+      {
+        "knob": "발사 Δv",
+        "shift": 0.023,
+        "stillWon": false,
+        "recovered": false,
+        "by": []
+      },
+      {
+        "knob": "발사 Δv",
+        "shift": -0.053,
+        "stillWon": false,
+        "recovered": false,
+        "by": []
+      },
+      {
+        "knob": "발사 Δv",
+        "shift": 0.053,
+        "stillWon": false,
+        "recovered": false,
+        "by": []
+      }
+    ]
+  },
+  {
+    "order": 1,
+    "id": "8bd96b65-4665-436c-b0da-e691771ac9e0",
+    "title": "대기권의 문을 지나",
+    "referenceWon": true,
+    "cases": [
+      {
+        "knob": "발사 세기",
+        "shift": -0.023,
+        "stillWon": true,
+        "recovered": true,
+        "by": [],
+        "flights": 0
+      },
+      {
+        "knob": "발사 세기",
+        "shift": -0.053,
+        "stillWon": true,
+        "recovered": true,
+        "by": [],
+        "flights": 0
+      }
+    ]
+  },
+  {
+    "order": 9,
+    "id": "919de805-2d96-41aa-b665-3e5a56e7ffc4",
+    "title": "연료를 남긴 착륙",
+    "referenceWon": true,
+    "cases": [
+      {
+        "knob": "발사 세기",
+        "shift": 0.023,
+        "stillWon": true,
+        "recovered": true,
+        "by": [],
+        "flights": 0
+      },
+      {
+        "knob": "발사 세기",
+        "shift": 0.053,
+        "stillWon": false,
+        "recovered": false,
+        "by": []
+      }
+    ]
+  },
+  {
+    "order": 4,
+    "id": "a0cbdf82-660a-4e97-8033-00e0cc0f4c0a",
+    "title": "지구에서 화성의 위성으로",
+    "referenceWon": true,
+    "cases": [
+      {
+        "knob": "발사 세기",
+        "shift": -0.023,
+        "stillWon": true,
+        "recovered": true,
+        "by": [],
+        "flights": 0
+      },
+      {
+        "knob": "발사 세기",
+        "shift": -0.053,
+        "stillWon": false,
+        "recovered": true,
+        "by": ["발사 세기", "c2b 시각"],
+        "humanFlights": 1,
+        "flights": 1
+      },
+      {
+        "knob": "발사 Δv",
+        "shift": -0.023,
+        "stillWon": false,
+        "recovered": true,
+        "by": ["발사 Δv"],
+        "flights": 6
+      },
+      {
+        "knob": "발사 Δv",
+        "shift": 0.023,
+        "stillWon": false,
+        "recovered": true,
+        "by": ["발사 세기", "발사 Δv"],
+        "humanFlights": 14,
+        "flights": 2
+      },
+      {
+        "knob": "발사 Δv",
+        "shift": -0.053,
+        "stillWon": false,
+        "recovered": false,
+        "by": []
+      },
+      {
+        "knob": "발사 Δv",
+        "shift": 0.053,
+        "stillWon": false,
+        "recovered": true,
+        "by": ["발사 세기"],
+        "flights": 2
+      }
+    ]
+  },
+  {
+    "order": 6,
+    "id": "ac6286eb-23b2-4638-841d-fca4c00dec3e",
+    "title": "달의 도움을 빌려",
+    "referenceWon": true,
+    "cases": [
+      {
+        "knob": "발사 세기",
+        "shift": -0.023,
+        "stillWon": false,
+        "recovered": false,
+        "by": []
+      },
+      {
+        "knob": "발사 세기",
+        "shift": 0.023,
+        "stillWon": false,
+        "recovered": false,
+        "by": []
+      },
+      {
+        "knob": "발사 세기",
+        "shift": -0.053,
+        "stillWon": false,
+        "recovered": false,
+        "by": []
+      },
+      {
+        "knob": "발사 세기",
+        "shift": 0.053,
+        "stillWon": false,
+        "recovered": false,
+        "by": []
+      },
+      {
+        "knob": "발사 방향",
+        "shift": -0.023,
+        "stillWon": false,
+        "recovered": false,
+        "by": []
+      },
+      {
+        "knob": "발사 방향",
+        "shift": 0.023,
+        "stillWon": false,
+        "recovered": false,
+        "by": []
+      },
+      {
+        "knob": "발사 방향",
+        "shift": -0.053,
+        "stillWon": false,
+        "recovered": false,
+        "by": []
+      },
+      {
+        "knob": "발사 방향",
+        "shift": 0.053,
+        "stillWon": false,
+        "recovered": false,
+        "by": []
+      },
+      {
+        "knob": "발사 창",
+        "shift": -0.023,
+        "stillWon": false,
+        "recovered": false,
+        "by": []
+      },
+      {
+        "knob": "발사 창",
+        "shift": 0.023,
+        "stillWon": false,
+        "recovered": false,
+        "by": []
+      },
+      {
+        "knob": "발사 창",
+        "shift": 0.053,
+        "stillWon": false,
+        "recovered": false,
+        "by": []
+      }
+    ]
+  },
+  {
+    "order": 2,
+    "id": "aefa2afd-1717-4954-9413-a63c077320e8",
+    "title": "올라가기와 옆으로 밀기",
+    "referenceWon": true,
+    "cases": [
+      {
+        "knob": "발사 세기",
+        "shift": -0.023,
+        "stillWon": true,
+        "recovered": true,
+        "by": [],
+        "flights": 0
+      },
+      {
+        "knob": "발사 세기",
+        "shift": -0.053,
+        "stillWon": true,
+        "recovered": true,
+        "by": [],
+        "flights": 0
+      },
+      {
+        "knob": "발사 Δv",
+        "shift": -0.023,
+        "stillWon": false,
+        "recovered": false,
+        "by": []
+      },
+      {
+        "knob": "발사 Δv",
+        "shift": 0.023,
+        "stillWon": false,
+        "recovered": true,
+        "by": ["발사 세기", "발사 Δv"],
+        "flights": 4
+      },
+      {
+        "knob": "발사 Δv",
+        "shift": -0.053,
+        "stillWon": false,
+        "recovered": true,
+        "by": ["발사 Δv"],
+        "flights": 8
+      },
+      {
+        "knob": "발사 Δv",
+        "shift": 0.053,
+        "stillWon": false,
+        "recovered": true,
+        "by": ["발사 Δv"],
+        "flights": 7
+      }
+    ]
+  },
+  {
+    "order": 13,
+    "id": "c5480107-cd96-43ff-b3d9-092d5e59896e",
+    "title": "두 위성의 궤도",
+    "referenceWon": true,
+    "cases": [
+      {
+        "knob": "발사 세기",
+        "shift": -0.023,
+        "stillWon": true,
+        "recovered": true,
+        "by": [],
+        "flights": 0
+      },
+      {
+        "knob": "발사 세기",
+        "shift": -0.053,
+        "stillWon": true,
+        "recovered": true,
+        "by": [],
+        "flights": 0
+      },
+      {
+        "knob": "발사 Δv",
+        "shift": -0.023,
+        "stillWon": false,
+        "recovered": true,
+        "by": ["발사 Δv", "relight 연소 길이"],
+        "humanFlights": 1,
+        "flights": 1
+      },
+      {
+        "knob": "발사 Δv",
+        "shift": 0.023,
+        "stillWon": false,
+        "recovered": true,
+        "by": ["발사 Δv", "relight 연소 길이"],
+        "humanFlights": 7,
+        "flights": 2
+      },
+      {
+        "knob": "발사 Δv",
+        "shift": -0.053,
+        "stillWon": true,
+        "recovered": true,
+        "by": [],
+        "flights": 0
+      },
+      {
+        "knob": "발사 Δv",
+        "shift": 0.053,
+        "stillWon": false,
+        "recovered": true,
+        "by": ["발사 세기", "relight 연소 길이"],
+        "humanFlights": 4,
+        "flights": 4
+      }
+    ]
+  },
+  {
+    "order": 14,
+    "id": "e2f965c4-0b94-4581-8470-28c961032e41",
+    "title": "두 궤도 사이",
+    "referenceWon": true,
+    "cases": []
+  },
+  {
+    "order": 7,
+    "id": "efbf631d-ade7-4f04-8b76-5fd39a47a0d3",
+    "title": "지구에서 태양 너머로",
+    "referenceWon": true,
+    "cases": [
+      {
+        "knob": "발사 세기",
+        "shift": -0.023,
+        "stillWon": false,
+        "recovered": true,
+        "by": ["발사 세기", "발사 방향", "p1 크기", "p1 시각"],
+        "humanFlights": 1,
+        "flights": 1
+      },
+      {
+        "knob": "발사 세기",
+        "shift": 0.023,
+        "stillWon": false,
+        "recovered": true,
+        "by": ["발사 세기", "발사 방향"],
+        "humanFlights": 7,
+        "flights": 3
+      },
+      {
+        "knob": "발사 세기",
+        "shift": -0.053,
+        "stillWon": false,
+        "recovered": true,
+        "by": ["발사 세기", "발사 방향"],
+        "humanFlights": 7,
+        "flights": 6
+      },
+      {
+        "knob": "발사 세기",
+        "shift": 0.053,
+        "stillWon": false,
+        "recovered": true,
+        "by": ["발사 세기", "발사 방향"],
+        "humanFlights": 7,
+        "flights": 5
+      },
+      {
+        "knob": "발사 방향",
+        "shift": -0.023,
+        "stillWon": false,
+        "recovered": true,
+        "by": ["발사 세기", "발사 방향"],
+        "humanFlights": 4,
+        "flights": 4
+      },
+      {
+        "knob": "발사 방향",
+        "shift": 0.023,
+        "stillWon": false,
+        "recovered": true,
+        "by": ["발사 세기", "발사 방향"],
+        "humanFlights": 5,
+        "flights": 5
+      },
+      {
+        "knob": "발사 방향",
+        "shift": -0.053,
+        "stillWon": false,
+        "recovered": true,
+        "by": ["발사 방향"],
+        "humanFlights": 7,
+        "flights": 7
+      },
+      {
+        "knob": "발사 방향",
+        "shift": 0.053,
+        "stillWon": false,
+        "recovered": true,
+        "by": ["발사 방향"],
+        "humanFlights": 9,
+        "flights": 9
+      }
+    ]
+  }
+]

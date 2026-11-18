@@ -69,8 +69,7 @@ export function burnEstimate(stage: Stage, plan: RoutePlan, id: string) {
     stageDv,
     html:
       `<dl class="burn-figures"><div><dt>연소 시간</dt><dd>${seconds.toFixed(2)} 초</dd></div>` +
-      `<div><dt>연료 사용</dt><dd>${tank > 0 ? Math.round((used / tank) * 100) : 0}%</dd></div>` +
-      `<div class="${short ? 'short' : ''}"><dt>${booster ? '분리한 단' : `${partIndex + 1}단`} 남은 Δv</dt><dd>${stageDv.toFixed(2)} u/s</dd></div></dl>`,
+      `<div class="${short ? 'short' : ''}"><dt>연료 사용</dt><dd>${tank > 0 ? Math.round((used / tank) * 100) : 0}%${short ? ' · 부족' : ''}</dd></div></dl>`,
   };
 }
 

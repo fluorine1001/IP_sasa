@@ -125,7 +125,7 @@
       "engineCommands": [
         {
           "id": "c0",
-          "time": 0.5,
+          "time": 25.24,
           "actorId": "craft",
           "separate": true,
           "at": "after",
@@ -134,27 +134,22 @@
         },
         {
           "id": "c1a",
-          "time": 0.5,
+          "time": 25.25,
           "actorId": "craft",
           "heading": {
             "frame": "match",
             "angle": 0,
             "targetId": "917e4015-cde1-4de5-bd48-e983c45aab1c"
-          },
-          "at": "after",
-          "ref": "c0",
-          "delay": 0
+          }
         },
         {
           "id": "c1b",
-          "time": 0.5,
+          "time": 25.25,
           "actorId": "craft",
           "throttle": 1,
           "at": "near",
           "altitude": 0.45,
-          "phaseTarget": "917e4015-cde1-4de5-bd48-e983c45aab1c",
-          "ref": "c0",
-          "delay": 0
+          "phaseTarget": "917e4015-cde1-4de5-bd48-e983c45aab1c"
         },
         {
           "id": "c1",

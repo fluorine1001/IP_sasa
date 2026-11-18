@@ -571,7 +571,7 @@
       "engineCommands": [
         {
           "id": "c0",
-          "time": 0.5,
+          "time": 0.4,
           "actorId": "craft",
           "separate": true,
           "at": "after",
@@ -580,24 +580,19 @@
         },
         {
           "id": "c1a",
-          "time": 0.5,
+          "time": 0.41,
           "actorId": "craft",
           "heading": {
             "frame": "outward",
             "angle": 85
-          },
-          "at": "after",
-          "ref": "c0",
-          "delay": 0
+          }
         },
         {
           "id": "c1b",
-          "time": 0.5,
+          "time": 0.41,
           "actorId": "craft",
           "throttle": 1,
-          "at": "apoapsis",
-          "ref": "c0",
-          "delay": 0
+          "at": "apoapsis"
         },
         {
           "id": "c1",

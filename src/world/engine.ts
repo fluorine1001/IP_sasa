@@ -45,6 +45,7 @@ import { freshProgress, updateGoals, objectiveGoals } from './goals.ts';
 import {
   isChained,
   chainedEvents,
+  previousInOrder,
   dueEvents,
   nextChainedTime,
   nextEventTime,
@@ -312,6 +313,45 @@ function applyEngine(run: Run, stage: Stage, command: EngineCommand) {
   return true;
 }
 /** Engine commands armed on an orbital event act when it comes. */
+/** Hold a due clocked reservation back while the one ahead of it has not acted. */
+function holdBack(run: Run, value: { id: string }) {
+  if (isChainedValue(value)) return false;
+  const prev = previousInOrder(run.plan, value.id);
+  if (!prev || acted(run, prev)) return false;
+  run.deferred = [...(run.deferred ?? []), value.id];
+  return true;
+}
+/** Held-back reservations whose predecessor has now acted, as schedule entries. */
+function released(run: Run): ReturnType<typeof chainedEvents> {
+  if (!run.deferred?.length) return [];
+  const ready = run.deferred.filter((id) => {
+    const prev = previousInOrder(run.plan, id);
+    return !prev || acted(run, prev);
+  });
+  if (!ready.length) return [];
+  run.deferred = run.deferred.filter((id) => !ready.includes(id));
+  return ready.flatMap((id): ReturnType<typeof chainedEvents> => {
+    const ci = run.plan.engineCommands?.findIndex((c) => c.id === id) ?? -1;
+    if (ci >= 0)
+      return [
+        { kind: 'engine' as const, index: ci, time: run.time, value: run.plan.engineCommands![ci] },
+      ];
+    const pi = run.plan.impulses.findIndex((m) => m.id === id);
+    return pi >= 0
+      ? [{ kind: 'impulse' as const, index: pi, time: run.time, value: run.plan.impulses[pi] }]
+      : [];
+  });
+}
+/** A reservation has acted: it fired, or it was carried out (a turn counts once begun),
+ * and is not itself still waiting for its own event. */
+function acted(run: Run, id: string) {
+  if (run.firedAt?.[id] !== undefined) return true;
+  return (
+    run.applied.has(id) &&
+    !run.armedCommands?.some((a) => a.id === id) &&
+    !run.armedPushes?.some((a) => a.id === id)
+  );
+}
 function fireArmedCommands(run: Run, stage: Stage) {
   if (!run.armedCommands?.length) return true;
   for (const armed of [...run.armedCommands]) {
@@ -482,9 +522,11 @@ export function tick(
       const appliedBefore = run.applied.size;
       // Timed reservations first, then those chained to one that just finished (a chain
       // can cascade within the same instant, so it is re-read until nothing new is due).
-      const queue = dueEvents(run);
+      // The plan runs in its timeline order: a reservation whose time has come still waits
+      // until the one ahead of it on the same craft has acted (see previousInOrder).
+      const queue = dueEvents(run).filter((e) => !holdBack(run, e.value));
       for (let guard = 0; guard < 4096; guard++) {
-        const chained = chainedEvents(run).filter(
+        const chained = [...chainedEvents(run), ...released(run)].filter(
           (e) => !queue.some((q) => q.value.id === e.value.id),
         );
         if (!queue.length && !chained.length) break;

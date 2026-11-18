@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync, readdirSync } from 'node:fs';
-import { enterPlan } from './helpers';
+import { enterPlan, setRange } from './helpers';
 const authoredStages = readdirSync('data/stages')
   .filter((f) => f.endsWith('.json'))
   .map((f) => JSON.parse(readFileSync('data/stages/' + f, 'utf8')));
@@ -31,7 +31,7 @@ test('단일 훈련에서 실제 편집·분리·재점화·재생·한 변수 �
   await page.locator('#goal-close').click();
   await expect(page.locator('#training-progress')).toHaveText('1 / 7');
   await page.locator('#training-next').click();
-  await page.locator('#timeline-time').fill('2.4');
+  await setRange(page, '#timeline-time', '2.4');
   await page.locator('[data-tool="ignite"]').click();
   await page.locator('[data-edit="output"]').fill('50');
   await page.locator('[data-edit="time"]').fill('2.8');

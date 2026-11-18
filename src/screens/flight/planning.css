@@ -277,6 +277,44 @@
     font-weight: bold;
     color: var(--c-text);
   }
+  /* Values are set by hand: a slider with a one-step "−" and "+" either side. */
+  .nudge-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+  }
+  .nudge-row input[type='range'] {
+    flex: 1;
+    min-width: 0;
+  }
+  .nudge {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border-radius: 8px;
+    border: 1px solid var(--n-400);
+    background: var(--n-700);
+    color: var(--n-100);
+    font-size: var(--fs-3);
+    line-height: 1;
+    cursor: pointer;
+  }
+  .nudge:hover {
+    background: var(--n-600);
+  }
+  #timeline-placement {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 260px;
+  }
+  #timeline-placement output {
+    min-width: 52px;
+    font-weight: bold;
+    color: var(--c-text);
+  }
   .range-ends {
     display: flex;
     justify-content: space-between;

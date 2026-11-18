@@ -176,3 +176,45 @@ export function copyEventCursor(source: Run, target: Run) {
   const value = cursors.get(source);
   if (value && source.plan === target.plan) cursors.set(target, { ...value });
 }
+
+/**
+ * The plan is a sequence. A reservation acts (or, for an orbital event, starts waiting)
+ * at its placed time, and not before the reservation just ahead of it on the same craft
+ * (a separation counts for every craft: it is where a dropped stage's own sequence begins)
+ * has acted: "원점에서" after a burn means the apoapsis after that burn. The order is
+ * the one the timeline shows (placed time, then plan order), so the rule needs no link.
+ */
+export function previousInOrder(plan: RoutePlan, id: string): string | undefined {
+  const raw = [
+    ...(plan.engineCommands ?? []).map((c, i) => ({
+      v: c as Linked,
+      // A separation makes a new craft: it stands in every craft's sequence.
+      actor: c.separate || c.releasePayload ? '*' : c.actorId,
+      k: i,
+    })),
+    ...plan.impulses.map((m, i) => ({ v: m as Linked, actor: 'craft', k: 10000 + i })),
+  ];
+  const byId = new Map(raw.map((x) => [x.v.id, x.v]));
+  // A burn length sits right after its ignition, wherever its stored time says.
+  const when = (v: Linked, depth = 0): number => {
+    const ref = v.ref && v.at === 'after' && v.ref !== 'launch' ? byId.get(v.ref) : undefined;
+    return ref && depth < 32 ? when(ref, depth + 1) + (v.delay ?? 0) : v.time;
+  };
+  const all = raw.map((x) => ({ id: x.v.id, time: when(x.v), actor: x.actor, k: x.k }));
+  const me = all.find((x) => x.id === id);
+  if (!me) return undefined;
+  let best: (typeof all)[number] | undefined;
+  for (const x of all) {
+    if (x.id === id || (x.actor !== me.actor && x.actor !== '*' && me.actor !== '*')) continue;
+    const before = x.time < me.time - 1e-9 || (Math.abs(x.time - me.time) <= 1e-9 && x.k < me.k);
+    if (!before) continue;
+    if (
+      !best ||
+      x.time > best.time + 1e-9 ||
+      (Math.abs(x.time - best.time) <= 1e-9 && x.k > best.k)
+    )
+      best = x;
+  }
+  return best?.id;
+}
+type Linked = { id: string; time: number; at?: string; ref?: string; delay?: number };

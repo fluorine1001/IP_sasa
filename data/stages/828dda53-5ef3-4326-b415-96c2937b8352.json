@@ -448,7 +448,7 @@
       "engineCommands": [
         {
           "id": "c0",
-          "time": 0.5,
+          "time": 0.49,
           "actorId": "craft",
           "separate": true,
           "at": "after",
@@ -462,19 +462,14 @@
           "heading": {
             "frame": "outward",
             "angle": 87
-          },
-          "at": "after",
-          "ref": "c0",
-          "delay": 0
+          }
         },
         {
           "id": "c1b",
           "time": 0.5,
           "actorId": "craft",
           "throttle": 1,
-          "at": "apoapsis",
-          "ref": "c0",
-          "delay": 0
+          "at": "apoapsis"
         },
         {
           "id": "c1",
@@ -492,10 +487,7 @@
           "heading": {
             "frame": "outward",
             "angle": 0
-          },
-          "at": "after",
-          "ref": "c0",
-          "delay": 0
+          }
         },
         {
           "id": "k1b",
@@ -503,9 +495,7 @@
           "actorId": "8cff698a-695b-5e27-879f-b19456e75b0e",
           "throttle": 1,
           "at": "altitude",
-          "altitude": 0.05,
-          "ref": "c0",
-          "delay": 0
+          "altitude": 0.05
         },
         {
           "id": "k1",

@@ -36,16 +36,12 @@ describe('held launch (launch window)', () => {
 
 describe('held rocket launch', () => {
   it('stays cold on the pad until the window, then flies the same launch', () => {
-    const dir = 'data/stages/';
+    // Mission 3 is built around a held launch; its plan is placed after the window.
     const rocketStage = parseStage(
-      JSON.parse(readFileSync(dir + '87a30e7d-7ffe-4c70-8d9a-258882d5e7cc.json', 'utf8')),
+      JSON.parse(readFileSync('data/stages/142e7c6e-0185-4a3a-90ec-9878691285d1.json', 'utf8')),
     );
-    const target =
-      rocketStage.bodies.find((b) => b.motion)?.id ?? rocketStage.objects.find((o) => o.motion)!.id;
-    const plan = {
-      ...structuredClone(rocketStage.referencePlans![0]),
-      launchHold: { at: 'phase' as const, atAngle: 30, phaseTarget: target },
-    };
+    const plan = structuredClone(rocketStage.referencePlans![0]);
+    expect(plan.launchHold).toBeDefined();
     const t = launchWindowTime(rocketStage, plan)!;
     expect(t).toBeGreaterThan(0.5);
     const run = execute(rocketStage, plan, true);
@@ -69,5 +65,20 @@ describe('pre-launch check with a held rocket and event-armed controls', () => {
     ignite.time = 3.1;
     expect(programWarnings(rocketStage, plan)).toEqual([]);
     expect(execute(rocketStage, plan, false).status).toBe('won');
+  });
+});
+
+describe('moving a launch hold moves the flight', () => {
+  it('shifts every placed reservation by the change in window time, not burn lengths', async () => {
+    const { shiftReservations, isBurnLength } = await import('../src/stages/unchain');
+    const s = parseStage(
+      JSON.parse(readFileSync('data/stages/142e7c6e-0185-4a3a-90ec-9878691285d1.json', 'utf8')),
+    );
+    const plan = structuredClone(s.referencePlans[0]);
+    const before = plan.engineCommands!.map((c) => c.time);
+    shiftReservations(plan, 1.5);
+    plan.engineCommands!.forEach((c, i) =>
+      expect(c.time).toBeCloseTo(isBurnLength(plan, c) ? before[i] : before[i] + 1.5, 6),
+    );
   });
 });

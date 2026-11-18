@@ -538,3 +538,44 @@ export function recovery(
       }
   return { referenceWon: true, cases };
 }
+
+/**
+ * Experiment (event-link measurement): the same plan with every reservation that waits on
+ * an event or on another reservation pinned to the clock time it acted in the reference
+ * flight. A stop that ends its own ignition ("연소 길이") stays tied to it: that is a length,
+ * not a dependency. Answers whether runtime links help or hurt recovery.
+ */
+export function flattenPlan(
+  stage: Stage,
+  plan: RoutePlan,
+  only: 'all' | 'after' | 'events' = 'all',
+): RoutePlan | undefined {
+  const pick = (at: unknown) =>
+    only === 'all' || (only === 'after' ? at === 'after' : at !== 'after');
+  const run = execute(stage, plan);
+  const fired = run.firedAt ?? {};
+  const p = structuredClone(plan);
+  const commands = p.engineCommands ?? [];
+  const isLength = (c: (typeof commands)[number]) =>
+    c.throttle === 0 &&
+    c.at === 'after' &&
+    commands.some((l) => l.id === c.ref && (l.throttle ?? 0) > 0);
+  const strip = (t: Record<string, unknown>) => {
+    for (const k of ['at', 'ref', 'delay', 'altitude', 'atAngle', 'phaseTarget', 'body'])
+      delete t[k];
+  };
+  for (const c of commands) {
+    const host = (c.burn ?? c) as unknown as Record<string, unknown>;
+    if (!host.at || isLength(c) || !pick(host.at)) continue;
+    if (fired[c.id] === undefined) return undefined;
+    strip(host);
+    c.time = fired[c.id];
+  }
+  for (const m of p.impulses) {
+    if (!m.at || !pick(m.at)) continue;
+    if (fired[m.id] === undefined) return undefined;
+    strip(m as unknown as Record<string, unknown>);
+    m.time = fired[m.id];
+  }
+  return p;
+}

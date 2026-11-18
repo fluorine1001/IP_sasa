@@ -248,6 +248,8 @@ export type ArmedCommand = {
 export type Run = {
   /** Engine commands waiting for their event, and turns still swinging round. */
   armedCommands?: ArmedCommand[];
+  /** Clocked reservations whose time came while the one ahead of them had not acted. */
+  deferred?: string[];
   turning?: { id: string; actorId: string; direction: Vec }[];
   /** Attitude holds: a part keeps pointing along an orbit frame (진행 방향 등) until turned again. */
   holding?: { actorId: string; heading: import('./heading').Heading }[];

@@ -12,7 +12,7 @@ const server = await createServer({
 });
 try {
   const { parseStage } = await server.ssrLoadModule('/src/stages/validation.ts');
-  const { recovery } = await server.ssrLoadModule('/src/stages/recovery.ts');
+  const { recovery, flattenPlan } = await server.ssrLoadModule('/src/stages/recovery.ts');
   const only = process.argv
     .find((s) => s.startsWith('--order='))
     ?.slice(8)
@@ -48,7 +48,16 @@ try {
       process.argv.find((a) => a.startsWith('--exhaustive='))?.slice(13) ?? 0,
     );
     const human = process.argv.includes('--human');
-    const r = recovery(s, s.referencePlans[0], {
+    // --flat: every event/chain link pinned to its reference clock time (event-link measurement).
+    const flat = process.argv.find((a) => a.startsWith('--flat'));
+    const plan = flat
+      ? flattenPlan(s, s.referencePlans[0], flat.split('=')[1] ?? 'all')
+      : s.referencePlans[0];
+    if (!plan) {
+      console.log(`${s.order}. ${s.title} · 평탄화 불가(기준 비행에서 실행 안 된 예약)`);
+      continue;
+    }
+    const r = recovery(s, plan, {
       exhaustive,
       early: human || process.argv.includes('--early'),
       human,

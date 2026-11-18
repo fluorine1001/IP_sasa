@@ -9,11 +9,9 @@ test('시간선에 조작을 끌어 배치하고 각도 슬라이더·시각 이
   await page.locator('#start').click();
   await expect(page.locator('.stage-card').first()).toBeVisible();
   await page.locator('.stage-card').first().click();
-  await expect(
-    page
-      .locator('#initial-output [title="추력 대 무게"], #initial-output [title="추진 가속"]')
-      .first(),
-  ).toBeVisible();
+  // Hardware only, without derived figures (thrust/weight, acceleration).
+  await expect(page.locator('#initial-output')).toBeVisible();
+  await expect(page.locator('#initial-output')).not.toContainText(/추력 대 무게|추진 가속/);
   await expect(page.locator('#initial-output')).not.toContainText(/부족|떠오를|성공|필요한 출력/);
   await expect(page.locator('#gravity-buoy')).toHaveCount(0);
   const rail = (await page.locator('#timeline-track').boundingBox())!,
@@ -33,7 +31,7 @@ test('시간선에 조작을 끌어 배치하고 각도 슬라이더·시각 이
     e.value = '120';
     e.dispatchEvent(new Event('input', { bubbles: true }));
   });
-  await expect(page.locator('#command-popover output')).toHaveText('120°');
+  await expect(page.locator('#command-popover output').filter({ hasText: '°' })).toHaveText('120°');
   await expect(page.locator('#rotation-info')).toContainText('초 내외');
   await page.screenshot({ path: 'test-results/screens/timeline-angle-planning.png' });
   await page.locator('[data-close]').click();
@@ -89,6 +87,6 @@ test('배치 도중 시간선 밖에서 놓으면 예약하지 않고 회전값�
   await page.locator('[data-trial-replay="0"]').click();
   await page.locator('#replay-toggle').click();
   await page.locator('.timeline-event.turn').click();
-  await expect(page.locator('#command-popover output')).toHaveText('-60°');
+  await expect(page.locator('#command-popover output').filter({ hasText: '°' })).toHaveText('-60°');
   await expect(page.getByRole('slider', { name: '목표 방향', exact: true })).toBeDisabled();
 });

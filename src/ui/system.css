@@ -147,9 +147,8 @@
 
   /* ---------- Result: where it missed, and the change to revisit ---------- */
   body.game-ui .result-miss {
-    display: flex;
-    gap: var(--sp-3);
-    align-items: center;
+    display: grid;
+    gap: var(--sp-2);
     margin: 4px 0 10px;
     padding: var(--sp-2);
     border-radius: var(--r-sm);
@@ -174,10 +173,44 @@
     font-weight: var(--fw-heavy);
     color: var(--red-200);
   }
-  body.game-ui .result-miss-text button {
-    justify-self: start;
-    min-height: 34px;
-    padding: 0 12px;
+  body.game-ui .result-miss h3 {
+    margin: 0;
+    font-size: var(--fs-2);
+    color: var(--c-text);
+  }
+  body.game-ui .result-miss-body {
+    display: flex;
+    gap: var(--sp-3);
+    align-items: center;
+  }
+  /* One fact per row: what it was, and the same fact from the flight before. */
+  body.game-ui .result-miss .miss-row {
+    display: grid;
+    grid-template-columns: 6.5em auto 1fr;
+    align-items: baseline;
+    gap: 8px;
+  }
+  body.game-ui .result-miss .miss-row span {
+    color: var(--n-200);
+    font-size: var(--fs-1);
+  }
+  body.game-ui .result-miss .miss-row b {
+    font-size: var(--fs-3);
+    font-weight: var(--fw-heavy);
+    color: var(--c-text);
+  }
+  body.game-ui .result-miss .miss-row i {
+    font-style: normal;
+    font-size: var(--fs-1);
+    color: var(--n-300);
+  }
+  body.game-ui .result-unfired {
+    margin: 0 0 8px;
+    padding: 6px 10px;
+    border-radius: var(--r-sm);
+    background: color-mix(in srgb, var(--red-400) 18%, var(--n-850));
+    color: var(--c-text);
+    font-size: var(--fs-1);
   }
 
   /* ---------- Orbit calculator panel ---------- */
@@ -385,33 +418,6 @@
     z-index: 1;
     pointer-events: none;
   }
-  .chain-anchor {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 10px;
-    border-radius: var(--r-md);
-    background: var(--panel-sunk);
-    font-size: var(--fs-2);
-  }
-  .chain-anchor svg {
-    width: 40px;
-    height: 12px;
-    fill: none;
-    stroke: var(--pink-400);
-    stroke-width: 2.4;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-  .chain-anchor .chain-from {
-    padding: 2px 8px;
-    border-radius: var(--r-sm);
-    background: var(--panel-raised);
-    font-weight: 700;
-  }
-  .chain-anchor .chain-to {
-    color: var(--n-100);
-  }
   /* Flight record (black box): a quiet paper slip of measurements under the editor. */
   .flight-record {
     margin-top: var(--sp-3);
@@ -473,13 +479,10 @@
     color: var(--n-100);
   }
   .chain-estimate,
-  .chain-followers {
+  .when-note {
     margin: 0;
     font-size: var(--fs-1);
     color: var(--n-100);
-  }
-  .chain-followers {
-    color: var(--pink-200, #f6b8cf);
   }
   .angle-dial {
     display: block;

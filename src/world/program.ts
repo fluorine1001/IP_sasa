@@ -33,7 +33,13 @@ export function programEvents(plan: RoutePlan): ProgramEvent[] {
           { ...base, actorId: c.releasePayload, kind: 'deploy' as const, label: '탑재 위성 분리' },
         ];
       if (c.separate)
-        return [{ ...base, kind: 'separate' as const, label: '단 분리 · 다음 엔진은 꺼짐' }];
+        return [
+          {
+            ...base,
+            kind: 'separate' as const,
+            label: triggerText(c) + '단 분리 · 다음 엔진은 꺼짐',
+          },
+        ];
       if (c.burn)
         return [
           {
@@ -315,10 +321,13 @@ export function triggerText(t: {
   altitude?: number;
   delay?: number;
   atAngle?: number;
+  ref?: string;
 }) {
   if (!t.at) return '';
+  if (t.at === 'after' && t.ref === 'launch' && !t.delay) return '발사 연소가 끝나면 ';
   if (t.at === 'altitude') return `높이 ${(t.altitude ?? 0).toFixed(2)} u까지 내려오면 `;
-  if (t.at === 'after') return `앞 예약 끝나고 ${(t.delay ?? 0).toFixed(1)}초 뒤 `;
+  // The only other 'after' is a cut's burn length after its own ignition.
+  if (t.at === 'after') return `점화 ${(t.delay ?? 0).toFixed(2)}초 뒤 `;
   if (t.at === 'angle') return `위치각 ${Math.round(t.atAngle ?? 0)}°에서 `;
   if (t.at === 'phase') return `목표 각도 ${Math.round(t.atAngle ?? 0)}°에서 `;
   if (t.at === 'near') return `목표 ${(t.altitude ?? 0).toFixed(2)} u 안에 들면 `;

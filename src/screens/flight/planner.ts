@@ -1,3 +1,4 @@
+import { addNudges } from './nudge';
 import { launchWindowTime } from '../../world/launch-window';
 import { nameOf } from '../../world/blackbox';
 import {
@@ -18,33 +19,22 @@ import type { TimelineState } from './timeline';
 import { engineBench, actorDiagram, directionDial, dialRotation, dialAngle } from './engine-bench';
 import { apsisNames, type Apsis, type Heading, type HeadingFrame } from '../../world/heading';
 import { burnEstimate, frameDiagram } from './burn-panel';
-import {
-  chainRef,
-  chainTime,
-  dependents,
-  detachChain,
-  previousOf,
-  setLaunchEnd,
-  settleChains,
-} from '../../world/chain';
+import { chainTime, detachChain, setLaunchEnd, settleChains } from '../../world/chain';
 import { plannedChanges } from '../../world/plan-preview';
+import { atLaunchEnd, isBurnLength, shiftReservations } from '../../stages/unchain';
 
 const frames: HeadingFrame[] = ['prograde', 'retrograde', 'outward', 'inward'];
 /** Button words, short enough for a three-across choice group (full names in the diagram). */
 /** When a reservation acts, in words a player would say. */
 const WHEN = [
   ['', '정한 시각에'],
-  ['after', '앞 예약이 끝난 뒤'],
+  ['launch-end', '발사 연소가 끝날 때'],
   ['periapsis', '근점에서'],
   ['apoapsis', '원점에서'],
   ['angle', '위치각을 지날 때'],
   ['phase', '목표가 각도에 올 때'],
   ['near', '목표에 다가갔을 때'],
   ['altitude', '높이까지 내려왔을 때'],
-] as const;
-const WHEN_SIMPLE = [
-  ['', '정한 시각에'],
-  ['after', '앞 예약이 끝난 뒤'],
 ] as const;
 const FRAME_LONG: Record<HeadingFrame | 'map', string> = {
   prograde: '진행 방향',
@@ -133,38 +123,29 @@ export function timelinePlanner(
     movedId = undefined;
     notify();
   };
-  /** A reservation's short name for "follows …" lines. */
-  const itemName = (id: string) => {
-    if (id === 'launch') return '발사';
-    const c = get().plan.engineCommands?.find((x) => x.id === id);
-    if (c?.separate) return '단 분리';
-    if (c?.releasePayload) return '탑재체 분리';
-    return plannedChanges(get().plan, stage).find((x) => x.id === id)?.label ?? '앞 예약';
-  };
-  /** Which reservation this one follows: any earlier one that does not wait for it. */
-  const refPicker = (id: string, ref: string) => {
-    const p = get().plan;
-    const blocked = new Set([id, ...dependents(p, id)]);
-    const options = [
-      'launch',
-      ...[...(p.engineCommands ?? []).map((c) => c.id), ...p.impulses.map((m) => m.id)]
-        .filter((x) => !blocked.has(x))
-        .sort((a, b) => chainTime(p, a) - chainTime(p, b)),
-    ];
-    return `<select class="chain-from" data-edit="chain-ref" aria-label="따라갈 예약">${options
-      .map(
-        (o) =>
-          `<option value="${escape(o)}"${o === ref ? ' selected' : ''}>${escape(itemName(o))}</option>`,
-      )
-      .join('')}</select>`;
-  };
-  /** 'launch' can be followed only when its end is a planned moment. */
-  const launchEnds = () => true; // the launch ends when the main engine first goes quiet
   const degrees = (v: { x: number; y: number }) => {
     const a = Math.atan2(v.y, v.x) - (stage.launchAngle ?? 0);
     return Math.round((Math.atan2(Math.sin(a), Math.cos(a)) * 180) / Math.PI);
   };
   const command = (id: string) => get().plan.engineCommands?.find((c) => c.id === id);
+  /** Tie a cut to its engine's last ignition before it, as that burn's length. */
+  const tieCut = (p: RoutePlan, c: NonNullable<RoutePlan['engineCommands']>[number]) => {
+    const at = c.at === 'after' && c.ref ? chainTime(p, c.id) : c.time;
+    const light = (p.engineCommands ?? [])
+      .filter(
+        (v) => v.id !== c.id && v.actorId === c.actorId && v.time <= at && (v.throttle ?? 0) > 0,
+      )
+      .sort((a, b) => chainTime(p, a.id) - chainTime(p, b.id))
+      .at(-1);
+    if (light) {
+      c.at = 'after';
+      c.ref = light.id;
+      c.delay = Math.max(0, Math.round((at - chainTime(p, light.id)) * 1000) / 1000);
+    } else {
+      c.time = Math.round(at * 1000) / 1000;
+      c.at = c.ref = c.delay = undefined;
+    }
+  };
   const push = (id: string) => get().plan.impulses.find((c) => c.id === id);
   /** Whatever carries a reservation's trigger: its burn, the push, or a separation itself. */
   type TriggerHost = {
@@ -246,19 +227,7 @@ export function timelinePlanner(
     // other reservations are the player's explicit choice; adding one never rewires
     // another. The one pairing is a cut: it ends its engine's last ignition after a
     // burn length, so moving that ignition carries its cut (the burn stays one burn).
-    if (kind === 'stop') {
-      const c = command(id)!;
-      const light = (p.engineCommands ?? [])
-        .filter(
-          (v) => v.id !== id && v.actorId === c.actorId && v.time <= time && (v.throttle ?? 0) > 0,
-        )
-        .at(-1);
-      if (light) {
-        c.at = 'after';
-        c.ref = light.id;
-        c.delay = Math.max(0, Math.round((time - chainTime(p, light.id)) * 1000) / 1000);
-      }
-    }
+    if (kind === 'stop') tieCut(p, command(id)!);
     selected = id;
     action?.('reserve');
     changed();
@@ -328,6 +297,9 @@ export function timelinePlanner(
       max +
       '" step="' +
       step +
+      // One person-sized step for "−"/"+": 1% of a share, 2° of an angle, 0.02 u of a height.
+      '" data-nudge="' +
+      (suffix === '%' ? 1 : suffix === '°' ? 2 : suffix.includes('u') ? 0.02 : step) +
       '" value="' +
       value +
       '" aria-label="' +
@@ -349,9 +321,10 @@ export function timelinePlanner(
     const top = burnLength ? 10 : Math.max(30, Math.ceil(Math.min(planningTimeLimit(stage), 600)));
     const step = burnLength ? '0.001' : '0.01';
     const label = burnLength ? '연소 길이' : '끝난 뒤 간격';
+    // Dragged, or nudged a person-sized step: 2% of a burn, 0.1 s of a wait. Never typed.
     return (
-      `<label class="dv-field">${label}<span class="dv-entry"><input type="number" data-edit="trigger-delay" min="0" max="${top}" step="${step}" value="${value.toFixed(burnLength ? 3 : 2)}" aria-label="${label} (초)"> 초</span>` +
-      `<input type="range" data-edit="trigger-delay" min="0" max="${top}" step="${step}" value="${value}" aria-label="${label} 조절"><span class="range-ends">0초<span>${top}초</span></span></label>`
+      `<label class="dv-field">${label}<output>${value.toFixed(burnLength ? 2 : 1)}초</output>` +
+      `<input type="range" data-edit="trigger-delay" min="0" max="${top}" step="${step}" value="${value}" ${burnLength ? 'data-nudge-rel="0.02"' : 'data-nudge="0.1"'} aria-label="${label} 조절"><span class="range-ends">0초<span>${top}초</span></span></label>`
     );
   }
   function open(id: string) {
@@ -384,8 +357,8 @@ export function timelinePlanner(
           : (stage.rocket
               ? range('첫 출력', 'launch-power', launchFraction(stage, p) * 100, 0, 100, '%')
               : // A cold-gas launch is an instant push the calculator shows exactly: aim it finely.
-                `<label class="dv-field">발사 세기<span class="dv-entry"><input type="number" data-edit="launch-power" min="0" max="100" step="0.1" value="${(launchFraction(stage, p) * 100).toFixed(1)}" aria-label="발사 세기 (%)"> %</span>` +
-                `<input type="range" data-edit="launch-power" min="0" max="100" step="0.1" value="${launchFraction(stage, p) * 100}" aria-label="발사 세기 조절"><span class="range-ends">0%<span>100%</span></span></label>`) +
+                `<label class="dv-field">발사 세기<output>${(launchFraction(stage, p) * 100).toFixed(1)}%</output>` +
+                `<input type="range" data-edit="launch-power" min="0" max="100" step="0.1" value="${launchFraction(stage, p) * 100}" data-nudge="1" aria-label="발사 세기 조절"><span class="range-ends">0%<span>100%</span></span></label>`) +
             (stage.rocket ? launchDvField(p) : '') +
             (stage.rocket
               ? ''
@@ -395,67 +368,50 @@ export function timelinePlanner(
       const host = hostFor(id);
       const at = host?.at;
       const armed = !!at && at !== 'after';
-      const ref = chainRef(p, id);
-      const anchor = (to: string) =>
-        `<div class="chain-anchor" role="note">${refPicker(id, ref ?? 'launch')}<svg viewBox="0 0 40 12" aria-hidden="true"><path d="M2 6h32M30 2l5 4-5 4"/></svg><span class="chain-to">${escape(to)}</span></div>`;
+      // Each reservation stands on its own: a placed time, or the first orbital event after
+      // it. The one tie is a cut's burn length, measured from its own ignition.
+      const burnLength = !!c && at === 'after' && isBurnLength(p, c);
+      const limit = Number.isFinite(planningTimeLimit(stage)) ? planningTimeLimit(stage) : 600;
       const timeInput =
-        '<label>' +
-        (armed ? '이 시각 이후' : '실행 시각') +
-        ' <input type="number" data-edit="time" min="0" ' +
-        (Number.isFinite(planningTimeLimit(stage))
-          ? 'max="' + planningTimeLimit(stage) + '" '
-          : '') +
-        'step=".01" value="' +
+        '<label class="dv-field">' +
+        (armed ? '이 시각 이후 첫 사건' : '실행 시각') +
+        '<output>' +
         (c ?? impulse)!.time.toFixed(2) +
-        '" aria-label="선택 조작 실행 시각"> 초</label>';
-      if (at === 'after')
+        '초</output><input type="range" data-edit="time" min="0" max="' +
+        limit +
+        '" step="0.01" data-nudge="0.01" value="' +
+        (c ?? impulse)!.time +
+        '" aria-label="선택 조작 실행 시각"></label>';
+      const launchEnd = !!host && atLaunchEnd(host);
+      fields = burnLength
+        ? delayField(host!.delay ?? 0, true)
+        : launchEnd
+          ? '<p class="when-note">1단 연소가 끝나는 순간 (연료가 다 타거나 꺼질 때)</p>'
+          : timeInput;
+      const whenNow = launchEnd ? 'launch-end' : (host?.at ?? '');
+      const whenList = WHEN.filter(
+        ([w]) =>
+          ((w !== 'phase' && w !== 'near') || matchTargets().length) &&
+          (w !== 'launch-end' || !!stage.rocket),
+      );
+      // A separation's only choice of moment: its time, or when the launch burn ends.
+      if (c && (c.separate || c.releasePayload))
         fields =
-          anchor('이 예약') +
-          delayField(
-            host!.delay ?? 0,
-            !!c &&
-              c.throttle === 0 &&
-              (p.engineCommands ?? []).some((o) => o.id === c.ref && (o.throttle ?? 0) > 0),
-          ) +
-          `<p class="chain-estimate">≈ ${chainTime(p, id).toFixed(2)}초 (기록 전 추정)</p>`;
-      else if (armed && ref)
-        // Waiting starts when the one before finishes: "burn 1, then the next periapsis".
-        fields =
-          anchor('다음 ' + apsisNames[at!]) +
-          '<button type="button" class="arm-switch" data-arm="time">시각부터 기다리기</button>';
-      else
-        fields =
-          timeInput +
-          (armed && previousOf(p, id) !== 'launch'
-            ? '<button type="button" class="arm-switch" data-arm="ref">앞 예약 끝난 뒤부터 기다리기</button>'
-            : '');
-      const followers = dependents(p, id).length;
-      if (followers)
-        fields += `<p class="chain-followers">이 예약을 따르는 예약 ${followers}개 · 함께 움직임</p>`;
+          pick(
+            'at',
+            '언제',
+            whenList.filter(([w]) => w === '' || w === 'launch-end'),
+            whenNow,
+          ) + fields;
       const relative = c?.burn?.heading ?? c?.heading ?? impulse?.heading;
-      // 회전·출력·끄기 act on the same events as pushes (근점, 원점, 앞 예약 뒤 …).
+      // 회전·출력·끄기 act on the same events as pushes (근점, 원점, 발사 연소 끝 …).
       const engineControl = c && !c.burn && !c.separate && !c.releasePayload ? c : undefined;
       const trigger = c?.burn ?? engineControl ?? (impulse?.heading ? impulse : undefined);
       // A separation or payload release can follow the reservation before it, too.
       // One question per row: 언제 · 방향 · 크기. Each is one choice; only the chosen
       // option's own value appears under it.
-      if (!trigger && c && (c.separate || c.releasePayload))
-        fields = pick('at', '언제', WHEN_SIMPLE, c.at ?? '') + fields;
-      if (trigger) {
-        fields =
-          pick(
-            'at',
-            '언제',
-            WHEN.filter(([at]) => (at !== 'phase' && at !== 'near') || matchTargets().length).map(
-              ([at, label]) =>
-                [
-                  at,
-                  label,
-                  at === 'after' && previousOf(p, id) === 'launch' && !launchEnds(),
-                ] as const,
-            ),
-            trigger.at ?? '',
-          ) + fields;
+      if (trigger && !burnLength) {
+        fields = pick('at', '언제', whenList, whenNow) + fields;
         // Heights, apsides and angles are read around one named body, never a switching one.
         if (['apoapsis', 'periapsis', 'angle', 'altitude'].includes(trigger.at ?? ''))
           fields += bodyPick('atbody', trigger.body);
@@ -525,10 +481,10 @@ export function timelinePlanner(
           '</select></label>';
       // Tilt is a fine adjustment of the chosen direction: one compact typed value.
       if (relative)
-        fields += `<label class="dv-field compact">기울기<span class="dv-entry"><input type="number" data-edit="tilt" min="-180" max="180" step="1" value="${relative.angle}" aria-label="기울기 (도)"> °</span><small>+ 반시계 / − 시계</small></label>`;
+        fields += `<label class="dv-field">기울기<output>${tiltText(relative.angle)}</output><input type="range" data-edit="tilt" min="-180" max="180" step="1" data-nudge="2" value="${relative.angle}" aria-label="기울기"><span class="range-ends">시계 180°<span>반시계 180°</span></span></label>`;
       if (c?.burn) {
         const estimate = burnEstimate(stage, p, c.id);
-        fields += dvField('속력 변화 Δv', 'dv', c.burn.dv, Math.max(0.01, estimate.stageDv));
+        fields += dvField('연소 크기', 'dv', c.burn.dv, Math.max(0.01, estimate.stageDv));
         fields += '<div id="burn-estimate">' + estimate.html + '</div>';
       }
       if (relative) fields += frameDiagram(relative);
@@ -580,9 +536,8 @@ export function timelinePlanner(
       if (c?.throttle === 0) {
         // How much this cut lets the engine give: the rocket equation over the time since 출력.
         const pair = c.ref ? plannedChanges(p, stage).find((x) => x.id === c.ref) : undefined;
-        fields += pair
-          ? `<p class="chain-estimate">이 연소 Δv ${pair.dv.toFixed(3)} u/s (앞 연소들이 남긴 연료 기준)</p>`
-          : '<p>엔진 분사를 멈춥니다. 관성과 중력은 계속 작용합니다.</p>';
+        void pair;
+        fields += '<p>엔진 분사를 멈춥니다. 관성과 중력은 계속 작용합니다.</p>';
       }
       if (c?.direction) fields += '<div id="rotation-info">' + rotationInfo(id) + '</div>';
     }
@@ -590,14 +545,8 @@ export function timelinePlanner(
     if (c?.releasePayload)
       fields = `<label>분리할 위성<select data-edit="payload">${(stage.rocket?.payloads ?? []).map((payload) => `<option value="${payload.id}" ${payload.id === c.releasePayload ? 'selected' : ''}>${escape(payload.name)}</option>`).join('')}</select></label>`;
     if (discreteOnly) {
-      // A separation keeps only its timing: "at its time" or "after the one before".
-      const sep = c?.separate ? c : undefined;
-      fields = sep
-        ? (sep.at === 'after'
-            ? `<div class="chain-anchor" role="note">${refPicker(sep.id, sep.ref ?? 'launch')}<svg viewBox="0 0 40 12" aria-hidden="true"><path d="M2 6h32M30 2l5 4-5 4"/></svg><span class="chain-to">분리</span></div>` +
-              delayField(sep.delay ?? 0)
-            : '') + pick('at', '언제', WHEN_SIMPLE, sep.at ?? '')
-        : '';
+      // A separation keeps only its timing: its placed time, or the launch burn's end.
+      if (!c?.separate) fields = '';
     } else {
       if (id === 'launch' || kind === 'ignite' || kind === 'push')
         fields = '<div id="selected-engine-bench">' + engineBench(stage, p, id) + '</div>' + fields;
@@ -654,18 +603,11 @@ export function timelinePlanner(
       const input = e.target as HTMLInputElement,
         key = input.dataset.edit;
       if (!key || key === 'actor') return;
-      if (key === 'chain-ref') {
-        const t = hostFor(selected);
-        if (t) t.ref = input.value;
-        action?.('edit');
-        changed();
-        update();
-        open(selected);
-        return;
-      }
       if (key === 'hold-target') {
         const h = get().plan.launchHold;
+        const was = launchWindowTime(stage, get().plan) ?? 0;
         if (h) h.phaseTarget = input.value;
+        shiftReservations(get().plan, (launchWindowTime(stage, get().plan) ?? 0) - was);
         action?.('edit');
         changed();
         update();
@@ -729,7 +671,10 @@ export function timelinePlanner(
           dial.outerHTML = angleDial(target.at as 'angle' | 'phase', target.atAngle ?? 0);
       }
       if (key === 'hold-angle' && p.launchHold) {
+        // The flight moves with its launch: later reservations keep their time after lift-off.
+        const was = launchWindowTime(stage, p) ?? 0;
         p.launchHold.atAngle = Math.round(clamp(value, -180, 180));
+        shiftReservations(p, (launchWindowTime(stage, p) ?? 0) - was);
         const dial = popup.querySelector('.angle-dial');
         if (dial) dial.outerHTML = angleDial('phase', p.launchHold.atAngle);
         const note = popup.querySelector('.chain-estimate');
@@ -747,8 +692,14 @@ export function timelinePlanner(
           other.value = other.type === 'number' ? value.toFixed(3) : String(value);
       });
       const output = input.closest('label')?.querySelector('output');
+      const share = Number(input.dataset.share);
       if (output && key === 'launch-dv')
-        output.textContent = value > 0 ? value.toFixed(2) + ' u/s' : '연료 끝까지';
+        output.textContent = value > 0 ? Math.round((value / share) * 100) + '%' : '연료 끝까지';
+      else if (output && share > 0) output.textContent = Math.round((value / share) * 100) + '%';
+      else if (output && key === 'tilt') output.textContent = tiltText(value);
+      else if (output && (key === 'time' || key === 'trigger-delay'))
+        output.textContent = value.toFixed(key === 'time' ? 1 : 2) + '초';
+      else if (output && key === 'launch-power') output.textContent = value.toFixed(1) + '%';
       else if (output)
         output.textContent =
           (['dv', 'push', 'trigger-height'].includes(key)
@@ -848,7 +799,12 @@ export function timelinePlanner(
       }
       if (editable() && input.dataset.edit === 'actor') {
         const c = command(selected);
-        if (c) c.actorId = input.value;
+        if (c) {
+          c.actorId = input.value;
+          // A cut belongs to its own engine's last ignition: moving it to another craft ties
+          // it to that craft's ignition instead (or leaves it at its time if there is none).
+          if (c.throttle === 0) tieCut(get().plan, c);
+        }
         changed();
         update();
         open(selected);
@@ -884,31 +840,14 @@ export function timelinePlanner(
       }
       if (!editable()) return;
       const p = get().plan;
-      const arm = button.dataset.arm;
-      if (arm) {
-        const target = hostFor(selected);
-        if (target) {
-          if (arm === 'ref') {
-            target.ref = previousOf(p, selected);
-            target.delay = 0;
-          } else {
-            (command(selected) ?? push(selected))!.time = chainTime(p, selected);
-            target.ref = undefined;
-            target.delay = undefined;
-          }
-        }
-        action?.('edit');
-        changed();
-        update();
-        open(selected);
-        return;
-      }
       const hold = button.dataset.hold;
       if (hold !== undefined) {
         const p = get().plan;
+        const was = launchWindowTime(stage, p) ?? 0;
         p.launchHold = hold
           ? { at: 'phase', atAngle: p.launchHold?.atAngle ?? 0, phaseTarget: matchTargets()[0]?.id }
           : undefined;
+        shiftReservations(p, (launchWindowTime(stage, p) ?? 0) - was);
         action?.('edit');
         changed();
         update();
@@ -917,26 +856,20 @@ export function timelinePlanner(
       }
       const at = button.dataset.at;
       if (at !== undefined) {
-        const c = command(selected),
-          target = hostFor(selected);
-        if (target) {
-          const was = target.at;
-          // Leaving a chain: keep the moment it stood for as a clock time.
-          if (was && target.ref && !at) (c ?? push(selected))!.time = chainTime(p, selected);
+        const target = hostFor(selected);
+        if (target && at === 'launch-end') {
+          // The launch burn's end is an event of the flight, like an apsis.
+          target.at = 'after';
+          target.ref = 'launch';
+          target.delay = 0;
+          target.altitude = target.atAngle = target.phaseTarget = undefined;
+        } else if (target) {
           target.at = (at || undefined) as Apsis | undefined;
           target.altitude =
             at === 'altitude' || at === 'near' ? (target.altitude ?? 0.3) : undefined;
-          if (at === 'after') {
-            const ref = previousOf(p, selected);
-            target.ref = ref;
-            target.delay = Math.max(
-              0,
-              Math.round(((c ?? push(selected))!.time - chainTime(p, ref)) * 100) / 100,
-            );
-          } else if (!at) {
-            target.ref = undefined;
-            target.delay = undefined;
-          } else if (was === 'after') target.delay = 0;
+          // Every condition waits from the reservation's own placed time; nothing follows another.
+          target.ref = undefined;
+          target.delay = undefined;
           if (at === 'angle' || at === 'phase') target.atAngle ??= 0;
           else target.atAngle = undefined;
           target.phaseTarget =
@@ -1032,7 +965,9 @@ export function timelinePlanner(
     { signal },
   );
   palette.innerHTML =
-    '<label id="timeline-placement">예약 시각 <input id="timeline-time" type="number" min="0" step="0.01" aria-label="새 예약 시각"> 초</label>' +
+    '<label id="timeline-placement">예약 시각 <output id="timeline-time-shown">0.0초</output><input id="timeline-time" type="range" min="0" max="' +
+    (Number.isFinite(planningTimeLimit(stage)) ? planningTimeLimit(stage) : 600) +
+    '" step="0.01" data-nudge="0.1" aria-label="새 예약 시각"></label>' +
     // Only tools this craft actually has: a cold-gas craft has no engine or stages.
     // Rocket work is three plain controls — 회전 (point), 출력 (light), 끄기 (cut) — plus
     // 분리; how long the engine runs is the player's decision, not a Δv the game delivers.
@@ -1091,9 +1026,10 @@ export function timelinePlanner(
     const value = p.launchDv ?? 0;
     const top = (Math.floor(max * 100) / 100).toFixed(2);
     // Typed to the same 0.001 as every other Δv; 0 keeps it burning to the end of its fuel.
+    // The size of the launch burn is shown as how much of the stage it spends, never as Δv.
     return (
-      `<label class="dv-field">발사 연소 Δv<span class="dv-entry"><input type="number" data-edit="launch-dv" min="0" max="${top}" step="0.001" value="${value.toFixed(3)}" aria-label="발사 연소 Δv (u/s, 0은 연료 끝까지)"> u/s</span>` +
-      `<input type="range" data-edit="launch-dv" min="0" max="${top}" step="0.001" value="${value}" aria-label="발사 연소 Δv 조절"><span class="range-ends">연료 끝까지<span>${top} u/s</span></span></label>`
+      `<label class="dv-field">발사 연소<output>${value > 0 ? Math.round((value / max) * 100) + '%' : '연료 끝까지'}</output>` +
+      `<input type="range" data-edit="launch-dv" min="0" max="${top}" step="0.001" data-nudge-rel="0.01" data-share="${max}" value="${value}" aria-label="발사 연소 크기 조절"><span class="range-ends">연료 끝까지<span>전부</span></span></label>`
     );
   }
   /**
@@ -1166,12 +1102,11 @@ export function timelinePlanner(
   /** A speed change: typed to the calculator's precision, or dragged. */
   function dvField(label: string, key: string, value: number, max: number, compact = false) {
     const top = (Math.floor(max * 1000) / 1000).toFixed(3);
-    // A ceiling (orbit-sized burns) is secondary: the typed value only.
-    if (compact)
-      return `<label class="dv-field compact">${label}<span class="dv-entry"><input type="number" data-edit="${key}" min="0.001" max="${top}" step="0.001" value="${value.toFixed(3)}" aria-label="${label} (u/s)"> u/s</span></label>`;
+    // A size is a length on a bar (its share of what is available), never a typed number.
+    void compact;
     return (
-      `<label class="dv-field">${label}<span class="dv-entry"><input type="number" data-edit="${key}" min="0.001" max="${top}" step="0.001" value="${value.toFixed(3)}" aria-label="${label} (u/s)"> u/s</span>` +
-      `<input type="range" data-edit="${key}" min="0.001" max="${top}" step="0.001" value="${value}" aria-label="${label} 조절"><span class="range-ends">0.001<span>${top} u/s</span></span></label>`
+      `<label class="dv-field">${label}<output>${Math.round((value / max) * 100)}%</output>` +
+      `<input type="range" data-edit="${key}" min="0.001" max="${top}" step="0.001" data-nudge-rel="0.02" data-share="${max}" value="${value}" aria-label="${label} 조절"><span class="range-ends">작게<span>가능한 전부</span></span></label>`
     );
   }
   function frameButtons(h: Heading | undefined, allowMap: boolean) {
@@ -1209,22 +1144,13 @@ export function timelinePlanner(
       if (x.speed !== undefined)
         out.push([
           `${body} 기준 속력`,
-          `${n(x.speed)} u/s · ${(x.radial ?? 0) >= 0 ? '오르며' : '내려오며'} ${n(Math.abs(x.radial ?? 0))}`,
+          `${n(x.speed)} u/s · ${(x.radial ?? 0) >= 0 ? '오르는 중' : '내려오는 중'}`,
         ]);
       if (x.gap !== undefined) {
         const t = nameOf(stage, x.target);
         out.push([`${t}까지`, n(x.gap) + ' u']);
         out.push([`${t}와 상대속력`, n(x.relSpeed ?? 0) + ' u/s']);
       }
-      if (x.remainingAlongBurn !== undefined)
-        out.push([
-          '연소 방향 상대속도',
-          (x.remainingAlongBurn >= 0 ? '+' : '−') +
-            n(Math.abs(x.remainingAlongBurn)) +
-            ' u/s · ' +
-            (x.remainingAlongBurn >= 0 ? '남음' : '지나침'),
-        ]);
-      if (x.dv !== undefined) out.push(['이 연소의 실제 Δv', n(x.dv) + ' u/s']);
       return out;
     };
     const now = e ? rows(e) : [];
@@ -1283,13 +1209,17 @@ export function timelinePlanner(
     );
   }
   const timeField = palette.querySelector<HTMLInputElement>('#timeline-time')!;
+  const timeShown = palette.querySelector<HTMLOutputElement>('#timeline-time-shown')!;
   timeField.addEventListener(
     'input',
     () => {
       if (timeField.value !== '') selectTime(Number(timeField.value));
+      timeShown.textContent = Number(timeField.value).toFixed(1) + '초';
     },
     { signal },
   );
+  addNudges(palette, signal);
+  addNudges(popup, signal);
   timeField.addEventListener(
     'change',
     () => {
@@ -1466,7 +1396,10 @@ export function timelinePlanner(
   function sync() {
     palette.hidden = !editable();
     timeField.disabled = !editable();
-    if (timeField !== document.activeElement) timeField.value = selectedTime().toFixed(2);
+    if (timeField !== document.activeElement) {
+      timeField.value = selectedTime().toFixed(2);
+      timeShown.textContent = selectedTime().toFixed(1) + '초';
+    }
     const timeLimit = planningTimeLimit(stage);
     if (Number.isFinite(timeLimit)) timeField.max = String(timeLimit);
     else timeField.removeAttribute('max');
@@ -1521,4 +1454,9 @@ export function timelinePlanner(
     },
     open,
   };
+}
+
+/** A tilt in words: "반시계 16°" / "시계 4°" / "기울기 없음". */
+function tiltText(angle: number) {
+  return angle ? `${angle > 0 ? '반시계' : '시계'} ${Math.abs(Math.round(angle))}°` : '기울기 없음';
 }

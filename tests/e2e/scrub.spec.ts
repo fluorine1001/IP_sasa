@@ -25,13 +25,15 @@ for (const width of [1440, 390]) {
     await expect(scrub).toHaveValue('0');
     await scrub.press('End');
     await expect(scrub).toHaveValue('18');
-    const precise = page.getByRole('spinbutton', { name: '새 예약 시각', exact: true });
-    await precise.fill('6.17');
-    await precise.press('Tab');
+    const precise = page.getByRole('slider', { name: '새 예약 시각', exact: true });
+    await precise.evaluate((e: HTMLInputElement) => {
+      e.value = '6.17';
+      e.dispatchEvent(new Event('input', { bubbles: true }));
+    });
     await expect(scrub).toHaveValue('6.17');
     await page.locator('[data-tool="turn"]').click();
     await expect(page.locator('.timeline-event.turn')).toHaveAttribute('data-time', '6.17');
-    await expect(page.getByRole('spinbutton', { name: '선택 조작 실행 시각' })).toHaveValue('6.17');
+    await expect(page.getByRole('slider', { name: '선택 조작 실행 시각' })).toHaveValue('6.17');
     await page.locator('[data-close]').click();
     await page
       .locator('.flight-deck')

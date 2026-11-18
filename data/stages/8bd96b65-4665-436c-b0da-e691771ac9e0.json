@@ -391,13 +391,13 @@
       "engineCommands": [
         {
           "id": "36c80a4d-50b1-4527-a4f7-dcb0bd926bed",
-          "time": 2.479999999999991,
+          "time": 2.48,
           "actorId": "craft",
           "separate": true
         },
         {
           "id": "8779048a-9ed6-46ad-925d-45c6580e0e08",
-          "time": 2.479999999999991,
+          "time": 2.48,
           "actorId": "craft",
           "throttle": 1,
           "direction": {
@@ -407,13 +407,13 @@
         },
         {
           "id": "f273f563-af58-4253-b45c-51cc81b6999f",
-          "time": 4.819999999999942,
+          "time": 4.82,
           "actorId": "craft",
           "throttle": 0
         },
         {
           "id": "e14e7859-332a-4449-8b4f-b9e4c87e99aa",
-          "time": 4.819999999999942,
+          "time": 4.82,
           "actorId": "craft",
           "separate": true
         },

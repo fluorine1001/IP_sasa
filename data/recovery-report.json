@@ -35,7 +35,6 @@
         "stillWon": false,
         "recovered": true,
         "by": ["발사 창"],
-        "humanFlights": 17,
         "flights": 3
       },
       {
@@ -122,7 +121,7 @@
         "shift": -0.023,
         "stillWon": false,
         "recovered": true,
-        "by": ["발사 세기", "발사 방향", "p1 크기", "p1 간격"],
+        "by": ["발사 세기", "발사 방향", "p1 크기", "p1 시각"],
         "humanFlights": 1,
         "flights": 1
       },
@@ -258,8 +257,8 @@
         "shift": -0.023,
         "stillWon": false,
         "recovered": true,
-        "by": ["발사 세기", "c1 연소 길이"],
-        "humanFlights": 15,
+        "by": ["발사 세기"],
+        "humanFlights": 20,
         "flights": 3
       },
       {
@@ -267,17 +266,18 @@
         "shift": -0.053,
         "stillWon": false,
         "recovered": true,
-        "by": ["발사 세기", "발사 Δv"],
-        "humanFlights": 4,
-        "flights": 1
+        "by": ["발사 세기"],
+        "humanFlights": 20,
+        "flights": 5
       },
       {
         "knob": "발사 Δv",
         "shift": -0.023,
         "stillWon": false,
-        "recovered": false,
-        "by": [],
-        "humanFlights": 30
+        "recovered": true,
+        "by": ["c1 연소 길이"],
+        "humanFlights": 28,
+        "flights": 7
       },
       {
         "knob": "발사 Δv",
@@ -292,7 +292,7 @@
         "stillWon": false,
         "recovered": false,
         "by": [],
-        "humanFlights": 34
+        "humanFlights": 38
       },
       {
         "knob": "발사 Δv",
@@ -376,8 +376,9 @@
         "knob": "발사 Δv",
         "shift": -0.023,
         "stillWon": false,
-        "recovered": false,
-        "by": []
+        "recovered": true,
+        "by": ["발사 Δv"],
+        "flights": 3
       },
       {
         "knob": "발사 Δv",
@@ -484,9 +485,8 @@
         "knob": "발사 창",
         "shift": 0.053,
         "stillWon": false,
-        "recovered": true,
-        "by": ["발사 창"],
-        "flights": 9
+        "recovered": false,
+        "by": []
       }
     ]
   },
@@ -533,6 +533,7 @@
         "stillWon": false,
         "recovered": true,
         "by": ["발사 Δv"],
+        "humanFlights": 28,
         "flights": 8
       },
       {
@@ -541,6 +542,7 @@
         "stillWon": false,
         "recovered": true,
         "by": ["발사 Δv"],
+        "humanFlights": 12,
         "flights": 7
       }
     ]
@@ -622,7 +624,7 @@
         "shift": -0.023,
         "stillWon": false,
         "recovered": true,
-        "by": ["발사 세기", "발사 방향", "p1 크기", "p1 간격"],
+        "by": ["발사 세기", "발사 방향", "p1 크기", "p1 시각"],
         "humanFlights": 1,
         "flights": 1
       },

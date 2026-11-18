@@ -1,4 +1,5 @@
 import { toControls } from '../fixtures/to-controls';
+import { unchainPlan } from '../../src/stages/unchain';
 import { expect, type Page } from '@playwright/test';
 import { rmSync } from 'node:fs';
 import path from 'node:path';
@@ -15,6 +16,18 @@ export function removeFixtureStageFiles(id: string) {
     if (path.dirname(file) !== directory) throw Error('Fixture path outside data');
     rmSync(file, { force: true });
   }
+}
+/** Set a hand control (a slider) the way a drag would, to an exact value. */
+export async function setRange(page: Page, selector: string, n: number | string) {
+  await page
+    .locator(selector)
+    .first()
+    .evaluate((e: HTMLInputElement, n) => {
+      e.step = 'any';
+      e.value = String(n);
+      e.dispatchEvent(new Event('input', { bubbles: true }));
+      e.dispatchEvent(new Event('change', { bubbles: true }));
+    }, n);
 }
 async function value(page: Page, selector: string, n: number) {
   await page.locator(selector).evaluate((e: HTMLInputElement, n) => {
@@ -121,10 +134,15 @@ async function enterEventPlan(page: Page, stage: Stage, plan: RoutePlan) {
                   : 'stop'
                 : 'turn';
     // Chained items go in order just after the previous; timed ones at their own time.
-    const time = trigger.ref ? slot : c.time;
-    slot = Math.max(slot, time) + 0.05;
-    await page.locator('#timeline-time').fill(time.toFixed(2));
-    await page.locator('#timeline-time').press('Tab');
+    // A cut that is a burn length goes just after its own ignition, so it ties to that one.
+    const time =
+      tool === 'stop' && trigger.ref && trigger.ref !== 'launch'
+        ? chainTime(plan, trigger.ref) + 0.01
+        : trigger.ref
+          ? slot
+          : c.time;
+    if (time >= slot) slot = time + 0.05;
+    await setRange(page, '#timeline-time', time.toFixed(2));
     await page.locator(`[data-tool="${tool}"]`).click();
     await expect(page.locator('#command-popover')).toBeVisible();
     // The game names new reservations itself: remember which one stands for this item.
@@ -149,21 +167,14 @@ async function enterEventPlan(page: Page, stage: Stage, plan: RoutePlan) {
       await choose(page, 'frame', 'map');
       await edit(page, 'angle', (Math.atan2(c.direction.y, c.direction.x) * 180) / Math.PI);
     }
-    await choose(page, 'at', trigger.at ?? '');
-    if (trigger.at && trigger.at !== 'after') {
-      const chained = await page.locator('#command-popover [data-arm="time"]').count();
-      if (trigger.ref && !chained) await press(page, '[data-arm="ref"]');
-      if (!trigger.ref && chained) await press(page, '[data-arm="time"]');
-    }
-    if (!trigger.ref && (await page.locator('#command-popover [data-edit="time"]').count()))
-      await edit(page, 'time', c.time);
-    if (trigger.ref)
-      await edit(
-        page,
-        'chain-ref',
-        trigger.ref === 'launch' ? 'launch' : (ids.get(trigger.ref) ?? trigger.ref),
-      );
-    if (trigger.at === 'after') await edit(page, 'trigger-delay', trigger.delay ?? 0);
+    // Reservations stand alone; only a cut carries a length after its own ignition.
+    if (trigger.at === 'after' && trigger.ref === 'launch' && !trigger.delay)
+      await choose(page, 'at', 'launch-end');
+    else if (trigger.at !== 'after') {
+      await choose(page, 'at', trigger.at ?? '');
+      if (await page.locator('#command-popover [data-edit="time"]').count())
+        await edit(page, 'time', c.time);
+    } else await edit(page, 'trigger-delay', trigger.delay ?? 0);
     if (trigger.phaseTarget) await edit(page, 'phase-target', trigger.phaseTarget);
     if (trigger.altitude !== undefined) await edit(page, 'trigger-height', trigger.altitude);
     if (trigger.atAngle !== undefined) await edit(page, 'trigger-angle', trigger.atAngle);
@@ -181,7 +192,7 @@ async function enterEventPlan(page: Page, stage: Stage, plan: RoutePlan) {
 /** Test-only entry of author verification inputs through actual UI; no solution button. */
 export async function enterPlan(page: Page, stage: Stage, plan: RoutePlan) {
   // Players have 회전 · 출력 · 끄기, not Δv burns: older witnesses are entered that way.
-  plan = toControls(stage, plan);
+  plan = unchainPlan(stage, toControls(stage, plan));
   const eventPlan =
     plan.launchDv !== undefined ||
     !!plan.launchHold ||
@@ -205,7 +216,7 @@ export async function enterPlan(page: Page, stage: Stage, plan: RoutePlan) {
   if (!stage.rocket && stage.rules.launchLimit > 0)
     await value(page, '#program-launch-angle', degrees(plan.launch));
   for (const c of plan.engineCommands ?? []) {
-    await page.locator('[data-time="new"]').fill(String(c.time));
+    await setRange(page, '[data-time="new"]', c.time);
     const kind = c.releasePayload
       ? 'deploy'
       : c.separate
@@ -216,9 +227,12 @@ export async function enterPlan(page: Page, stage: Stage, plan: RoutePlan) {
             : 'stop'
           : 'turn';
     const row = await addRow(page, kind);
-    expect(Number(await row.locator('[data-time]').inputValue())).toBe(c.time);
+    expect(Number(await row.locator('[data-time]').inputValue())).toBeCloseTo(c.time, 2);
     if (c.throttle && c.throttle !== 1)
-      await row.locator('[data-output]').fill(String(c.throttle * 100));
+      await row.locator('[data-output]').evaluate((e: HTMLInputElement, v) => {
+        e.value = String(v);
+        e.dispatchEvent(new Event('input', { bubbles: true }));
+      }, c.throttle * 100);
     if (c.direction && c.throttle === undefined)
       await row.locator('[data-angle]').evaluate((e: HTMLInputElement, n) => {
         e.step = 'any';
@@ -228,10 +242,17 @@ export async function enterPlan(page: Page, stage: Stage, plan: RoutePlan) {
     if (c.actorId !== 'craft') await row.locator('[data-actor]').selectOption(c.actorId);
   }
   for (const c of plan.impulses) {
-    await page.locator('[data-time="new"]').fill(String(c.time));
+    await setRange(page, '[data-time="new"]', c.time);
     const row = await addRow(page, 'push');
-    expect(Number(await row.locator('[data-time]').inputValue())).toBe(c.time);
-    await row.locator('[data-push]').fill(String(Math.hypot(c.vector.x, c.vector.y)));
+    expect(Number(await row.locator('[data-time]').inputValue())).toBeCloseTo(c.time, 2);
+    await row.locator('[data-push]').evaluate(
+      (e: HTMLInputElement, v) => {
+        e.step = 'any';
+        e.value = String(v);
+        e.dispatchEvent(new Event('input', { bubbles: true }));
+      },
+      Math.hypot(c.vector.x, c.vector.y),
+    );
     await row.locator('[data-angle]').evaluate((e: HTMLInputElement, n) => {
       e.step = 'any';
       e.value = String(n);

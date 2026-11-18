@@ -60,7 +60,7 @@ export function preflightChecklist(stage: Stage, plan: RoutePlan) {
     rows.push({
       tone: used > stage.rules.maneuverBudget + 1e-8 ? 'bad' : 'ok',
       label: '추진 예산',
-      value: `${used.toFixed(2)} / ${stage.rules.maneuverBudget.toFixed(2)} u/s`,
+      value: `${Math.round((used / Math.max(stage.rules.maneuverBudget, 1e-9)) * 100)}% 사용`,
     });
   }
 
@@ -81,9 +81,10 @@ export function preflightChecklist(stage: Stage, plan: RoutePlan) {
   for (const [kind, limit] of Object.entries(stage.rules.commandLimits ?? {})) {
     if (limit === undefined || !KIND_NAME[kind]) continue;
     const left = limit - (counts[kind] ?? 0);
-    if (left < limit || left < 0)
+    // Only a limit that has been passed is worth a line; using every allowed one is fine.
+    if (left < 0)
       rows.push({
-        tone: left < 0 ? 'bad' : 'ok',
+        tone: 'bad',
         label: `${KIND_NAME[kind]} 예약`,
         value: `남은 ${Math.max(0, left)}회`,
       });

@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { parseStage } from '../../src/stages/validation';
-import { enterPlan } from './helpers';
+import { enterPlan, setRange } from './helpers';
 const mission = parseStage(
   JSON.parse(readFileSync('data/stages/87a30e7d-7ffe-4c70-8d9a-258882d5e7cc.json', 'utf8')),
 );
@@ -27,13 +27,14 @@ test('recorded planning and signed cut measurements fit both desktop sizes', asy
   await expect(page.locator('#result')).toContainText('임무 완료', { timeout: 30000 });
   await expect(page.locator('#result')).toContainText('높이');
   await page.screenshot({ path: 'test-results/screens/puzzle-result-1440.png' });
-  await page.getByRole('button', { name: '계획으로 돌아가기', exact: true }).click();
+  await page.getByRole('button', { name: '계획으로', exact: true }).click();
   await expect(page.locator('#timeline-known')).toBeVisible();
   await expect(page.locator('#timeline-confidence')).toContainText('기록');
   await page.locator('.timeline-event').filter({ hasText: '끄기' }).last().click();
-  await expect(page.locator('#command-popover')).toContainText('연소 방향 상대속도');
-  await expect(page.locator('#command-popover')).toContainText(/남음|지나침/);
-  await page.getByText('연소 방향 상대속도', { exact: true }).scrollIntoViewIfNeeded();
+  // The record lists what this cut met in that flight, in units a goal uses.
+  await expect(page.locator('#command-popover .flight-record')).toContainText('번째 비행 기록');
+  await expect(page.locator('#command-popover .flight-record')).toContainText('마친 시각');
+  await page.locator('#command-popover .flight-record').scrollIntoViewIfNeeded();
   await page.screenshot({ path: 'test-results/screens/puzzle-record-1440.png' });
   await page.setViewportSize({ width: 1920, height: 1080 });
   await page.screenshot({ path: 'test-results/screens/puzzle-record-1920.png' });
@@ -58,18 +59,20 @@ test('new reservations act at their placed time and never rewire others', async 
   );
   await page.goto('/editor.html');
   await page.locator('#test-stage').click();
-  await page.locator('#timeline-time').fill('1');
+  await setRange(page, '#timeline-time', '1');
   await page.locator('[data-tool="ignite"]').click();
   // No event condition is chosen for the player: the ignition acts at 1 s.
   await expect(page.locator('#command-popover select[data-pick="at"]')).toHaveValue('');
   const light = await page.locator('.timeline-event.ignite:not(.fixed)').getAttribute('data-event');
   await page.locator('[data-close]').click();
-  await page.locator('#timeline-time').fill('1.5');
+  await setRange(page, '#timeline-time', '1.5');
   await page.locator('[data-tool="stop"]').click();
   // A cut ends its ignition after a burn length: the pair is one burn.
-  await expect(page.locator('#command-popover [data-edit="chain-ref"]')).toHaveValue(light!);
+  // It shows only its length from that ignition; there is no other reservation to pick.
+  await expect(page.locator('#command-popover [data-edit="trigger-delay"]')).toHaveValue('0.5');
+  await expect(page.locator('#command-popover select[data-pick="at"]')).toHaveCount(0);
   await page.locator('[data-close]').click();
-  await page.locator('#timeline-time').fill('0.5');
+  await setRange(page, '#timeline-time', '0.5');
   await page.locator('[data-tool="turn"]').click();
   await page.locator('[data-close]').click();
   // Adding the turn left the ignition as it was: still at its own time, linked to nothing.

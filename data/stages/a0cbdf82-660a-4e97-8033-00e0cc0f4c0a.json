@@ -376,7 +376,7 @@
       "engineCommands": [
         {
           "id": "c0",
-          "time": 0.5,
+          "time": 0.26,
           "actorId": "craft",
           "separate": true,
           "at": "after",
@@ -385,25 +385,19 @@
         },
         {
           "id": "c2a",
-          "time": 1,
+          "time": 0.27,
           "actorId": "craft",
           "heading": {
             "frame": "outward",
             "angle": 170,
             "body": "ff2ce58f-5fa7-48ed-8c42-3fac8bbc64a3"
-          },
-          "at": "after",
-          "ref": "c0",
-          "delay": 0
+          }
         },
         {
           "id": "c2b",
-          "time": 1,
+          "time": 6.66,
           "actorId": "craft",
-          "throttle": 1,
-          "at": "after",
-          "ref": "c0",
-          "delay": 6.4
+          "throttle": 1
         },
         {
           "id": "c2",
@@ -416,25 +410,20 @@
         },
         {
           "id": "c3a",
-          "time": 1,
+          "time": 6.7,
           "actorId": "craft",
           "heading": {
             "frame": "outward",
             "angle": -90,
             "body": "fbe12635-76a8-46a4-ab3c-8f9865fd3da1"
-          },
-          "at": "after",
-          "ref": "c2",
-          "delay": 0
+          }
         },
         {
           "id": "c3b",
-          "time": 1,
+          "time": 6.7,
           "actorId": "craft",
           "throttle": 1,
           "at": "periapsis",
-          "ref": "c2",
-          "delay": 0,
           "body": "fbe12635-76a8-46a4-ab3c-8f9865fd3da1"
         },
         {

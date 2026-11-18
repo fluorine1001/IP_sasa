@@ -82,6 +82,7 @@ import { conicOf, type Conic } from '../../world/conic';
 import type { OrbitSketch } from '../../render/orbit-overlay';
 import { uid } from '../../stages/factory.ts';
 import type { FlightSession } from './session';
+import { unchainPlan } from '../../stages/unchain';
 export function playScreen(app: App, args: PlayArgs, session?: FlightSession): Screen {
   const stage = structuredClone(args.stage);
   app.root.dataset.training = String(!!args.tutorial && !!stage.tutorial);
@@ -540,7 +541,11 @@ export function playScreen(app: App, args: PlayArgs, session?: FlightSession): S
       deployments: [],
     };
   }
-  let plan: RoutePlan = structuredClone(args.plan ?? session?.plan ?? defaultPlan()),
+  // Reservations no longer wait on one another: an older linked plan becomes placed times.
+  let plan: RoutePlan = unchainPlan(
+      stage,
+      structuredClone(args.plan ?? session?.plan ?? defaultPlan()),
+    ),
     run: Run | undefined,
     history: Run['trail'] = trials.at(-1)?.trail ?? [],
     notes: Observation[] = [],

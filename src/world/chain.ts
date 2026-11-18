@@ -1,8 +1,9 @@
-/* Reservation dependencies. A reservation can follow another one ("앞 예약 뒤 N초")
- * instead of a clock time; the engine runs it when that one finishes (event-schedule.ts).
- * These helpers keep the plan's stored times readable (a chained item's `time` is the
- * estimate refTime + delay, used for ordering and drawing only), rewire chains when an
- * item is removed, and list who depends on whom so the UI can show it. */
+/* Reservation ties that remain (docs/common-system-plan.md §9): a cut's burn length after
+ * its own ignition, and "when the launch burn ends". Older plans may still carry links
+ * between reservations; src/stages/unchain.ts turns those into placed times. A tied item
+ * runs when the one it follows finishes (event-schedule.ts). These helpers keep a tied
+ * item's stored `time` as the estimate refTime + delay (for ordering and drawing only)
+ * and rewire ties when an item is removed. */
 import type { RoutePlan } from './types';
 
 type Item = {

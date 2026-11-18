@@ -177,13 +177,31 @@ export function orbitFigure(c: Conic, size = 120) {
  * Where a pass went past its target: the target ring, and the craft's closest point,
  * in "outward" (up) and "ahead" (right) axes. Used for misses in results and aiming.
  */
-export function missFigure(outward: number, ahead: number, radius: number, size = 96) {
-  const span = Math.max(radius * 2.2, Math.hypot(outward, ahead) * 1.25);
+export function missFigure(
+  outward: number,
+  ahead: number,
+  radius: number,
+  size = 96,
+  before?: { outward: number; ahead: number },
+) {
+  const span = Math.max(
+    radius * 2.2,
+    Math.hypot(outward, ahead) * 1.25,
+    before ? Math.hypot(before.outward, before.ahead) * 1.25 : 0,
+  );
   const s = (size / 2 - 8) / span;
   const c = size / 2;
   const x = c + ahead * s,
     y = c - outward * s;
-  return `<svg class="fig-miss" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" aria-hidden="true"><path d="M${c} 6V${size - 6}M6 ${c}H${size - 6}" class="axis"/><circle cx="${c}" cy="${c}" r="${n(radius * s)}" class="target"/><path d="M${c} ${c}L${n(x)} ${n(y)}" class="gap"/><circle cx="${n(x)}" cy="${n(y)}" r="4" class="craft"/></svg>`;
+  // The previous attempt as a hollow dot, with an arrow to this one: what the change did.
+  const prev = before
+    ? (() => {
+        const px = c + before.ahead * s,
+          py = c - before.outward * s;
+        return `<circle cx="${n(px)}" cy="${n(py)}" r="3.5" class="craft-before"/><path d="M${n(px)} ${n(py)}L${n(x)} ${n(y)}" class="moved"/>`;
+      })()
+    : '';
+  return `<svg class="fig-miss" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" aria-hidden="true"><path d="M${c} 6V${size - 6}M6 ${c}H${size - 6}" class="axis"/><text x="${c + 4}" y="12" class="axis-word">바깥</text><text x="${size - 6}" y="${c - 4}" text-anchor="end" class="axis-word">앞</text><circle cx="${c}" cy="${c}" r="${n(radius * s)}" class="target"/>${prev}<path d="M${c} ${c}L${n(x)} ${n(y)}" class="gap"/><circle cx="${n(x)}" cy="${n(y)}" r="4" class="craft"/></svg>`;
 }
 
 /** A labelled number with an icon on top of a figure: "Δv 0.48 u/s". */

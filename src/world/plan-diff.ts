@@ -36,7 +36,9 @@ const whenText = (t: Trigger) =>
   !t.at
     ? '정한 시각'
     : t.at === 'after'
-      ? '앞 예약 뒤'
+      ? (t as { ref?: string }).ref === 'launch'
+        ? '발사 연소 끝'
+        : '점화 뒤 연소 길이'
       : apsisNames[t.at as keyof typeof apsisNames];
 const frameText = (h?: Heading) => (h ? headingLabel({ ...h, angle: 0 }) : '지도 기준');
 

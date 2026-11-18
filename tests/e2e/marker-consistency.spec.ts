@@ -1,9 +1,10 @@
+import { setRange } from './helpers';
 import { test, expect } from '@playwright/test';
 test('예약 표식의 시각 축과 아이콘 비율은 계획·비행·재생에서 유지한다', async ({ page }) => {
   await page.goto('/');
   await page.locator('#tutorials').click();
   await page.locator('.tutorial-card').click();
-  await page.locator('#timeline-time').fill('4');
+  await setRange(page, '#timeline-time', '4');
   await page.locator('[data-tool="turn"]').click();
   await page.locator('[data-close]').click();
   const id = await page.locator('.timeline-event.turn').getAttribute('data-event');

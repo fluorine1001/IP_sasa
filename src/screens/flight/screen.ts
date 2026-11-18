@@ -26,6 +26,7 @@ import { resultSummary, flightMedals } from './result-summary';
 import { preflightChecklist } from './preflight';
 import { saveMedals } from '../../app/records';
 import { goalNearest, goalStatus } from './goal-status';
+import { goalMiss } from '../../world/goal-miss';
 import { loadReadout } from './load-readout';
 import { altitude, brakingHtml, orbitHtml, telemetryHtml } from './telemetry';
 import { tutorialLesson } from '../tutorial/lesson';
@@ -1693,9 +1694,9 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight')}
         (frame) => frame.status === 'impact' || frame.status === 'failed',
       );
       const closest = Object.values(run!.goals)
-        .flatMap((progress) => Object.values(progress.closest ?? {}))
-        .filter((v) => v.distance > 0)
-        .sort((a, b) => a.distance - b.distance)[0];
+        .map((progress) => goalMiss(progress))
+        .filter((v) => !!v)
+        .sort((a, b) => a!.distance - b!.distance)[0];
       replayCursor = impact?.time ?? closest?.time ?? trial.duration;
       replayPlaying = false;
       replayView = replayAt(trial.frames, replayCursor, trial.flightPlan, segmentLength(stage));

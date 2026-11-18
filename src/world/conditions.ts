@@ -44,6 +44,23 @@ export type ConditionMemory = Record<
     position?: Vec;
   }
 >;
+/** One part of a goal as it stood at one moment (for "everything at once" readings). */
+export type JointPart = {
+  path: string;
+  metric: string;
+  targetId: string;
+  operator: string;
+  target: number;
+  value: number;
+  met: boolean;
+};
+/** This step's reading of each compare/event, so an `all` can read its parts together. */
+const now = new WeakMap<GoalProgress, Map<string, { distance: number; part: JointPart }>>();
+const reading = (p: GoalProgress) => {
+  let m = now.get(p);
+  if (!m) now.set(p, (m = new Map()));
+  return m;
+};
 export function evaluateCondition(
   node: Condition,
   c: GoalContext,
@@ -113,7 +130,10 @@ function evaluateNode(
   if (node.kind === 'compare') {
     const a = expressionValue(node.left, c, p, `${path}.left`),
       b = expressionValue(node.right, c, p, `${path}.right`);
-    if (!Number.isFinite(a) || !Number.isFinite(b)) return undefined;
+    if (!Number.isFinite(a) || !Number.isFinite(b)) {
+      reading(p).delete(path);
+      return undefined;
+    }
     {
       const missing =
         node.operator === 'gte' || node.operator === 'gt'
@@ -123,6 +143,23 @@ function evaluateNode(
             : Math.abs(a - b);
       const distance = missing / Math.max(Math.abs(b), 1e-9);
       if (c.run.recordSeries) recordSample(p, path, node, a, b, c.run.time);
+      // A reading over a window (a lap's coverage, a running minimum) already sums up many
+      // moments: it is shown on its own, never mixed into an "at once" reading.
+      if (node.left.kind === 'window' || node.right.kind === 'window') reading(p).delete(path);
+      else
+        reading(p).set(path, {
+          // Against a zero target there is no scale: the shortfall itself is the distance.
+          distance: Math.abs(b) > 1e-6 ? distance : missing,
+          part: {
+            path,
+            metric: node.left.kind === 'metric' ? node.left.metric : '관측값',
+            targetId: node.left.kind === 'metric' ? (node.left.targetId ?? '') : '',
+            operator: node.operator,
+            target: b,
+            value: a,
+            met: distance === 0,
+          },
+        });
       p.closest ??= {};
       if (!p.closest[path] || distance < p.closest[path].distance)
         p.closest[path] = {
@@ -150,6 +187,67 @@ function evaluateNode(
   }
   if (node.kind === 'all' || node.kind === 'any') {
     const values = node.children.map((child, i) => evaluateNode(child, c, p, `${path}.${i}`));
+    // Everything at once: how far the worst part was at this moment, and the moment it was
+    // least far. Parts read at different moments can each look met while the goal never
+    // was; this is the one reading that tells a player whether a change brought it closer.
+    if (node.kind === 'all') {
+      const r = reading(p);
+      const parts: { distance: number; part: JointPart }[] = [];
+      node.children.forEach((child, i) => {
+        const key = `${path}.${i}`;
+        if (child.kind === 'compare') {
+          const x = r.get(key);
+          if (x) parts.push(x);
+        } else if (child.kind === 'hold') {
+          const held = p.conditionMemory?.[key]?.hold ?? 0;
+          const ratio = child.duration > 0 ? Math.min(1, held / child.duration) : 0;
+          parts.push({
+            distance: 1 - ratio,
+            part: {
+              path: key,
+              metric: 'hold',
+              targetId: '',
+              operator: 'gte',
+              target: child.duration,
+              value: Math.min(held, child.duration),
+              met: ratio >= 1 - 1e-9,
+            },
+          });
+        } else if (child.kind === 'event')
+          parts.push({
+            distance: values[i] === true ? 0 : 1,
+            part: {
+              path: key,
+              metric: 'event:' + child.event,
+              targetId: child.targetId,
+              operator: 'eq',
+              target: 1,
+              value: values[i] === true ? 1 : 0,
+              met: values[i] === true,
+            },
+          });
+      });
+      // Parts that are themselves timed (a hold, a nested group) keep their own readings.
+      const direct = node.children.filter(
+        (x) => x.kind === 'compare' || x.kind === 'event' || x.kind === 'hold',
+      );
+      if (parts.length >= 2 && parts.length === direct.length) {
+        const distance = Math.max(...parts.map((x) => x.distance));
+        p.closest ??= {};
+        const key = `${path}#joint`;
+        if (!p.closest[key] || distance < p.closest[key].distance)
+          p.closest[key] = {
+            metric: '함께',
+            targetId: '',
+            operator: 'all',
+            target: 0,
+            value: distance,
+            time: c.run.time,
+            distance,
+            parts: parts.map((x) => x.part),
+          };
+      }
+    }
     const done =
       node.kind === 'all'
         ? values.includes(false)

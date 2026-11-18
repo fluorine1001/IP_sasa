@@ -201,6 +201,8 @@ export type GoalProgress = {
       value: number;
       time: number;
       distance: number;
+      /** For an "all" goal: every part as it stood at that one moment. */
+      parts?: import('./conditions').JointPart[];
     }
   >;
   /** Sampled values of each compared quantity, kept only when the run asks for it (flight log graph). */

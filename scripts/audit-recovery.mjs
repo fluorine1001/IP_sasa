@@ -1,0 +1,59 @@
+// Learnability audit: after a human-sized early error, can one later control, steered only
+// by what the flight screen shows, bring the mission back? See src/stages/recovery.ts.
+import { createServer } from 'vite';
+import { readdir, readFile, writeFile } from 'node:fs/promises';
+const server = await createServer({
+  configFile: false,
+  logLevel: 'error',
+  server: { middlewareMode: true, hmr: false, ws: false, watch: null },
+  appType: 'custom',
+});
+try {
+  const { parseStage } = await server.ssrLoadModule('/src/stages/validation.ts');
+  const { recovery } = await server.ssrLoadModule('/src/stages/recovery.ts');
+  const only = process.argv
+    .find((s) => s.startsWith('--order='))
+    ?.slice(8)
+    .split(',')
+    .map(Number);
+  const out = process.argv.find((s) => s.startsWith('--out='))?.slice(6);
+  const reports = [];
+  for (const file of (await readdir('data/stages')).sort()) {
+    const s = parseStage(JSON.parse(await readFile('data/stages/' + file, 'utf8')));
+    if (
+      s.track === 'tutorial' ||
+      s.published === false ||
+      !s.referencePlans[0] ||
+      (only && !only.includes(s.order))
+    )
+      continue;
+    const t = performance.now();
+    const exhaustive = Number(
+      process.argv.find((a) => a.startsWith('--exhaustive='))?.slice(13) ?? 0,
+    );
+    const r = recovery(s, s.referencePlans[0], { exhaustive });
+    const n = r.cases.length,
+      held = r.cases.filter((c) => c.stillWon).length,
+      back = r.cases.filter((c) => c.recovered).length,
+      flights = r.cases.filter((c) => c.recovered && !c.stillWon).map((c) => c.flights);
+    reports.push({ order: s.order, id: s.id, title: s.title, ...r });
+    console.log(
+      `${s.order}. ${s.title}: ` +
+        (r.referenceWon
+          ? n
+            ? `오차 ${n}건 · 그대로 성공 ${held} · 한 조작으로 회복 ${back - held} · 회복 못 함 ${n - back}` +
+              (flights.length
+                ? ` · 회복 비행 중앙값 ${flights.sort((a, b) => a - b)[Math.floor(flights.length / 2)]}`
+                : '') +
+              (exhaustive
+                ? ` · 회복 길이 존재 ${r.cases.filter((c) => !c.stillWon && c.exists?.length).length}`
+                : '')
+            : '초기 조작 없음'
+          : '기준 계획 실패') +
+        ` (${((performance.now() - t) / 1000).toFixed(0)}초)`,
+    );
+  }
+  if (out) await writeFile(out, JSON.stringify(reports, null, 2) + '\n');
+} finally {
+  await server.close();
+}

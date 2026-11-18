@@ -1,3 +1,4 @@
+import { goalMiss } from '../../world/goal-miss';
 import { nameOf } from '../../world/blackbox';
 import { landingBounds } from '../../world/landing';
 import { objectiveGoals } from '../../world/goals';
@@ -73,11 +74,7 @@ export function resultSummary(
   // Goals the flight did not reach lead with how close it came.
   const goalRows = objectiveGoals(stage).map((g) => {
     const progress = run.goals[g.id];
-    const near = !progress?.complete
-      ? Object.values(progress?.closest ?? {})
-          .filter((v) => v.distance > 0)
-          .sort((a, b) => a.distance - b.distance)[0]
-      : undefined;
+    const near = !progress?.complete ? goalMiss(progress) : undefined;
     const unit = metrics[near?.metric ?? '']?.unit;
     const target = near
       ? `${escape(metrics[near.metric]?.label ?? near.metric)} ${withUnit(near.target.toFixed(2), unit)} ${['gte', 'gt'].includes(near.operator) ? '이상' : ['lte', 'lt'].includes(near.operator) ? '이하' : ''}`

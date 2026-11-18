@@ -188,7 +188,7 @@ export function chipText(
         value: command?.heading
           ? headingShort[command.heading.frame] +
             (command.heading.angle
-              ? ` ${command.heading.angle > 0 ? '+' : ''}${command.heading.angle}°`
+              ? ` ${command.heading.angle > 0 ? '반시계' : '시계'} ${Math.abs(command.heading.angle)}°`
               : '')
           : command?.direction
             ? Math.round(degrees(command.direction)) + '°'

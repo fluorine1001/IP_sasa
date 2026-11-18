@@ -224,7 +224,18 @@ export function goalGaugesHtml(
         value = part.paths
           .map((x) => p.series?.[x]?.v.at(-1))
           .find((v): v is number => v !== undefined);
-      if (p && mode === 'best') {
+      // The joint reading, when one holds this part: every needle at the same moment.
+      const together =
+        p && mode === 'best'
+          ? Object.entries(p.closest ?? {})
+              .filter(([k, v]) => k.endsWith('#joint') && v.parts && v.distance > 0)
+              .map(([, v]) => v)
+              .sort((a, b) => a.distance - b.distance)
+              .flatMap((v) => v.parts!)
+              .find((x) => part.paths.includes(x.path))
+          : undefined;
+      if (together) value = together.value;
+      else if (p && mode === 'best') {
         const c = part.paths
           .map((x) => p.closest?.[x])
           .filter((x) => !!x)

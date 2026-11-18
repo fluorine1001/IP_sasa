@@ -7,7 +7,7 @@
     "cases": [
       {
         "knob": "발사 세기",
-        "shift": -0.02,
+        "shift": -0.023,
         "stillWon": true,
         "recovered": true,
         "by": [],
@@ -15,7 +15,7 @@
       },
       {
         "knob": "발사 세기",
-        "shift": -0.05,
+        "shift": -0.053,
         "stillWon": true,
         "recovered": true,
         "by": [],
@@ -23,7 +23,7 @@
       },
       {
         "knob": "발사 창",
-        "shift": -0.02,
+        "shift": -0.023,
         "stillWon": true,
         "recovered": true,
         "by": [],
@@ -31,15 +31,15 @@
       },
       {
         "knob": "발사 창",
-        "shift": 0.02,
+        "shift": 0.023,
         "stillWon": false,
-        "recovered": false,
-        "by": [],
-        "exists": ["c1b 높이"]
+        "recovered": true,
+        "by": ["발사 창"],
+        "flights": 3
       },
       {
         "knob": "발사 창",
-        "shift": -0.05,
+        "shift": -0.053,
         "stillWon": true,
         "recovered": true,
         "by": [],
@@ -47,7 +47,7 @@
       },
       {
         "knob": "발사 창",
-        "shift": 0.05,
+        "shift": 0.053,
         "stillWon": false,
         "recovered": false,
         "by": []
@@ -62,7 +62,7 @@
     "cases": [
       {
         "knob": "발사 세기",
-        "shift": -0.02,
+        "shift": -0.023,
         "stillWon": true,
         "recovered": true,
         "by": [],
@@ -70,7 +70,7 @@
       },
       {
         "knob": "발사 세기",
-        "shift": -0.05,
+        "shift": -0.053,
         "stillWon": true,
         "recovered": true,
         "by": [],
@@ -78,7 +78,7 @@
       },
       {
         "knob": "발사 Δv",
-        "shift": -0.02,
+        "shift": -0.023,
         "stillWon": true,
         "recovered": true,
         "by": [],
@@ -86,7 +86,7 @@
       },
       {
         "knob": "발사 Δv",
-        "shift": 0.02,
+        "shift": 0.023,
         "stillWon": true,
         "recovered": true,
         "by": [],
@@ -94,14 +94,15 @@
       },
       {
         "knob": "발사 Δv",
-        "shift": -0.05,
+        "shift": -0.053,
         "stillWon": false,
-        "recovered": false,
-        "by": []
+        "recovered": true,
+        "by": ["발사 Δv"],
+        "flights": 2
       },
       {
         "knob": "발사 Δv",
-        "shift": 0.05,
+        "shift": 0.053,
         "stillWon": false,
         "recovered": false,
         "by": []
@@ -116,61 +117,67 @@
     "cases": [
       {
         "knob": "발사 세기",
-        "shift": -0.02,
+        "shift": -0.023,
         "stillWon": false,
         "recovered": true,
-        "by": ["p1 크기"],
-        "flights": 1,
-        "exists": ["p1 크기", "p1 간격"]
+        "by": ["발사 세기", "발사 방향", "p1 크기", "p1 간격"],
+        "flights": 1
       },
       {
         "knob": "발사 세기",
-        "shift": 0.02,
+        "shift": 0.023,
         "stillWon": false,
-        "recovered": false,
-        "by": []
+        "recovered": true,
+        "by": ["발사 세기", "발사 방향"],
+        "flights": 3
       },
       {
         "knob": "발사 세기",
-        "shift": -0.05,
+        "shift": -0.053,
         "stillWon": false,
-        "recovered": false,
-        "by": []
+        "recovered": true,
+        "by": ["발사 세기", "발사 방향"],
+        "flights": 6
       },
       {
         "knob": "발사 세기",
-        "shift": 0.05,
+        "shift": 0.053,
         "stillWon": false,
-        "recovered": false,
-        "by": []
+        "recovered": true,
+        "by": ["발사 세기", "발사 방향"],
+        "flights": 5
       },
       {
         "knob": "발사 방향",
-        "shift": -0.02,
+        "shift": -0.023,
         "stillWon": false,
-        "recovered": false,
-        "by": []
+        "recovered": true,
+        "by": ["발사 세기", "발사 방향"],
+        "flights": 4
       },
       {
         "knob": "발사 방향",
-        "shift": 0.02,
+        "shift": 0.023,
         "stillWon": false,
-        "recovered": false,
-        "by": []
+        "recovered": true,
+        "by": ["발사 세기", "발사 방향"],
+        "flights": 5
       },
       {
         "knob": "발사 방향",
-        "shift": -0.05,
+        "shift": -0.053,
         "stillWon": false,
-        "recovered": false,
-        "by": []
+        "recovered": true,
+        "by": ["발사 방향"],
+        "flights": 7
       },
       {
         "knob": "발사 방향",
-        "shift": 0.05,
+        "shift": 0.053,
         "stillWon": false,
-        "recovered": false,
-        "by": []
+        "recovered": true,
+        "by": ["발사 방향"],
+        "flights": 9
       }
     ]
   },
@@ -182,7 +189,7 @@
     "cases": [
       {
         "knob": "발사 세기",
-        "shift": -0.02,
+        "shift": -0.023,
         "stillWon": true,
         "recovered": true,
         "by": [],
@@ -190,7 +197,7 @@
       },
       {
         "knob": "발사 세기",
-        "shift": -0.05,
+        "shift": -0.053,
         "stillWon": true,
         "recovered": true,
         "by": [],
@@ -198,7 +205,7 @@
       },
       {
         "knob": "발사 Δv",
-        "shift": -0.02,
+        "shift": -0.023,
         "stillWon": true,
         "recovered": true,
         "by": [],
@@ -206,7 +213,7 @@
       },
       {
         "knob": "발사 Δv",
-        "shift": 0.02,
+        "shift": 0.023,
         "stillWon": true,
         "recovered": true,
         "by": [],
@@ -214,19 +221,18 @@
       },
       {
         "knob": "발사 Δv",
-        "shift": -0.05,
-        "stillWon": true,
+        "shift": -0.053,
+        "stillWon": false,
         "recovered": true,
-        "by": [],
-        "flights": 0
+        "by": ["발사 Δv", "c1 연소 길이"],
+        "flights": 1
       },
       {
         "knob": "발사 Δv",
-        "shift": 0.05,
+        "shift": 0.053,
         "stillWon": false,
         "recovered": false,
-        "by": [],
-        "exists": ["c0 간격", "c1 연소 길이"]
+        "by": []
       }
     ]
   },
@@ -238,44 +244,44 @@
     "cases": [
       {
         "knob": "발사 세기",
-        "shift": -0.02,
+        "shift": -0.023,
         "stillWon": false,
-        "recovered": false,
-        "by": [],
-        "exists": ["c1 연소 길이"]
+        "recovered": true,
+        "by": ["발사 세기", "c1 연소 길이"],
+        "flights": 3
       },
       {
         "knob": "발사 세기",
-        "shift": -0.05,
+        "shift": -0.053,
+        "stillWon": false,
+        "recovered": true,
+        "by": ["발사 세기", "발사 Δv"],
+        "flights": 1
+      },
+      {
+        "knob": "발사 Δv",
+        "shift": -0.023,
         "stillWon": false,
         "recovered": false,
         "by": []
       },
       {
         "knob": "발사 Δv",
-        "shift": -0.02,
+        "shift": 0.023,
         "stillWon": false,
         "recovered": false,
         "by": []
       },
       {
         "knob": "발사 Δv",
-        "shift": 0.02,
-        "stillWon": false,
-        "recovered": false,
-        "by": [],
-        "exists": ["c0 간격", "c1 연소 길이"]
-      },
-      {
-        "knob": "발사 Δv",
-        "shift": -0.05,
+        "shift": -0.053,
         "stillWon": false,
         "recovered": false,
         "by": []
       },
       {
         "knob": "발사 Δv",
-        "shift": 0.05,
+        "shift": 0.053,
         "stillWon": false,
         "recovered": false,
         "by": []
@@ -290,7 +296,7 @@
     "cases": [
       {
         "knob": "발사 세기",
-        "shift": -0.02,
+        "shift": -0.023,
         "stillWon": true,
         "recovered": true,
         "by": [],
@@ -298,7 +304,7 @@
       },
       {
         "knob": "발사 세기",
-        "shift": -0.05,
+        "shift": -0.053,
         "stillWon": true,
         "recovered": true,
         "by": [],
@@ -314,7 +320,7 @@
     "cases": [
       {
         "knob": "발사 세기",
-        "shift": 0.02,
+        "shift": 0.023,
         "stillWon": true,
         "recovered": true,
         "by": [],
@@ -322,11 +328,10 @@
       },
       {
         "knob": "발사 세기",
-        "shift": 0.05,
+        "shift": 0.053,
         "stillWon": false,
         "recovered": false,
-        "by": [],
-        "exists": ["brakeb 높이"]
+        "by": []
       }
     ]
   },
@@ -338,7 +343,7 @@
     "cases": [
       {
         "knob": "발사 세기",
-        "shift": -0.02,
+        "shift": -0.023,
         "stillWon": true,
         "recovered": true,
         "by": [],
@@ -346,7 +351,7 @@
       },
       {
         "knob": "발사 세기",
-        "shift": -0.05,
+        "shift": -0.053,
         "stillWon": true,
         "recovered": true,
         "by": [],
@@ -354,31 +359,33 @@
       },
       {
         "knob": "발사 Δv",
-        "shift": -0.02,
+        "shift": -0.023,
         "stillWon": false,
         "recovered": false,
         "by": []
       },
       {
         "knob": "발사 Δv",
-        "shift": 0.02,
+        "shift": 0.023,
+        "stillWon": false,
+        "recovered": true,
+        "by": ["발사 Δv"],
+        "flights": 3
+      },
+      {
+        "knob": "발사 Δv",
+        "shift": -0.053,
         "stillWon": false,
         "recovered": false,
         "by": []
       },
       {
         "knob": "발사 Δv",
-        "shift": -0.05,
+        "shift": 0.053,
         "stillWon": false,
-        "recovered": false,
-        "by": []
-      },
-      {
-        "knob": "발사 Δv",
-        "shift": 0.05,
-        "stillWon": false,
-        "recovered": false,
-        "by": []
+        "recovered": true,
+        "by": ["발사 Δv"],
+        "flights": 6
       }
     ]
   },
@@ -390,80 +397,81 @@
     "cases": [
       {
         "knob": "발사 세기",
-        "shift": -0.02,
+        "shift": -0.023,
         "stillWon": false,
         "recovered": false,
         "by": []
       },
       {
         "knob": "발사 세기",
-        "shift": 0.02,
+        "shift": 0.023,
         "stillWon": false,
         "recovered": false,
         "by": []
       },
       {
         "knob": "발사 세기",
-        "shift": -0.05,
+        "shift": -0.053,
         "stillWon": false,
         "recovered": false,
         "by": []
       },
       {
         "knob": "발사 세기",
-        "shift": 0.05,
+        "shift": 0.053,
         "stillWon": false,
         "recovered": false,
         "by": []
       },
       {
         "knob": "발사 방향",
-        "shift": -0.02,
+        "shift": -0.023,
         "stillWon": false,
         "recovered": false,
         "by": []
       },
       {
         "knob": "발사 방향",
-        "shift": 0.02,
+        "shift": 0.023,
         "stillWon": false,
         "recovered": false,
         "by": []
       },
       {
         "knob": "발사 방향",
-        "shift": -0.05,
+        "shift": -0.053,
         "stillWon": false,
         "recovered": false,
         "by": []
       },
       {
         "knob": "발사 방향",
-        "shift": 0.05,
+        "shift": 0.053,
         "stillWon": false,
         "recovered": false,
         "by": []
       },
       {
         "knob": "발사 창",
-        "shift": -0.02,
+        "shift": -0.023,
         "stillWon": false,
         "recovered": false,
         "by": []
       },
       {
         "knob": "발사 창",
-        "shift": 0.02,
+        "shift": 0.023,
         "stillWon": false,
         "recovered": false,
         "by": []
       },
       {
         "knob": "발사 창",
-        "shift": 0.05,
+        "shift": 0.053,
         "stillWon": false,
-        "recovered": false,
-        "by": []
+        "recovered": true,
+        "by": ["발사 창"],
+        "flights": 9
       }
     ]
   },
@@ -475,7 +483,7 @@
     "cases": [
       {
         "knob": "발사 세기",
-        "shift": -0.02,
+        "shift": -0.023,
         "stillWon": true,
         "recovered": true,
         "by": [],
@@ -483,7 +491,7 @@
       },
       {
         "knob": "발사 세기",
-        "shift": -0.05,
+        "shift": -0.053,
         "stillWon": true,
         "recovered": true,
         "by": [],
@@ -491,32 +499,34 @@
       },
       {
         "knob": "발사 Δv",
-        "shift": -0.02,
-        "stillWon": false,
-        "recovered": false,
-        "by": [],
-        "exists": ["c1 연소 길이"]
-      },
-      {
-        "knob": "발사 Δv",
-        "shift": 0.02,
+        "shift": -0.023,
         "stillWon": false,
         "recovered": false,
         "by": []
       },
       {
         "knob": "발사 Δv",
-        "shift": -0.05,
+        "shift": 0.023,
         "stillWon": false,
-        "recovered": false,
-        "by": []
+        "recovered": true,
+        "by": ["발사 세기", "발사 Δv"],
+        "flights": 4
       },
       {
         "knob": "발사 Δv",
-        "shift": 0.05,
+        "shift": -0.053,
         "stillWon": false,
-        "recovered": false,
-        "by": []
+        "recovered": true,
+        "by": ["발사 Δv"],
+        "flights": 8
+      },
+      {
+        "knob": "발사 Δv",
+        "shift": 0.053,
+        "stillWon": false,
+        "recovered": true,
+        "by": ["발사 Δv"],
+        "flights": 7
       }
     ]
   },
@@ -528,7 +538,7 @@
     "cases": [
       {
         "knob": "발사 세기",
-        "shift": -0.02,
+        "shift": -0.023,
         "stillWon": true,
         "recovered": true,
         "by": [],
@@ -536,7 +546,7 @@
       },
       {
         "knob": "발사 세기",
-        "shift": -0.05,
+        "shift": -0.053,
         "stillWon": true,
         "recovered": true,
         "by": [],
@@ -544,25 +554,23 @@
       },
       {
         "knob": "발사 Δv",
-        "shift": -0.02,
+        "shift": -0.023,
         "stillWon": false,
         "recovered": true,
-        "by": ["relighta 방향", "relight 연소 길이"],
-        "exists": ["relighta 시각", "relighta 방향", "relight 연소 길이"],
+        "by": ["발사 Δv", "relight 연소 길이"],
         "flights": 1
       },
       {
         "knob": "발사 Δv",
-        "shift": 0.02,
+        "shift": 0.023,
         "stillWon": false,
         "recovered": true,
-        "by": ["relight 연소 길이"],
-        "flights": 2,
-        "exists": ["relight 연소 길이"]
+        "by": ["발사 Δv", "relight 연소 길이"],
+        "flights": 2
       },
       {
         "knob": "발사 Δv",
-        "shift": -0.05,
+        "shift": -0.053,
         "stillWon": true,
         "recovered": true,
         "by": [],
@@ -570,12 +578,11 @@
       },
       {
         "knob": "발사 Δv",
-        "shift": 0.05,
+        "shift": 0.053,
         "stillWon": false,
         "recovered": true,
-        "by": ["relight 연소 길이"],
-        "flights": 4,
-        "exists": ["relight 연소 길이"]
+        "by": ["발사 세기", "relight 연소 길이"],
+        "flights": 4
       }
     ]
   },
@@ -594,61 +601,67 @@
     "cases": [
       {
         "knob": "발사 세기",
-        "shift": -0.02,
+        "shift": -0.023,
         "stillWon": false,
         "recovered": true,
-        "by": ["p1 크기"],
-        "flights": 1,
-        "exists": ["p1 크기", "p1 간격"]
+        "by": ["발사 세기", "발사 방향", "p1 크기", "p1 간격"],
+        "flights": 1
       },
       {
         "knob": "발사 세기",
-        "shift": 0.02,
+        "shift": 0.023,
         "stillWon": false,
-        "recovered": false,
-        "by": []
+        "recovered": true,
+        "by": ["발사 세기", "발사 방향"],
+        "flights": 3
       },
       {
         "knob": "발사 세기",
-        "shift": -0.05,
+        "shift": -0.053,
         "stillWon": false,
-        "recovered": false,
-        "by": []
+        "recovered": true,
+        "by": ["발사 세기", "발사 방향"],
+        "flights": 6
       },
       {
         "knob": "발사 세기",
-        "shift": 0.05,
+        "shift": 0.053,
         "stillWon": false,
-        "recovered": false,
-        "by": []
+        "recovered": true,
+        "by": ["발사 세기", "발사 방향"],
+        "flights": 5
       },
       {
         "knob": "발사 방향",
-        "shift": -0.02,
+        "shift": -0.023,
         "stillWon": false,
-        "recovered": false,
-        "by": []
+        "recovered": true,
+        "by": ["발사 세기", "발사 방향"],
+        "flights": 4
       },
       {
         "knob": "발사 방향",
-        "shift": 0.02,
+        "shift": 0.023,
         "stillWon": false,
-        "recovered": false,
-        "by": []
+        "recovered": true,
+        "by": ["발사 세기", "발사 방향"],
+        "flights": 5
       },
       {
         "knob": "발사 방향",
-        "shift": -0.05,
+        "shift": -0.053,
         "stillWon": false,
-        "recovered": false,
-        "by": []
+        "recovered": true,
+        "by": ["발사 방향"],
+        "flights": 7
       },
       {
         "knob": "발사 방향",
-        "shift": 0.05,
+        "shift": 0.053,
         "stillWon": false,
-        "recovered": false,
-        "by": []
+        "recovered": true,
+        "by": ["발사 방향"],
+        "flights": 9
       }
     ]
   }

@@ -1,5 +1,7 @@
-// Learnability audit: after a human-sized early error, can one later control, steered only
-// by what the flight screen shows, bring the mission back? See src/stages/recovery.ts.
+// Learnability audit: after a human-sized early error, can ONE control (an early input with
+// --early, or a later one), steered only by what the result screen shows, bring the
+// mission back? See src/stages/recovery.ts. Acceptance (2026-11-18, user): with --early,
+// more than half of the broken cases recover, median flights to recover ≤ 5.
 import { createServer } from 'vite';
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 const server = await createServer({
@@ -31,7 +33,10 @@ try {
     const exhaustive = Number(
       process.argv.find((a) => a.startsWith('--exhaustive='))?.slice(13) ?? 0,
     );
-    const r = recovery(s, s.referencePlans[0], { exhaustive });
+    const r = recovery(s, s.referencePlans[0], {
+      exhaustive,
+      early: process.argv.includes('--early'),
+    });
     const n = r.cases.length,
       held = r.cases.filter((c) => c.stillWon).length,
       back = r.cases.filter((c) => c.recovered).length,

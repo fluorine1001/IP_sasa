@@ -38,6 +38,8 @@ export type TimelineState = {
   log?: LogAttempt[];
   /** Clock times of event-anchored reservations (calculated before a flight, actual in it). */
   estimates?: Record<string, number>;
+  /** Moments of the flight a reservation can be put on (flight-events.ts). */
+  flightEvents?: import('../../world/flight-events').FlightEvent[];
   /** The black box of the flight shown (the last one while planning): what each item met. */
   record?: {
     number: number;
@@ -89,7 +91,7 @@ export function flightTimeline(
   const viewports = new Map<string, number>();
   selectedTime = Math.min(selectedTime, viewDuration);
   root.innerHTML =
-    '<section id="flight-timeline" class="flight-timeline" aria-label="비행 타임라인"><div class="timeline-heading"><button id="program-toggle">비행 계획 편집</button><b id="timeline-mode"></b><span id="timeline-clock"></span><span id="timeline-confidence"><i class="record-key">기록</i><i class="estimate-key">추정</i></span><button id="replay-toggle" hidden>다시보기 일시정지</button><button id="replay-exit" hidden>다시보기 닫기</button></div><div id="timeline-track" class="timeline-track"><div id="timeline-ticks" class="timeline-ticks"></div><div id="timeline-drop" hidden></div><div class="timeline-rail"></div><div id="timeline-known" hidden></div><div id="timeline-estimated" hidden></div><div id="timeline-burns" class="timeline-burns" aria-hidden="true"></div><div id="timeline-fill"></div><div id="timeline-recorded-end" hidden></div><div id="timeline-markers"></div><div id="timeline-cursor"></div><input id="flight-scrub" aria-label="다시보기 시간 이동" type="range" min="0" max="' +
+    '<section id="flight-timeline" class="flight-timeline" aria-label="비행 타임라인"><div class="timeline-heading"><button id="program-toggle">비행 계획 편집</button><b id="timeline-mode"></b><span id="timeline-clock"></span><span id="timeline-confidence"><i class="record-key">기록</i><i class="estimate-key">추정</i></span><button id="replay-toggle" hidden>다시보기 일시정지</button><button id="replay-exit" hidden>다시보기 닫기</button></div><div id="timeline-track" class="timeline-track"><div id="timeline-ticks" class="timeline-ticks"></div><div id="timeline-moments" class="timeline-moments" aria-label="예약을 놓을 수 있는 비행 순간"></div><div id="timeline-drop" hidden></div><div class="timeline-rail"></div><div id="timeline-known" hidden></div><div id="timeline-estimated" hidden></div><div id="timeline-burns" class="timeline-burns" aria-hidden="true"></div><div id="timeline-fill"></div><div id="timeline-recorded-end" hidden></div><div id="timeline-markers"></div><div id="timeline-cursor"></div><input id="flight-scrub" aria-label="다시보기 시간 이동" type="range" min="0" max="' +
     timelineDuration(stage) +
     '" step="0.01" value="0"></div><div id="flight-log" class="flight-log" hidden></div><div id="timeline-palette"></div><button id="timeline-extend" hidden>시간선 늘리기 +</button><div class="timeline-caption"><span class="timeline-legend">' +
     (['ignite', 'stop', 'turn', 'separate'] as const)
@@ -516,12 +518,16 @@ export function flightTimeline(
       const original = new Set(
         programEvents(state.scheduled ?? plan).map((e) => e.id.replace(':turn', '')),
       );
-      const events = programEvents(plan).filter((e) => !e.id.endsWith(':turn'));
+      // Packed in the order they appear on the track, so lanes fill left to right.
+      const events = programEvents(plan)
+        .filter((e) => !e.id.endsWith(':turn'))
+        .sort((a, b) => (state.estimates?.[a.id] ?? a.time) - (state.estimates?.[b.id] ?? b.time));
       // Chips carry words, so pack them by drawn width: an overlapping chip takes the next lane.
       const width = el('timeline-track').clientWidth || 640,
         compact = width < 560,
         lanes: [number, number][][] = [],
-        maxLanes = 3;
+        // Enough lanes that chips placed together never sit on top of each other.
+        maxLanes = 6;
       let usedLanes = 1;
       const placed = new Map<string, { time: number; row: number }>();
       const chips = events
@@ -544,8 +550,18 @@ export function flightTimeline(
           usedLanes = Math.max(usedLanes, row + 1);
           placed.set(e.id, { time: at, row });
           const id = e.id.replace(':turn', ''),
-            performed = e.id === 'launch' || state.applied?.has(id),
-            applied = performed && e.time <= state.time + 1e-8;
+            // An event reservation is "applied" once armed; it has acted only when it fired.
+            source =
+              plan.engineCommands?.find((c) => c.id === id) ??
+              plan.impulses.find((m) => m.id === id),
+            waiting =
+              state.phase !== 'plan' &&
+              !!source &&
+              !!(('burn' in source && source.burn?.at) || source.at) &&
+              state.estimates?.[id] === undefined,
+            performed = e.id === 'launch' || (state.applied?.has(id) && !waiting),
+            // Done once the clock passes where it acted (an event reservation acts later than placed).
+            applied = performed && at <= state.time + 1e-8;
           const result =
             state.phase === 'replay'
               ? performed
@@ -624,6 +640,16 @@ export function flightTimeline(
         })
         .join('');
       el('timeline-markers').innerHTML = links + chips;
+      // The flight's moments (apsis, launch end, closest pass, descent): drop a chip on one
+      // to put the reservation on that moment. Thin marks with a short word; dashed = estimate.
+      const moments = state.phase === 'plan' ? (state.flightEvents ?? []) : [];
+      el('timeline-moments').innerHTML = moments
+        .filter((m) => m.time <= duration)
+        .map(
+          (m) =>
+            `<i class="moment ${m.kind}${m.estimate ? ' estimate' : ''}" data-moment="${moments.indexOf(m)}" style="left:${(m.time / duration) * 100}%" title="${escape(m.label)} · ${m.time.toFixed(1)}초${m.estimate ? ' (추정)' : ''}"><span>${escape(m.label.replace(/ 최근접$/, ' 근접'))}</span></i>`,
+        )
+        .join('');
       el('timeline-track').style.setProperty('--lanes', String(usedLanes));
       el('timeline-track').classList.toggle('compact-chips', compact);
       // Engine-on stretches, coloured by the stage that burns. Bookkeeping, not a forecast.
@@ -770,5 +796,7 @@ export function flightTimeline(
     selectedTime: () => selectedTime,
     /** Open a planned item's popover (e.g. the change a result points to). */
     openItem: (id: string) => planner.open(id),
+    /** The reservation whose card is open, so the map can mark its arrow. */
+    selectedItem: () => planner.selectedId(),
   };
 }

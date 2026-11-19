@@ -478,47 +478,100 @@
   .flight-record td {
     color: var(--n-100);
   }
+  .when-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--sky-400) 16%, transparent);
+    color: var(--n-50);
+  }
+  .when-row b {
+    flex: 1;
+  }
+  .when-pin {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--sky-400);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--sky-400) 35%, transparent);
+  }
   .chain-estimate,
   .when-note {
     margin: 0;
     font-size: var(--fs-1);
     color: var(--n-100);
   }
-  .angle-dial {
-    display: block;
-    margin: 4px auto;
+  /* Direction dial (dial.ts): point at the direction; linked to a range input. */
+  .dir-dial {
+    display: flex;
+    justify-content: center;
+    margin: 2px 0;
+    touch-action: none;
   }
-  .angle-dial .ad-orbit {
-    fill: none;
+  .dir-dial svg {
+    cursor: grab;
+    overflow: visible;
+  }
+  .dir-dial svg:active {
+    cursor: grabbing;
+  }
+  .dir-dial .dial-ring {
+    fill: var(--n-900);
+    stroke: var(--n-700);
+    stroke-width: 1.5;
+  }
+  .dir-dial .dial-ref {
     stroke: var(--n-300);
-    stroke-width: 1.6;
-    stroke-dasharray: 3 3;
+    stroke-width: 1.5;
+    stroke-dasharray: 3 4;
   }
-  .angle-dial .ad-body {
+  .dir-dial .dial-ref-label {
+    fill: var(--n-300);
+    font-size: 12px;
+  }
+  .dir-dial .dial-set {
+    stroke: var(--teal-400);
+    stroke-width: 3.5;
+    stroke-linecap: round;
+    fill: none;
+  }
+  .dir-dial .dial-grip {
+    fill: var(--n-950);
+    stroke: var(--teal-400);
+    stroke-width: 2;
+  }
+  .dir-dial .dial-craft {
+    fill: var(--n-50);
+  }
+  .dir-dial .dial-body {
+    fill: var(--n-700);
+  }
+  .dir-dial .dial-craft-mark {
     fill: var(--sky-400);
   }
-  .angle-dial .ad-zero {
-    stroke: var(--n-200);
-    stroke-width: 1.6;
+  .dir-dial[data-kind='orbit'] .dial-craft-mark {
+    fill: var(--n-950);
+    stroke: var(--teal-400);
+    stroke-width: 2;
   }
-  .angle-dial .ad-arc {
-    fill: none;
-    stroke: var(--amber-400, #f5b13d);
-    stroke-width: 3;
+  .dir-dial .dial-target-mark {
+    stroke: var(--amber-400);
   }
-  .angle-dial .ad-craft {
-    fill: var(--c-text);
-    stroke: var(--n-950);
-    stroke-width: 1.5;
+  /* The dial is the control; its slider stays for keys, drawn as −/+ around the value. */
+  .dial-linked input[type='range'] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
   }
-  .angle-dial .ad-target {
-    fill: var(--pink-400);
-    stroke: var(--n-950);
-    stroke-width: 1.5;
+  .dial-linked .nudge-row {
+    justify-content: center;
   }
-  #command-popover svg.angle-dial {
-    width: 96px;
-    height: 96px;
+  .dial-linked .range-ends {
+    display: none;
   }
   /* Placed by calculation, not by a clock time: a dashed edge says "about here". */
   .timeline-event.estimated {

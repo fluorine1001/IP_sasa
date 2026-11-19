@@ -14,4 +14,6 @@ export const palette = {
   yellow400: '#ffd84a',
   sky200: '#a9ddff',
   sky400: '#56b4f0',
+  /** Turn reservations (--cmd-turn). */
+  teal400: '#3db6a6',
 } as const;

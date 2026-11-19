@@ -61,8 +61,9 @@ test('new reservations act at their placed time and never rewire others', async 
   await page.locator('#test-stage').click();
   await setRange(page, '#timeline-time', '1');
   await page.locator('[data-tool="ignite"]').click();
-  // No event condition is chosen for the player: the ignition acts at 1 s.
-  await expect(page.locator('#command-popover select[data-pick="at"]')).toHaveValue('');
+  // No moment is chosen for the player: the ignition acts at 1 s, and there is no menu.
+  await expect(page.locator('#command-popover [data-edit="time"]')).toHaveValue('1');
+  await expect(page.locator('#command-popover select[data-pick="at"]')).toHaveCount(0);
   const light = await page.locator('.timeline-event.ignite:not(.fixed)').getAttribute('data-event');
   await page.locator('[data-close]').click();
   await setRange(page, '#timeline-time', '1.5');
@@ -80,6 +81,7 @@ test('new reservations act at their placed time and never rewire others', async 
   const ignition = page.locator(`[data-event="${light}"]`);
   await expect(ignition).toHaveAttribute('data-time', '1');
   await ignition.dispatchEvent('click');
-  await expect(page.locator('#command-popover select[data-pick="at"]')).toHaveValue('');
+  await expect(page.locator('#command-popover [data-edit="time"]')).toHaveValue('1');
+  await expect(page.locator('#command-popover .when-row')).toHaveCount(0);
   await page.screenshot({ path: 'test-results/screens/puzzle-defaults.png' });
 });

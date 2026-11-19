@@ -1,0 +1,81 @@
+import { test, expect } from '@playwright/test';
+
+// A turn's direction is pointed at: the dial's "up" is the chosen frame (진행 …), and the
+// arrow follows the pointer. The hidden slider and −/+ carry the same value.
+test('회전 방향은 다이얼을 끌어 가리키고 −/+로 미세 조정한다', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await page.locator('#start').click();
+  await page.locator('.stage-card').first().click();
+  const rail = (await page.locator('#timeline-track').boundingBox())!,
+    button = (await page.locator('[data-tool="turn"]').boundingBox())!;
+  await page.mouse.move(button.x + button.width / 2, button.y + button.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(rail.x + rail.width / 3, rail.y + rail.height / 2, { steps: 8 });
+  await page.mouse.up();
+  await expect(page.locator('#command-popover')).toBeVisible();
+  const dial = page.locator('#command-popover .dir-dial[data-dial-for="tilt"] svg');
+  await expect(dial).toBeVisible();
+  await expect(dial).toHaveAttribute('aria-valuenow', '0');
+  // Point to the dial's left: a quarter turn counter-clockwise from the frame's direction.
+  const box = (await dial.boundingBox())!;
+  const scale = box.width / 168;
+  const cx = box.x + (24 + 60) * scale,
+    cy = box.y + (14 + 60) * scale;
+  await page.mouse.move(cx, cy - 40 * scale);
+  await page.mouse.down();
+  await page.mouse.move(cx - 40 * scale, cy, { steps: 6 });
+  await page.mouse.up();
+  const tilt = page.locator('#command-popover input[data-edit="tilt"]');
+  await expect(tilt).toHaveValue('90');
+  await expect(page.locator('#command-popover .dial-linked output')).toHaveText('반시계 90°');
+  await page.locator('#command-popover .dial-linked .nudge').first().click();
+  await expect(tilt).toHaveValue('88');
+  await expect(dial).toHaveAttribute('aria-valuenow', '88');
+  await expect(page.locator('.timeline-event.turn')).toContainText('반시계 88°');
+  expect(errors).toEqual([]);
+});
+
+// "When" is chosen by putting the chip on a flight moment: after one flight the timeline
+// shows that flight's apsides; dropping an ignition on one ties it there.
+test('시간선의 비행 순간 표시에 칩을 놓으면 그 순간에 붙고, 시각에 고정으로 푼다', async ({
+  page,
+}) => {
+  const { readFileSync } = await import('node:fs');
+  const { parseStage } = await import('../../src/stages/validation');
+  const { enterPlan } = await import('./helpers');
+  const mission = parseStage(
+    JSON.parse(readFileSync('data/stages/87a30e7d-7ffe-4c70-8d9a-258882d5e7cc.json', 'utf8')),
+  );
+  await page.addInitScript(
+    (s) => localStorage.setItem('orbit-editor-draft-v2', JSON.stringify(s)),
+    { ...mission, referencePlans: [] },
+  );
+  await page.goto('/editor.html');
+  await page.locator('#test-stage').click();
+  // The launch alone (the stage's own reference launch): up, and back down.
+  await enterPlan(page, mission, { ...mission.referencePlans[0], engineCommands: [] });
+  // Before any flight: the launch burn's end is estimated and shown.
+  await expect(page.locator('.moment.launch-end')).toHaveCount(1);
+  await page.locator('#rate').click();
+  await page.locator('[data-rate="4"]').click();
+  await page.locator('#launch').click();
+  await expect(page.locator('#result')).toBeVisible({ timeout: 90000 });
+  await page.getByRole('button', { name: '계획으로', exact: true }).click();
+  const apo = page.locator('.moment.apoapsis').first();
+  await expect(apo).toBeVisible();
+  const mark = (await apo.boundingBox())!,
+    tool = (await page.locator('[data-tool="ignite"]').boundingBox())!,
+    rail = (await page.locator('#timeline-track').boundingBox())!;
+  await page.mouse.move(tool.x + tool.width / 2, tool.y + tool.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(mark.x + 1, rail.y + rail.height / 2, { steps: 10 });
+  await expect(page.locator('.moment.apoapsis.snap')).toHaveCount(1);
+  await page.mouse.up();
+  await expect(page.locator('#command-popover .when-row')).toContainText('원점에 붙음');
+  await expect(page.locator('#command-popover [data-edit="time"]')).toHaveCount(0);
+  await page.locator('#command-popover [data-detach]').click();
+  await expect(page.locator('#command-popover .when-row')).toHaveCount(0);
+  await expect(page.locator('#command-popover [data-edit="time"]')).toHaveCount(1);
+});

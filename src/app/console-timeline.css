@@ -607,3 +607,61 @@
     margin-top: 4px;
   }
 }
+
+/* Flight moments (flight-events.ts): where a reservation can be put on an apsis, the launch
+   burn's end, a closest pass or a descent. A thin line through the lanes, a short word at
+   the burn band. Dashed: estimated before any flight. */
+@layer legacy {
+  body.game-ui .flight-deck #flight-timeline .timeline-moments {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  body.game-ui .flight-deck #flight-timeline .moment {
+    position: absolute;
+    top: 2px;
+    bottom: 0;
+    width: 0;
+    border-left: 1.5px solid color-mix(in srgb, var(--moment, var(--sky-400)) 70%, transparent);
+    font-style: normal;
+  }
+  body.game-ui .flight-deck #flight-timeline .moment.estimate {
+    border-left-style: dashed;
+  }
+  body.game-ui .flight-deck #flight-timeline .moment span {
+    position: absolute;
+    top: 0;
+    left: 2px;
+    z-index: 1;
+    padding: 0 4px;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--n-950) 80%, transparent);
+    color: var(--moment, var(--sky-400));
+    font-size: var(--fs-xs);
+    font-weight: 800;
+    line-height: 14px;
+    white-space: nowrap;
+  }
+  body.game-ui .flight-deck #flight-timeline .moment.apoapsis,
+  body.game-ui .flight-deck #flight-timeline .moment.periapsis {
+    --moment: var(--sky-400);
+  }
+  body.game-ui .flight-deck #flight-timeline .moment.launch-end {
+    --moment: var(--cmd-ignite);
+  }
+  body.game-ui .flight-deck #flight-timeline .moment.near {
+    --moment: var(--amber-400);
+  }
+  body.game-ui .flight-deck #flight-timeline .moment.low {
+    --moment: var(--green-400);
+  }
+  /* While a chip is dragged over a moment, that moment lights up. */
+  body.game-ui .flight-deck #flight-timeline .moment.snap {
+    border-left-width: 3px;
+    border-left-style: solid;
+  }
+  body.game-ui .flight-deck #flight-timeline .moment.snap span {
+    background: var(--moment, var(--sky-400));
+    color: var(--n-950);
+  }
+}

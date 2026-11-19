@@ -18,24 +18,24 @@ import type { ProgramEvent } from '../../world/program';
 import type { TimelineState } from './timeline';
 import { engineBench, actorDiagram, directionDial, dialRotation, dialAngle } from './engine-bench';
 import { apsisNames, type Apsis, type Heading, type HeadingFrame } from '../../world/heading';
-import { burnEstimate, frameDiagram } from './burn-panel';
+import { burnEstimate } from './burn-panel';
+import { addDials, dial } from './dial';
 import { chainTime, detachChain, setLaunchEnd, settleChains } from '../../world/chain';
 import { plannedChanges } from '../../world/plan-preview';
 import { atLaunchEnd, isBurnLength, shiftReservations } from '../../stages/unchain';
+import { EVENT_NAMES, triggerFor, type FlightEvent } from '../../world/flight-events';
 
 const frames: HeadingFrame[] = ['prograde', 'retrograde', 'outward', 'inward'];
 /** Button words, short enough for a three-across choice group (full names in the diagram). */
 /** When a reservation acts, in words a player would say. */
-const WHEN = [
-  ['', '정한 시각에'],
-  ['launch-end', '발사 연소가 끝날 때'],
-  ['periapsis', '근점에서'],
-  ['apoapsis', '원점에서'],
-  ['angle', '위치각을 지날 때'],
-  ['phase', '목표가 각도에 올 때'],
-  ['near', '목표에 다가갔을 때'],
-  ['altitude', '높이까지 내려왔을 때'],
-] as const;
+/** The base direction's name drawn on a direction dial. */
+const FRAME_REF: Record<HeadingFrame, string> = {
+  prograde: '진행',
+  retrograde: '진행 반대',
+  outward: '바깥',
+  inward: '안쪽',
+  match: '',
+};
 const FRAME_LONG: Record<HeadingFrame | 'map', string> = {
   prograde: '진행 방향',
   retrograde: '진행 반대',
@@ -94,6 +94,8 @@ export function timelinePlanner(
         x: number;
         y: number;
         original: number;
+        /** The item as it was, to put back if the drag is cancelled. */
+        snapshot?: string;
         moved: boolean;
         pointer: number;
         capture: HTMLElement;
@@ -179,12 +181,76 @@ export function timelinePlanner(
     const r = track.getBoundingClientRect();
     return x >= r.left && x <= r.right && y >= r.top - 12 && y <= r.bottom + 12;
   };
-  function showGhost(time: number, kind?: Tool) {
+  function showGhost(time: number, kind?: Tool, moment?: FlightEvent) {
     ghost.hidden = false;
-    ghost.style.left = (time / span()) * 100 + '%';
-    ghost.innerHTML = (kind ? icon(kind) : '') + '<span>' + time.toFixed(2) + '초</span>';
+    ghost.style.left = ((moment?.time ?? time) / span()) * 100 + '%';
+    ghost.innerHTML =
+      (kind ? icon(kind) : '') +
+      '<span>' +
+      (moment ? escape(moment.label) + '에 붙임' : time.toFixed(2) + '초') +
+      '</span>';
+    root.querySelectorAll('.moment.snap').forEach((m) => m.classList.remove('snap'));
+    if (moment)
+      root
+        .querySelector(`.moment[data-moment="${(get().flightEvents ?? []).indexOf(moment)}"]`)
+        ?.classList.add('snap');
   }
-  function add(kind: Tool, time: number) {
+  /** The flight moment under the pointer (within a finger's width), if any. */
+  function momentAt(x: number): FlightEvent | undefined {
+    const r = track.getBoundingClientRect();
+    let best: { m: FlightEvent; d: number } | undefined;
+    for (const m of get().flightEvents ?? []) {
+      const d = Math.abs(r.left + (m.time / span()) * r.width - x);
+      if (d <= 10 && (!best || d < best.d)) best = { m, d };
+    }
+    return best?.m;
+  }
+  /**
+   * Put a reservation on a flight moment (it then acts at that kind of moment, wherever
+   * the flight brings it), or, with no moment, at a clock time. A cut that is a burn
+   * length stays a length.
+   */
+  function placeOn(id: string, moment: FlightEvent | undefined, time: number) {
+    const p = get().plan,
+      c = command(id),
+      m = push(id);
+    if (c && isBurnLength(p, c)) return;
+    const host = (c?.burn ?? c ?? m) as
+      | {
+          at?: Apsis;
+          ref?: string;
+          delay?: number;
+          altitude?: number;
+          atAngle?: number;
+          phaseTarget?: string;
+          body?: string;
+        }
+      | undefined;
+    if (!host) return;
+    const keep = { altitude: host.altitude };
+    host.at =
+      host.ref =
+      host.delay =
+      host.altitude =
+      host.atAngle =
+      host.phaseTarget =
+      host.body =
+        undefined;
+    if (!moment) {
+      (c ?? m)!.time = time;
+      return;
+    }
+    const t = triggerFor(moment, get().flightEvents ?? [], {
+      altitude:
+        (moment.kind === 'near' || moment.kind === 'low') && keep.altitude !== undefined
+          ? keep.altitude
+          : undefined,
+    });
+    const { time: armAt, ...moment_ } = t;
+    Object.assign(host, moment_);
+    (c ?? m)!.time = armAt;
+  }
+  function add(kind: Tool, time: number, moment?: FlightEvent) {
     if (!editable() || !canAddCommand(stage, get().plan, kind)) return;
     const p = get().plan,
       id = crypto.randomUUID();
@@ -228,6 +294,7 @@ export function timelinePlanner(
     // another. The one pairing is a cut: it ends its engine's last ignition after a
     // burn length, so moving that ignition carries its cut (the burn stays one burn).
     if (kind === 'stop') tieCut(p, command(id)!);
+    if (moment && !(command(id) && isBurnLength(p, command(id)!))) placeOn(id, moment, time);
     selected = id;
     action?.('reserve');
     changed();
@@ -328,6 +395,7 @@ export function timelinePlanner(
     );
   }
   function open(id: string) {
+    popup.dataset.id = id;
     selected = id;
     const p = get().plan,
       c = command(id),
@@ -382,90 +450,89 @@ export function timelinePlanner(
         '" step="0.01" data-nudge="0.01" value="' +
         (c ?? impulse)!.time +
         '" aria-label="선택 조작 실행 시각"></label>';
+      // When it acts: where it sits on the timeline, or the flight moment it was dropped
+      // on. There is no menu of conditions: a moment is chosen by putting the chip on it.
       const launchEnd = !!host && atLaunchEnd(host);
-      fields = burnLength
-        ? delayField(host!.delay ?? 0, true)
-        : launchEnd
-          ? '<p class="when-note">1단 연소가 끝나는 순간 (연료가 다 타거나 꺼질 때)</p>'
-          : timeInput;
-      const whenNow = launchEnd ? 'launch-end' : (host?.at ?? '');
-      const whenList = WHEN.filter(
-        ([w]) =>
-          ((w !== 'phase' && w !== 'near') || matchTargets().length) &&
-          (w !== 'launch-end' || !!stage.rocket),
-      );
-      // A separation's only choice of moment: its time, or when the launch burn ends.
-      if (c && (c.separate || c.releasePayload))
-        fields =
-          pick(
-            'at',
-            '언제',
-            whenList.filter(([w]) => w === '' || w === 'launch-end'),
-            whenNow,
-          ) + fields;
       const relative = c?.burn?.heading ?? c?.heading ?? impulse?.heading;
-      // 회전·출력·끄기 act on the same events as pushes (근점, 원점, 발사 연소 끝 …).
-      const engineControl = c && !c.burn && !c.separate && !c.releasePayload ? c : undefined;
-      const trigger = c?.burn ?? engineControl ?? (impulse?.heading ? impulse : undefined);
-      // A separation or payload release can follow the reservation before it, too.
-      // One question per row: 언제 · 방향 · 크기. Each is one choice; only the chosen
-      // option's own value appears under it.
-      if (trigger && !burnLength) {
-        fields = pick('at', '언제', whenList, whenNow) + fields;
-        // Heights, apsides and angles are read around one named body, never a switching one.
-        if (['apoapsis', 'periapsis', 'angle', 'altitude'].includes(trigger.at ?? ''))
-          fields += bodyPick('atbody', trigger.body);
-        if (trigger.at === 'angle' || trigger.at === 'phase')
-          fields +=
-            (trigger.at === 'phase'
-              ? '<label>기준 대상 <select data-edit="phase-target" aria-label="각도를 잴 대상">' +
-                matchTargets()
-                  .map(
-                    (t) =>
-                      `<option value="${escape(t.id)}"${t.id === trigger.phaseTarget ? ' selected' : ''}>${escape(t.name)}</option>`,
-                  )
-                  .join('') +
-                '</select></label>'
-              : '') +
-            angleDial(trigger.at, trigger.atAngle ?? 0) +
-            range(
-              trigger.at === 'angle' ? '지날 위치각' : '목표가 앞선 각도',
-              'trigger-angle',
-              trigger.atAngle ?? 0,
-              -180,
-              180,
-              '°',
-              1,
-            );
-        if (trigger.at === 'near')
-          fields +=
-            '<label>기준 대상 <select data-edit="phase-target" aria-label="다가갈 대상">' +
-            matchTargets()
-              .map(
-                (t) =>
-                  `<option value="${escape(t.id)}"${t.id === trigger.phaseTarget ? ' selected' : ''}>${escape(t.name)}</option>`,
-              )
-              .join('') +
-            '</select></label>' +
-            range(
-              '이 거리 안에 들면',
-              'trigger-height',
-              trigger.altitude ?? 0.3,
-              0.01,
-              2,
-              ' u',
-              0.01,
-            );
-        if (trigger.at === 'altitude')
+      const trigger = host as
+        | {
+            at?: Apsis;
+            altitude?: number;
+            atAngle?: number;
+            phaseTarget?: string;
+            body?: string;
+          }
+        | undefined;
+      const attached = !burnLength && !!trigger?.at;
+      const momentName = (): string => {
+        if (launchEnd) return EVENT_NAMES['launch-end'];
+        const target = matchTargets().find((t) => t.id === trigger?.phaseTarget)?.name ?? '목표';
+        const body = stage.bodies.find((b) => b.id === trigger?.body)?.name;
+        switch (trigger?.at) {
+          case 'apoapsis':
+            return (body ? body + ' ' : '') + EVENT_NAMES.apoapsis;
+          case 'periapsis':
+            return (body ? body + ' ' : '') + EVENT_NAMES.periapsis;
+          case 'near':
+            return target + ' 근접';
+          case 'altitude':
+            return (body ? body + ' ' : '') + EVENT_NAMES.low;
+          case 'angle':
+            return '위치각';
+          case 'phase':
+            return target + '와의 각도';
+          default:
+            return '';
+        }
+      };
+      const moments = get().flightEvents ?? [];
+      if (burnLength) fields = delayField(host!.delay ?? 0, true);
+      else if (attached) {
+        fields =
+          `<div class="when-row"><span class="when-pin" aria-hidden="true"></span><b>${escape(momentName())}에 붙음</b><button type="button" data-detach>시각에 고정</button></div>` +
+          '<p class="when-note">궤도가 바뀌어도 그 순간에 실행됩니다. 다른 표시로 끌어 옮길 수 있습니다.</p>';
+        if (trigger!.at === 'near')
+          fields += range(
+            '이 거리 안에 들면',
+            'trigger-height',
+            trigger!.altitude ?? 0.3,
+            0.01,
+            2,
+            ' u',
+            0.01,
+          );
+        if (trigger!.at === 'altitude')
           fields += range(
             '내려오며 지날 높이',
             'trigger-height',
-            trigger.altitude ?? 0.3,
+            trigger!.altitude ?? 0.3,
             0,
             3,
             ' u',
             0.01,
           );
+        if (trigger!.at === 'angle' || trigger!.at === 'phase')
+          fields +=
+            dial(
+              'trigger-angle',
+              trigger!.atAngle ?? 0,
+              { base: 'right', kind: trigger!.at === 'angle' ? 'orbit' : 'phase' },
+              trigger!.at === 'angle' ? '지날 위치각' : '목표가 앞선 각도',
+            ) +
+            range(
+              trigger!.at === 'angle' ? '지날 위치각' : '목표가 앞선 각도',
+              'trigger-angle',
+              trigger!.atAngle ?? 0,
+              -180,
+              180,
+              '°',
+              1,
+            );
+      } else {
+        fields = timeInput;
+        if (moments.length)
+          fields +=
+            '<p class="when-note">시간선의 원점·근점 같은 표시에 끌어 놓으면 그 순간에 붙습니다.</p>';
       }
       if (c?.burn || impulse || kind === 'turn')
         fields += frameButtons(relative, !!impulse || kind === 'turn');
@@ -479,15 +546,22 @@ export function timelinePlanner(
             )
             .join('') +
           '</select></label>';
-      // Tilt is a fine adjustment of the chosen direction: one compact typed value.
+      // The direction is pointed at on a dial: the chosen frame's direction is "up", the
+      // arrow is where the craft will face. The slider stays for keys; −/+ for fine steps.
+      if (relative && relative.frame !== 'match')
+        fields += dial(
+          'tilt',
+          relative.angle,
+          { base: 'up', ref: FRAME_REF[relative.frame] },
+          '방향 기울기',
+        );
       if (relative)
-        fields += `<label class="dv-field">기울기<output>${tiltText(relative.angle)}</output><input type="range" data-edit="tilt" min="-180" max="180" step="1" data-nudge="2" value="${relative.angle}" aria-label="기울기"><span class="range-ends">시계 180°<span>반시계 180°</span></span></label>`;
+        fields += `<label class="dv-field${relative.frame !== 'match' ? ' dial-linked' : ''}">기울기<output>${tiltText(relative.angle)}</output><input type="range" data-edit="tilt" min="-180" max="180" step="1" data-nudge="2" value="${relative.angle}" aria-label="기울기"><span class="range-ends">시계 180°<span>반시계 180°</span></span></label>`;
       if (c?.burn) {
         const estimate = burnEstimate(stage, p, c.id);
         fields += dvField('연소 크기', 'dv', c.burn.dv, Math.max(0.01, estimate.stageDv));
         fields += '<div id="burn-estimate">' + estimate.html + '</div>';
       }
-      if (relative) fields += frameDiagram(relative);
       if (c?.throttle !== undefined && c.throttle > 0)
         fields += range('엔진 출력', 'output', c.throttle * 100, 1, 100, '%');
       if (c?.direction || (impulse && !impulse.heading))
@@ -666,17 +740,12 @@ export function timelinePlanner(
       if (key === 'trigger-angle') {
         const target = hostFor(selected);
         if (target) target.atAngle = Math.round(clamp(value, -180, 180));
-        const dial = popup.querySelector('.angle-dial');
-        if (dial && target)
-          dial.outerHTML = angleDial(target.at as 'angle' | 'phase', target.atAngle ?? 0);
       }
       if (key === 'hold-angle' && p.launchHold) {
         // The flight moves with its launch: later reservations keep their time after lift-off.
         const was = launchWindowTime(stage, p) ?? 0;
         p.launchHold.atAngle = Math.round(clamp(value, -180, 180));
         shiftReservations(p, (launchWindowTime(stage, p) ?? 0) - was);
-        const dial = popup.querySelector('.angle-dial');
-        if (dial) dial.outerHTML = angleDial('phase', p.launchHold.atAngle);
         const note = popup.querySelector('.chain-estimate');
         if (note) note.textContent = `≈ ${launchWindowTime(stage, p)?.toFixed(2) ?? '—'}초에 발사`;
       }
@@ -718,9 +787,6 @@ export function timelinePlanner(
       if (estimate && c?.burn) estimate.innerHTML = burnEstimate(stage, p, c.id).html;
       const aimBox = popup.querySelector('#aim-readout');
       if (aimBox && aim) aimBox.innerHTML = aim(selected, p);
-      const diagram = popup.querySelector('.frame-diagram');
-      const h = c?.burn?.heading ?? impulse?.heading;
-      if (diagram && h) diagram.outerHTML = frameDiagram(h);
       changed();
       update();
       const bench = popup.querySelector('#selected-engine-bench');
@@ -733,7 +799,8 @@ export function timelinePlanner(
         );
       const info = popup.querySelector('#rotation-info');
       if (info) info.innerHTML = rotationInfo(selected);
-      position();
+      // A dial is being turned under the pointer: the card must not move away from it.
+      if (!['tilt', 'trigger-angle', 'hold-angle'].includes(key)) position();
     },
     { signal },
   );
@@ -840,6 +907,17 @@ export function timelinePlanner(
       }
       if (!editable()) return;
       const p = get().plan;
+      if (button.hasAttribute('data-detach') && editable()) {
+        // Keep it where the last flight put it, now as a clock time.
+        const at = get().estimates?.[selected] ?? (command(selected) ?? push(selected))?.time ?? 0;
+        placeOn(selected, undefined, Math.round(at * 100) / 100);
+        movedId = selected;
+        action?.('edit');
+        changed();
+        update();
+        open(selected);
+        return;
+      }
       const hold = button.dataset.hold;
       if (hold !== undefined) {
         const p = get().plan;
@@ -1058,37 +1136,10 @@ export function timelinePlanner(
             )
             .join('') +
           '</select></label>' +
-          angleDial('phase', hold.atAngle) +
+          dial('hold-angle', hold.atAngle, { base: 'right', kind: 'phase' }, '목표가 앞선 각도') +
           range('목표가 앞선 각도', 'hold-angle', hold.atAngle, -180, 180, '°', 1) +
           `<p class="chain-estimate">≈ ${launchWindowTime(stage, p)?.toFixed(2) ?? '—'}초에 발사</p>`
         : '')
-    );
-  }
-  /**
-   * Where an angle trigger acts, as a picture: the body at the centre, the craft's mark
-   * at the set angle (map orientation: 0° to the right, counter-clockwise). For a target
-   * angle, the target's mark sits that far ahead of the craft's.
-   */
-  function angleDial(kind: 'angle' | 'phase', deg: number) {
-    const a = (deg * Math.PI) / 180,
-      R = 30,
-      c = 40;
-    const pt = (t: number) =>
-      `${(c + Math.cos(t) * R).toFixed(1)} ${(c - Math.sin(t) * R).toFixed(1)}`;
-    const sweep = deg >= 0 ? 0 : 1;
-    const arc =
-      Math.abs(deg) < 1
-        ? ''
-        : `<path class="ad-arc" d="M${pt(0)}A${R} ${R} 0 ${Math.abs(deg) > 180 ? 1 : 0} ${sweep} ${pt(a)}"/>`;
-    return (
-      `<svg class="angle-dial" viewBox="0 0 80 80" width="96" height="96" aria-hidden="true">` +
-      `<circle class="ad-orbit" cx="${c}" cy="${c}" r="${R}"/><circle class="ad-body" cx="${c}" cy="${c}" r="10"/>` +
-      `<path class="ad-zero" d="M${c + 12} ${c}H${c + R + 6}"/>` +
-      arc +
-      (kind === 'angle'
-        ? `<circle class="ad-craft" cx="${pt(a).split(' ')[0]}" cy="${pt(a).split(' ')[1]}" r="5"/>`
-        : `<circle class="ad-craft" cx="${pt(0).split(' ')[0]}" cy="${pt(0).split(' ')[1]}" r="5"/><circle class="ad-target" cx="${pt(a).split(' ')[0]}" cy="${pt(a).split(' ')[1]}" r="5"/>`) +
-      `</svg>`
     );
   }
   function matchTargets() {
@@ -1220,6 +1271,7 @@ export function timelinePlanner(
   );
   addNudges(palette, signal);
   addNudges(popup, signal);
+  addDials(popup, signal);
   timeField.addEventListener(
     'change',
     () => {
@@ -1287,6 +1339,7 @@ export function timelinePlanner(
             x: e.clientX,
             y: e.clientY,
             original: c.time,
+            snapshot: JSON.stringify(c),
             moved: false,
             pointer: e.pointerId,
             capture: track,
@@ -1316,14 +1369,19 @@ export function timelinePlanner(
       }
       if (!editable()) return;
       if (drag.kind === 'tool') {
-        if (inside(e.clientX, e.clientY)) showGhost(timeAt(e.clientX), drag.tool);
+        if (inside(e.clientX, e.clientY))
+          showGhost(timeAt(e.clientX), drag.tool, momentAt(e.clientX));
         else ghost.hidden = true;
       } else if (drag.moved) {
         const c = command(drag.id) ?? push(drag.id);
-        if (c) c.time = timeAt(e.clientX);
+        // While dragged, the chip follows the pointer as a clock time; the drop decides.
+        if (c && !(command(drag.id) && isBurnLength(get().plan, command(drag.id)!)))
+          placeOn(drag.id, undefined, timeAt(e.clientX));
+        else if (c) c.time = timeAt(e.clientX);
         movedId = drag.id;
         action?.('move');
-        showGhost(timeAt(e.clientX));
+        const lengthCut = !!command(drag.id) && isBurnLength(get().plan, command(drag.id)!);
+        showGhost(timeAt(e.clientX), undefined, lengthCut ? undefined : momentAt(e.clientX));
         changed();
         update();
       }
@@ -1339,19 +1397,33 @@ export function timelinePlanner(
     if (cancel || (!editable() && d.kind !== 'scrub')) {
       if (d.kind === 'move') {
         const c = command(d.id) ?? push(d.id);
-        if (c) c.time = d.original;
+        if (c && d.snapshot) {
+          for (const k of Object.keys(c)) delete (c as Record<string, unknown>)[k];
+          Object.assign(c, JSON.parse(d.snapshot));
+        } else if (c) c.time = d.original;
         movedId = d.id;
         changed();
         update();
       }
       return;
     }
+    root.querySelectorAll('.moment.snap').forEach((m) => m.classList.remove('snap'));
     if (d.kind === 'tool') {
-      if (d.moved && inside(e.clientX, e.clientY)) add(d.tool!, timeAt(e.clientX));
+      if (d.moved && inside(e.clientX, e.clientY))
+        add(d.tool!, timeAt(e.clientX), momentAt(e.clientX));
       else if (!d.moved) {
         add(d.tool!, selectedTime());
       }
-    } else if (d.kind === 'move') open(d.id);
+    } else if (d.kind === 'move') {
+      // Where it is dropped is when it acts: on a moment, it follows that moment.
+      if (d.moved) {
+        placeOn(d.id, momentAt(e.clientX), timeAt(e.clientX));
+        movedId = d.id;
+        changed();
+        update();
+      }
+      open(d.id);
+    }
     suppressClick = true;
     window.setTimeout(() => {
       suppressClick = false;
@@ -1440,8 +1512,31 @@ export function timelinePlanner(
     },
     { signal },
   );
+  // Test hook (dev server only): put a reservation on a moment directly, as dropping its
+  // chip on a timeline mark does once a flight has shown that mark.
+  if (import.meta.env.DEV)
+    (window as unknown as { __setMoment?: unknown }).__setMoment = (
+      id: string,
+      time: number,
+      t: Record<string, unknown>,
+    ) => {
+      const c = command(id),
+        m = push(id);
+      const host = (c?.burn ?? c ?? m) as Record<string, unknown> | undefined;
+      if (!host) return;
+      for (const k of ['at', 'ref', 'delay', 'altitude', 'atAngle', 'phaseTarget', 'body'])
+        delete host[k];
+      Object.assign(host, t);
+      (c ?? m)!.time = time;
+      movedId = id;
+      changed();
+      update();
+      open(id);
+    };
   return {
     sync,
+    /** The reservation whose card is open ('' when none). */
+    selectedId: () => (popup.hidden ? '' : selected),
     deselect: () => {
       selected = '';
       popup.hidden = true;

@@ -34,7 +34,6 @@ import { chapterOf } from '../../stages/chapters';
 import { t } from '../../i18n';
 import { briefingHtml, markBriefed, shouldAutoBrief, stageTable } from './briefing';
 import { HANDLE_BASE, handleTip, type BurnHandle } from '../../render/burn-handle';
-import { formatDv } from '../../world/program';
 import { planChanges, singleVariableChange } from '../../world/plan-diff';
 import './mission-info.css';
 import './compact.css';
@@ -69,7 +68,7 @@ import {
   type AimState,
   type Approach,
 } from '../../world/aim';
-import { headingIn, orbitFrame, resolveHeading } from '../../world/heading';
+import { referenceBody, resolveHeading } from '../../world/heading';
 import { firstChangeTime } from '../../world/first-change';
 import { gravity } from '../../world/celestial.ts';
 import { drawWorld } from '../../render/world.ts';
@@ -83,6 +82,8 @@ import type { OrbitSketch } from '../../render/orbit-overlay';
 import { uid } from '../../stages/factory.ts';
 import type { FlightSession } from './session';
 import { unchainPlan } from '../../stages/unchain';
+import { chainTime } from '../../world/chain';
+import { estimatedEvents, eventsFromFrames, type FlightEvent } from '../../world/flight-events';
 export function playScreen(app: App, args: PlayArgs, session?: FlightSession): Screen {
   const stage = structuredClone(args.stage);
   app.root.dataset.training = String(!!args.tutorial && !!stage.tutorial);
@@ -214,6 +215,33 @@ export function playScreen(app: App, args: PlayArgs, session?: FlightSession): S
    * timeline: the calculator's moment for each one it can follow (labelled as an
    * estimate by its dashed chip), nothing for the rest.
    */
+  /** The moments the timeline offers to put reservations on, memoised per flight count. */
+  let eventsMemo: { key: string; value: FlightEvent[] } = { key: '', value: [] };
+  function flightEvents(): FlightEvent[] {
+    const last = trials.at(-1);
+    const key = last
+      ? 'trial:' + trials.length
+      : 'plan:' + JSON.stringify([plan.launch, plan.launchDv, plan.launchHold]);
+    if (eventsMemo.key === key) return eventsMemo.value;
+    let value: FlightEvent[] = [];
+    try {
+      if (last) value = eventsFromFrames(stage, last.frames, last.firedAt?.launch);
+      else {
+        const s0 = launchState(plan);
+        const c = s0 ? conicOf(stage, s0.position, s0.velocity, s0.time) : undefined;
+        value = estimatedEvents(
+          stage.rocket ? chainTime(plan, 'launch') : undefined,
+          c ?? undefined,
+          s0?.time ?? 0,
+          Number.isFinite(planningTimeLimit(stage)) ? planningTimeLimit(stage) : 120,
+        );
+      }
+    } catch {
+      value = [];
+    }
+    eventsMemo = { key, value };
+    return value;
+  }
   function planEstimates() {
     const out: Record<string, number> = {};
     try {
@@ -223,6 +251,19 @@ export function playScreen(app: App, args: PlayArgs, session?: FlightSession): S
     } catch {
       /* the calculator gives no estimate */
     }
+    // Where the last flight is still this plan's past, an event reservation sits where it
+    // really acted in that flight.
+    const last = trials.at(-1),
+      until = repeatsUntil() ?? -1;
+    for (const c of [...(plan.engineCommands ?? []), ...plan.impulses]) {
+      const t = last?.firedAt?.[c.id];
+      const host = ('burn' in c && c.burn) || c;
+      if (t !== undefined && host.at && out[c.id] === undefined && t <= until + 1e-9) out[c.id] = t;
+    }
+    // A burn length follows its ignition wherever that one is drawn.
+    for (const c of plan.engineCommands ?? [])
+      if (c.at === 'after' && c.ref && out[c.ref] !== undefined && out[c.id] === undefined)
+        out[c.id] = out[c.ref] + (c.delay ?? 0);
     return out;
   }
   /** Panels over the map, refreshed a few times a second: map labels stay out of them. */
@@ -327,7 +368,7 @@ export function playScreen(app: App, args: PlayArgs, session?: FlightSession): S
         origin: stage.spawn.position,
         direction: dv > 1e-9 ? scale(plan.launch, 1 / dv) : { x: 0, y: 1 },
         dv,
-        label: `발사 ${formatDv(dv)}`,
+        label: '발사',
         active: activeHandle === 'launch',
       });
     }
@@ -345,10 +386,43 @@ export function playScreen(app: App, args: PlayArgs, session?: FlightSession): S
         origin: before.position,
         direction,
         dv: change.dv,
-        label: `${change.label} ${formatDv(change.dv)}`,
-        active: activeHandle === change.id,
+        label: change.label,
+        active: activeHandle === change.id || timeline.selectedItem() === change.id,
         fixed: change.heading?.frame === 'match',
         before,
+      });
+    }
+    // Turns: an arrow from where the craft is when the turn acts, pointing where it will
+    // face. Dragging the head sets the direction. Drawn only where that place is known:
+    // the last flight up to the first change, or just after lift-off before any flight.
+    const last = trials.at(-1);
+    for (const c of plan.engineCommands ?? []) {
+      const isTurn = (c.heading || c.direction) && c.throttle === undefined && !c.burn;
+      if (!isTurn || c.separate || c.releasePayload || c.actorId !== 'craft') continue;
+      const time =
+        c.at && !(c.at === 'after' && c.ref === 'launch')
+          ? last?.blackbox?.[c.id]?.time
+          : chainTime(plan, c.id);
+      if (time === undefined) continue;
+      const lift =
+        noFlight() && time <= chainTime(plan, 'launch') + 0.5 ? launchState(plan) : undefined;
+      const at = recordedState(time, plan) ?? lift;
+      if (!at) continue;
+      const direction = c.heading
+        ? resolveHeading(stage, at.position, at.velocity, at.time, c.heading)
+        : length(c.direction!) > 1e-9
+          ? unit(c.direction!)
+          : { x: 1, y: 0 };
+      out.push({
+        id: c.id,
+        origin: at.position,
+        direction,
+        dv: 0,
+        label: '회전',
+        active: activeHandle === c.id || timeline.selectedItem() === c.id,
+        fixed: c.heading?.frame === 'match',
+        turn: true,
+        before: at,
       });
     }
     return out;
@@ -364,6 +438,89 @@ export function playScreen(app: App, args: PlayArgs, session?: FlightSession): S
     }
     return best?.h;
   }
+  /**
+   * The open reservation's trigger distance as a ring on the map, when it has one: the
+   * height it waits for above the body, or how close it waits to come to the target.
+   */
+  function triggerRing() {
+    if (run || replayIndex >= 0) return undefined;
+    const id = timeline.selectedItem();
+    if (!id) return undefined;
+    const c = plan.engineCommands?.find((x) => x.id === id),
+      m = plan.impulses.find((x) => x.id === id);
+    const t = (c?.burn ?? c ?? m) as
+      | { at?: string; altitude?: number; body?: string; phaseTarget?: string; time?: number }
+      | undefined;
+    if (!t || (t.at !== 'altitude' && t.at !== 'near')) return undefined;
+    const time = trials.at(-1)?.blackbox?.[id]?.time ?? (c ?? m)!.time;
+    const seen = recordedState(time, plan);
+    if (t.at === 'altitude') {
+      const body = referenceBody(stage, seen?.position ?? stage.spawn.position, time, t.body);
+      if (!body) return undefined;
+      const h = t.altitude ?? 0;
+      return {
+        id,
+        kind: 'altitude' as const,
+        body,
+        centre: bodyPosition(stage, body, time),
+        radius: body.radius + h,
+        label: `높이 ${h.toFixed(2)} u`,
+      };
+    }
+    const b = stage.bodies.find((x) => x.id === t.phaseTarget),
+      o = stage.objects.find((x) => x.id === t.phaseTarget);
+    const centre = b
+      ? bodyPosition(stage, b, time)
+      : o
+        ? objectPosition(stage, o, time)
+        : undefined;
+    if (!centre) return undefined;
+    const d = t.altitude ?? 0;
+    return {
+      id,
+      kind: 'near' as const,
+      centre,
+      radius: d,
+      label: `거리 ${d.toFixed(2)} u`,
+    };
+  }
+  function ringAt(point: Vec) {
+    const ring = triggerRing();
+    if (!ring) return undefined;
+    const r = canvas.getBoundingClientRect();
+    const o = toScreen(ring.centre, camera, r.width, r.height);
+    const d = Math.hypot(point.x - o.x, point.y - o.y);
+    return Math.abs(d - ring.radius * camera.zoom) < 9 ? ring : undefined;
+  }
+  function dragRingTo(point: Vec) {
+    const ring = triggerRing();
+    if (!ring) return;
+    const r = canvas.getBoundingClientRect();
+    const o = toScreen(ring.centre, camera, r.width, r.height);
+    const d = Math.hypot(point.x - o.x, point.y - o.y) / camera.zoom;
+    const c = plan.engineCommands?.find((x) => x.id === ring.id),
+      m = plan.impulses.find((x) => x.id === ring.id);
+    const t = (c?.burn ?? c ?? m) as { altitude?: number } | undefined;
+    if (!t) return;
+    t.altitude =
+      ring.kind === 'altitude'
+        ? Math.max(0, Math.round((d - ring.body.radius) * 100) / 100)
+        : Math.max(0.01, Math.round(d * 100) / 100);
+  }
+  /** The angle from a heading's base direction to `dir`, + counter-clockwise, whole degrees
+   * (within 2° of the base snaps to it, so "exactly along" is easy to hit by hand). */
+  function angleFrom(
+    heading: NonNullable<RoutePlan['impulses'][number]['heading']>,
+    at: { position: Vec; velocity: Vec; time: number },
+    dir: Vec,
+  ) {
+    const base = resolveHeading(stage, at.position, at.velocity, at.time, { ...heading, angle: 0 }),
+      toward = resolveHeading(stage, at.position, at.velocity, at.time, { ...heading, angle: 90 });
+    const a =
+      (Math.atan2(dir.x * toward.x + dir.y * toward.y, dir.x * base.x + dir.y * base.y) * 180) /
+      Math.PI;
+    return Math.abs(a) < 2 ? 0 : Math.round(a);
+  }
   /** Set a planned change from the arrow head under the pointer. */
   function dragHandleTo(id: string, point: Vec) {
     const h = burnHandles().find((x) => x.id === id);
@@ -375,6 +532,17 @@ export function playScreen(app: App, args: PlayArgs, session?: FlightSession): S
     if (len < 4) return;
     const dir = scale(v, 1 / len);
     const round = (x: number) => Math.round(x * 1000) / 1000;
+    if (h.turn) {
+      const turn = plan.engineCommands?.find((c) => c.id === id);
+      if (!turn) return;
+      if (turn.direction) turn.direction = dir;
+      else if (turn.heading && h.before)
+        turn.heading = {
+          ...turn.heading,
+          angle: angleFrom(turn.heading, h.before, dir),
+        };
+      return;
+    }
     let dv = round(Math.max(0, (len - HANDLE_BASE) / pxPerDv));
     if (id === 'launch') {
       dv = Math.min(dv, stage.rules.launchLimit);
@@ -385,15 +553,7 @@ export function playScreen(app: App, args: PlayArgs, session?: FlightSession): S
     const push = plan.impulses.find((m) => m.id === id);
     const heading = command?.burn?.heading ?? push?.heading;
     let angle = heading?.angle ?? 0;
-    if (heading && heading.frame !== 'match' && h.before) {
-      const frame = orbitFrame(stage, h.before.position, h.before.velocity, h.before.time);
-      const base = headingIn(frame, { ...heading, angle: 0 }),
-        toward = headingIn(frame, { ...heading, angle: 90 });
-      angle =
-        (Math.atan2(dir.x * toward.x + dir.y * toward.y, dir.x * base.x + dir.y * base.y) * 180) /
-        Math.PI;
-      angle = Math.abs(angle) < 2 ? 0 : Math.round(angle);
-    }
+    if (heading && heading.frame !== 'match' && h.before) angle = angleFrom(heading, h.before, dir);
     if (command?.burn) {
       command.burn.dv = dv;
       if (command.burn.heading) command.burn.heading = { ...command.burn.heading, angle };
@@ -561,7 +721,8 @@ export function playScreen(app: App, args: PlayArgs, session?: FlightSession): S
           x: number;
           y: number;
         }
-      | { kind: 'burn'; id: string },
+      | { kind: 'burn'; id: string }
+      | { kind: 'ring'; id: string },
     ended = false,
     lastMiss: Miss | undefined,
     notebook = false,
@@ -838,6 +999,8 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight')}
             plan: trial.flightPlan,
             scheduled: trial.scheduledPlan,
             applied: new Set(trial.appliedIds),
+            // Each reservation drawn where it acted in that flight.
+            estimates: { ...trial.firedAt },
             time: replayCursor,
             recordedEnd: trial.duration,
             playing: replayPlaying,
@@ -857,6 +1020,7 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight')}
             time: run?.time ?? 0,
             ended,
             known: !run ? repeatsUntil() : undefined,
+            flightEvents: !run ? flightEvents() : undefined,
             estimates: run ? { ...run.firedAt } : planEstimates(),
             record: run
               ? {
@@ -1793,10 +1957,17 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight')}
     (e) => {
       canvas.focus();
       const grabbed = e.button === 0 && !run && replayIndex < 0 ? handleAt(coords(e)) : undefined;
+      const ring = e.button === 0 && !grabbed ? ringAt(coords(e)) : undefined;
       if (grabbed) {
         e.preventDefault();
+        e.stopPropagation();
         drag = { kind: 'burn', id: grabbed.id };
         activeHandle = grabbed.id;
+      } else if (ring) {
+        e.preventDefault();
+        // Keep the reservation's card open: the ring belongs to it.
+        e.stopPropagation();
+        drag = { kind: 'ring', id: ring.id };
       } else if (e.button === 0 || e.button === 1) {
         e.preventDefault();
         drag = { kind: 'pan', point: coords(e), x: camera.x, y: camera.y };
@@ -1813,10 +1984,18 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight')}
     'pointermove',
     (e) => {
       if (!drag) {
-        if (!run && replayIndex < 0) canvas.style.cursor = handleAt(coords(e)) ? 'grab' : '';
+        if (!run && replayIndex < 0)
+          canvas.style.cursor = handleAt(coords(e)) || ringAt(coords(e)) ? 'grab' : '';
         return;
       }
       const point = coords(e);
+      if (drag.kind === 'ring') {
+        canvas.style.cursor = 'grabbing';
+        dragRingTo(point);
+        timeline.refresh();
+        timeline.update();
+        return;
+      }
       if (drag.kind === 'burn') {
         canvas.style.cursor = 'grabbing';
         dragHandleTo(drag.id, point);
@@ -1832,11 +2011,19 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight')}
   canvas.addEventListener(
     'pointerup',
     (e) => {
+      if (drag?.kind === 'ring') {
+        canvas.style.cursor = '';
+        saveSession();
+        updateHud();
+        timeline.openItem(drag.id);
+      }
       if (drag?.kind === 'burn') {
         activeHandle = undefined;
         canvas.style.cursor = '';
         saveSession();
         updateHud();
+        // Show what the arrow set, in the reservation's own card.
+        timeline.openItem(drag.id);
       }
       drag = undefined;
       activePointers.delete(e.pointerId);
@@ -2049,6 +2236,10 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight')}
         controlledId,
         orbits: orbitSketches(visibleRun),
         burnHandles: { handles: burnHandles(), pxPerDv },
+        triggerRing: (() => {
+          const ring = triggerRing();
+          return ring && { ...ring, active: drag?.kind === 'ring' };
+        })(),
         miss:
           lastMiss && (!run || ended) && trials.length
             ? {

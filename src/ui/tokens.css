@@ -63,7 +63,8 @@
   /* ---------- Command colours: timeline chips and craft only ---------- */
   --cmd-ignite: #ef8a3c;
   --cmd-stop: #a3abab;
-  --cmd-turn: #3db6a6;
+  --teal-400: #3db6a6;
+  --cmd-turn: var(--teal-400);
   --cmd-separate: #a084d8;
   --cmd-push: #5eb2e8;
   --cmd-deploy: #e57fa9;

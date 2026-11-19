@@ -165,6 +165,10 @@
     width: 210px;
     height: 160px;
   }
+  #command-popover .dir-dial svg {
+    width: 168px;
+    height: 148px;
+  }
   #command-popover .engine-bench svg,
   #program-editor .engine-bench svg {
     width: 100%;

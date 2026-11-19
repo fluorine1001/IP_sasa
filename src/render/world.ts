@@ -52,6 +52,9 @@ export type DrawState = {
   orbits?: OrbitSketch[];
   /** Planned speed changes the player can drag on the map. */
   burnHandles?: { handles: BurnHandle[]; pxPerDv: number };
+  /** The open reservation's trigger distance as a ring to drag ("높이까지 내려오면",
+   * "목표에 다가가면"): a dashed circle at that distance from what it is measured from. */
+  triggerRing?: { centre: Vec; radius: number; label: string; active?: boolean };
   /** Last flight's closest pass to a missed target. */
   miss?: { craft: Vec; target: Vec; text: string };
 };
@@ -563,6 +566,33 @@ export function drawWorld(canvas: HTMLCanvasElement, s: DrawState) {
     ctx.arc(a.x, a.y, 4, 0, Math.PI * 2);
     ctx.stroke();
     leaderLabel(ctx, a, s.miss.text, palette.red200, b);
+    ctx.restore();
+  }
+  if (s.triggerRing && !foreground) {
+    const ring = s.triggerRing,
+      o = toScreen(ring.centre, c, w, h),
+      r = ring.radius * c.zoom;
+    ctx.save();
+    ctx.setLineDash([6, 5]);
+    for (const [color, width] of [
+      [palette.n950, ring.active ? 5 : 4],
+      [palette.teal400, ring.active ? 2.5 : 1.5],
+    ] as const) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.beginPath();
+      ctx.arc(o.x, o.y, Math.max(2, r), 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    haloText(
+      ctx,
+      ring.label,
+      { x: o.x, y: o.y - Math.max(2, r) - 8 },
+      palette.teal400,
+      'center',
+      'bold',
+    );
     ctx.restore();
   }
   if (s.burnHandles?.handles.length && !foreground)

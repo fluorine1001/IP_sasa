@@ -3,6 +3,9 @@ import { unchainPlan } from '../../src/stages/unchain';
 import { expect, type Page } from '@playwright/test';
 import { rmSync } from 'node:fs';
 import path from 'node:path';
+
+const selectedId = async (page: Page) =>
+  (await page.locator('#command-popover').getAttribute('data-id')) ?? '';
 import type { RoutePlan, Stage } from '../../src/world/types';
 
 /** Only for fresh UUIDs allocated by a test, never an existing authored stage.
@@ -167,17 +170,35 @@ async function enterEventPlan(page: Page, stage: Stage, plan: RoutePlan) {
       await choose(page, 'frame', 'map');
       await edit(page, 'angle', (Math.atan2(c.direction.y, c.direction.x) * 180) / Math.PI);
     }
-    // Reservations stand alone; only a cut carries a length after its own ignition.
-    if (trigger.at === 'after' && trigger.ref === 'launch' && !trigger.delay)
-      await choose(page, 'at', 'launch-end');
-    else if (trigger.at !== 'after') {
-      await choose(page, 'at', trigger.at ?? '');
-      if (await page.locator('#command-popover [data-edit="time"]').count())
-        await edit(page, 'time', c.time);
-    } else await edit(page, 'trigger-delay', trigger.delay ?? 0);
-    if (trigger.phaseTarget) await edit(page, 'phase-target', trigger.phaseTarget);
-    if (trigger.altitude !== undefined) await edit(page, 'trigger-height', trigger.altitude);
-    if (trigger.atAngle !== undefined) await edit(page, 'trigger-angle', trigger.atAngle);
+    // A cut carries its length; any other moment is set as dropping the chip on a timeline
+    // mark would (the marks appear after a flight, so tests set the moment directly).
+    if (trigger.at === 'after' && trigger.ref !== 'launch')
+      await edit(page, 'trigger-delay', trigger.delay ?? 0);
+    else if (trigger.at) {
+      await page.evaluate(
+        ([id, time, t]) =>
+          (
+            window as unknown as {
+              __setMoment: (id: string, time: number, t: Record<string, unknown>) => void;
+            }
+          ).__setMoment(id as string, time as number, t as Record<string, unknown>),
+        [
+          await selectedId(page),
+          c.time,
+          {
+            at: trigger.at,
+            ref: trigger.ref,
+            delay: trigger.delay,
+            altitude: trigger.altitude,
+            atAngle: trigger.atAngle,
+            phaseTarget: trigger.phaseTarget,
+            body: (trigger as { body?: string }).body,
+          },
+        ] as const,
+      );
+      await expect(page.locator('#command-popover .when-row')).toBeVisible();
+    } else if (await page.locator('#command-popover [data-edit="time"]').count())
+      await edit(page, 'time', c.time);
     const heading = c.burn?.heading ?? c.heading;
     if (heading && heading.frame !== 'map') await edit(page, 'tilt', heading.angle);
     if (c.burn) await edit(page, 'dv', c.burn.dv);

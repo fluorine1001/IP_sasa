@@ -41,6 +41,8 @@ export type Trial = {
   series?: Record<string, Record<string, MeasuredSeries>>;
   /** What each reservation actually met when it acted. */
   blackbox?: import('./blackbox').Blackbox;
+  /** When each reservation acted (event reservations included), for drawing it in place. */
+  firedAt?: Record<string, number>;
 };
 export const probeKey = (id: string) => 'probe:' + id;
 /** How many probes a player may set on any stage. */
@@ -146,6 +148,7 @@ export function recordTrial(run: Run, number: number): Trial {
     trail: structuredClone(run.trail),
     evidence: structuredClone(run.evidence),
     blackbox: structuredClone(run.blackbox ?? {}),
+    firedAt: { ...(run.firedAt ?? {}) },
     series: Object.fromEntries(
       Object.entries(run.goals)
         .filter(([, p]) => p.series)

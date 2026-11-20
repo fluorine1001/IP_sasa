@@ -548,8 +548,16 @@ export function humanRecovery(
         out.push({ knob, seen });
       }
     }
-    // Most responsive first: what improved the reading most, then what changed it most.
-    out.sort((a, b) =>
+    // Most responsive first. With a signed fact on the screen, what moved the fact that is
+    // furthest off ("0.62초 늦음") the most; otherwise what improved the reading most.
+    const main = Object.keys(from.signed).sort(
+      (x, y) => Math.abs(from.signed[y]) - Math.abs(from.signed[x]),
+    )[0];
+    const moved = (q: Seen) =>
+      main && q.signed[main] !== undefined ? Math.abs(q.signed[main] - from.signed[main]) : 0;
+    if (main && out.some((x) => moved(x.seen) > 1e-6))
+      out.sort((a, b) => moved(b.seen) - moved(a.seen));
+    else out.sort((a, b) =>
       better(a.seen.score, b.seen.score)
         ? -1
         : better(b.seen.score, a.seen.score)

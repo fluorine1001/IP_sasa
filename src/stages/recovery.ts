@@ -1,4 +1,6 @@
 import { execute } from '../world/engine';
+import { triggerReading } from '../world/heading';
+import type { Vec } from '../physics/vector';
 import { length } from '../physics/vector';
 import type { RoutePlan, Run, Stage } from '../world/types';
 import { earlyKnobs } from './region';
@@ -15,7 +17,10 @@ import { flightMisses } from '../world/miss';
 export type LaterKnob = {
   key: string;
   label: string;
+  /** A coarse step: what a drag moves deliberately. */
   step: number;
+  /** The fine step of "−/+" (hold to repeat), for the last approach. */
+  fine?: number;
   min: number;
   max: number;
   value: number;
@@ -35,12 +40,14 @@ export function laterKnobs(plan: RoutePlan): LaterKnob[] {
       <T>(f: (x: (typeof commands)[number]) => T) =>
       (p: RoutePlan) =>
         f(p.engineCommands![i]);
-    if (c.at === 'after' && c.delay !== undefined) {
+    // The launch burn's end has no delay control in the game (it is a moment).
+    if (c.at === 'after' && c.delay !== undefined && c.ref !== 'launch') {
       const length = isLength(c);
       out.push({
         key: `${c.id}.delay`,
         label: `${c.id} ${length ? '연소 길이' : '간격'}`,
         step: length ? Math.max(0.001, c.delay * 0.02) : 0.1,
+        fine: length ? Math.max(0.001, c.delay * 0.005) : 0.02,
         min: 0,
         max: 1e9,
         value: c.delay,
@@ -51,16 +58,40 @@ export function laterKnobs(plan: RoutePlan): LaterKnob[] {
         key: `${c.id}.time`,
         label: `${c.id} 시각`,
         step: 0.1,
+        fine: 0.02,
         min: 0,
         max: 1e9,
         value: c.time,
         set: (p, v) => at((x) => (x.time = Math.round(v * 100) / 100))(p),
+      });
+    if ((c.at === 'apo-height' || c.at === 'peri-height') && c.altitude !== undefined)
+      out.push({
+        key: `${c.id}.orbit`,
+        label: `${c.id} 끌 ${c.at === 'apo-height' ? '원점' : '근점'} 높이`,
+        step: 0.05,
+        fine: 0.01,
+        min: -1e9,
+        max: 1e9,
+        value: c.altitude,
+        set: (p, v) => at((x) => (x.altitude = Math.round(v * 1000) / 1000))(p),
+      });
+    if (c.at === 'speed' && c.altitude !== undefined)
+      out.push({
+        key: `${c.id}.speed`,
+        label: `${c.id} 끌 속력`,
+        step: 0.01,
+        fine: 0.002,
+        min: 0,
+        max: 1e9,
+        value: c.altitude,
+        set: (p, v) => at((x) => (x.altitude = Math.round(v * 1000) / 1000))(p),
       });
     if ((c.at === 'altitude' || c.at === 'near') && c.altitude !== undefined)
       out.push({
         key: `${c.id}.altitude`,
         label: `${c.id} 높이`,
         step: 0.02,
+        fine: 0.01,
         min: 0,
         max: 1e9,
         value: c.altitude,
@@ -72,13 +103,14 @@ export function laterKnobs(plan: RoutePlan): LaterKnob[] {
         key: `${c.id}.angle`,
         label: `${c.id} 방향`,
         step: 2,
+        fine: 0.5,
         min: -180,
         max: 180,
         value: h.angle,
         set: (p, v) =>
           at((x) => {
             const y = x.heading ?? x.burn?.heading;
-            if (y) y.angle = Math.round(v);
+            if (y) y.angle = Math.round(v * 2) / 2;
           })(p),
       });
     if (c.burn)
@@ -109,12 +141,13 @@ export function laterKnobs(plan: RoutePlan): LaterKnob[] {
         key: `${m.id}.angle`,
         label: `${m.id} 방향`,
         step: 2,
+        fine: 0.5,
         min: -180,
         max: 180,
         value: m.heading.angle,
-        set: (p, v) => (p.impulses[i].heading!.angle = Math.round(v)),
+        set: (p, v) => (p.impulses[i].heading!.angle = Math.round(v * 2) / 2),
       });
-    if (m.at === 'after' && m.delay !== undefined)
+    if (m.at === 'after' && m.delay !== undefined && m.ref !== 'launch')
       out.push({
         key: `${m.id}.delay`,
         label: `${m.id} 간격`,
@@ -129,6 +162,7 @@ export function laterKnobs(plan: RoutePlan): LaterKnob[] {
         key: `${m.id}.time`,
         label: `${m.id} 시각`,
         step: 0.1,
+        fine: 0.02,
         min: 0,
         max: 1e9,
         value: m.time,
@@ -220,7 +254,11 @@ export function steer(
   seed?: Seen,
   /** Give up after this many flights in a row that brought nothing closer (a person moves on). */
   patience = Infinity,
-): { won: boolean; flights: number; best: { plan: RoutePlan; seen: Seen } } {
+): {
+  won: boolean;
+  flights: number;
+  best: { plan: RoutePlan; seen: Seen; value: number };
+} {
   let flights = 0;
   const cache = new Map<number, Seen>();
   let bestK = 0,
@@ -231,7 +269,11 @@ export function steer(
   const result = (won: boolean) => {
     const plan2 = structuredClone(plan);
     if (bestK) knob.set(plan2, knob.value + bestK * knob.step);
-    return { won, flights, best: { plan: plan2, seen: bestSeen } };
+    return {
+      won,
+      flights,
+      best: { plan: plan2, seen: bestSeen, value: knob.value + bestK * knob.step },
+    };
   };
   const outside: Seen = { won: false, score: [-1, Infinity], signed: {} };
   const fly = (k: number): Seen => {
@@ -371,7 +413,9 @@ export function earlyAsKnobs(stage: Stage, plan: RoutePlan): LaterKnob[] {
   return earlyKnobs(stage, plan).map((k) => ({
     key: k.key,
     label: k.label,
+    // A drag moves 2° or 1% of the range deliberately; "−/+" then refine by 0.5° or 0.2%.
     step: k.key === 'launch.angle' || k.key === 'launch.window' ? 2 : (k.max - k.min) * 0.01,
+    fine: k.key === 'launch.angle' || k.key === 'launch.window' ? 0.5 : (k.max - k.min) * 0.002,
     min: k.min,
     max: k.max,
     value: k.value,
@@ -410,6 +454,18 @@ export function humanRecovery(
 ): { flights?: number; by?: string } {
   let spent = 0;
   const knobsOf = (p: RoutePlan) => [...earlyAsKnobs(stage, p), ...laterKnobs(p)];
+  // Drag first (coarse steps), then "−/+" from the closest value reached (fine steps).
+  const refine = (p: RoutePlan, knob: LaterKnob, from: Seen, seed?: Seen) => {
+    const r = steer(stage, p, knob, from, 10, seed, 3);
+    if (r.won || !knob.fine || knob.fine >= knob.step) return r;
+    const fine = { ...knob, step: knob.fine, value: r.best.value };
+    const f = steer(stage, r.best.plan, fine, r.best.seen, 8, undefined, 3);
+    return {
+      won: f.won,
+      flights: r.flights + f.flights,
+      best: better(f.best.seen.score, r.best.seen.score) ? f.best : r.best,
+    };
+  };
   const probe = (p: RoutePlan, from: Seen, skip?: string, keep?: (k: LaterKnob) => boolean) => {
     const out: { knob: LaterKnob; seen: Seen }[] = [];
     for (const knob of knobsOf(p)) {
@@ -445,7 +501,7 @@ export function humanRecovery(
     if (group) first.out.sort((a, b) => learned.indexOf(a.knob.key) - learned.indexOf(b.knob.key));
     for (const { knob, seen } of first.out.slice(0, 2)) {
       if (spent >= cap) return {};
-      const r = steer(stage, plan, knob, start, 10, seen, 3);
+      const r = refine(plan, knob, start, seen);
       spent += r.flights;
       log?.push(`${knob.label}: ${r.flights} ${r.won ? 'won' : ''}`);
       if (r.won) return { flights: spent, by: knob.key };
@@ -458,7 +514,7 @@ export function humanRecovery(
   if (second.won) return { flights: spent };
   for (const { knob, seen } of second.out.slice(0, 2)) {
     if (spent >= cap) return {};
-    const r = steer(stage, best.plan, knob, best.seen, 10, seen, 3);
+    const r = refine(best.plan, knob, best.seen, seen);
     spent += r.flights;
     log?.push(`then ${knob.label}: ${r.flights} ${r.won ? 'won' : ''}`);
     if (r.won) return { flights: spent, by: knob.key };
@@ -576,6 +632,137 @@ export function flattenPlan(
     if (fired[m.id] === undefined) return undefined;
     strip(m as unknown as Record<string, unknown>);
     m.time = fired[m.id];
+  }
+  return p;
+}
+
+/**
+ * Experiment (speed cut-off): every burn-length cut turned into "cut when the speed reaches
+ * what it was at that cut" in the reference flight (relative to the target when the burn
+ * matched one). Same flight; answers whether cutting on speed makes plans recoverable.
+ */
+export function speedCutPlan(stage: Stage, plan: RoutePlan): RoutePlan | undefined {
+  const run = execute(stage, plan, true);
+  const box = run.blackbox ?? {};
+  const p = structuredClone(plan);
+  const cs = p.engineCommands ?? [];
+  for (const c of cs) {
+    const light = cs.find((l) => l.id === c.ref && (l.throttle ?? 0) > 0);
+    if (!(c.throttle === 0 && c.at === 'after' && light)) continue;
+    const e = box[c.id];
+    if (!e) return undefined;
+    // A burn steered at a target is cut on the speed relative to it.
+    const turn = cs.find(
+      (t) => t.heading?.frame === 'match' && t.heading.targetId && t.time <= light.time + 1e-6,
+    );
+    const target = turn?.heading?.targetId;
+    const speed = target ? e.relSpeed : e.speed;
+    if (speed === undefined) return undefined;
+    c.at = 'speed';
+    c.altitude = Math.round(speed * 1000) / 1000;
+    c.phaseTarget = target;
+    // Read about the body it was read about then (a lander's moon, not the planet).
+    c.body = target ? undefined : e.body;
+    c.ref = undefined;
+    c.delay = undefined;
+    // Placed just after its ignition (the plan runs in order, so it waits for that one).
+    c.time = Math.round((light.time + 0.01) * 100) / 100;
+  }
+  return p;
+}
+
+/**
+ * Experiment (orbit cut-off): every burn-length cut becomes "cut when the orbit's far (or
+ * near) point reaches the height it had at that cut" in the reference flight — the point
+ * that moved most in the burn; a cut near the ground (a landing) cuts on speed instead.
+ */
+export function orbitCutPlan(stage: Stage, plan: RoutePlan): RoutePlan | undefined {
+  const run = execute(stage, plan, true);
+  const box = run.blackbox ?? {};
+  const p = structuredClone(plan);
+  const cs = p.engineCommands ?? [];
+  for (const c of cs) {
+    const light = cs.find((l) => l.id === c.ref && (l.throttle ?? 0) > 0);
+    if (!(c.throttle === 0 && c.at === 'after' && light)) continue;
+    const e = box[c.id],
+      e0 = box[light.id];
+    if (!e?.position || !e.velocity || !e0?.position || !e0.velocity || !e.body) return undefined;
+    const body = stage.bodies.find((b) => b.id === e.body);
+    if (!body) return undefined;
+    const reading = (q: { position?: Vec; origin?: Vec; velocity?: Vec; time: number }) =>
+      triggerReading(stage, q.origin ?? q.position!, q.velocity!, q.time, undefined, body.id);
+    const r1 = reading(e),
+      r0 = reading(e0);
+    const turn = cs.find(
+      (t) => t.heading?.frame === 'match' && t.heading.targetId && t.time <= light.time + 1e-6,
+    );
+    if ((e.height ?? Infinity) < 0.6 || turn) {
+      const target = turn?.heading?.targetId;
+      const speed = target ? e.relSpeed : e.speed;
+      if (speed === undefined) return undefined;
+      Object.assign(c, {
+        at: 'speed',
+        altitude: Math.round(speed * 1e5) / 1e5,
+        phaseTarget: target,
+        body: target ? undefined : e.body,
+      });
+    } else {
+      // Watch the far side of the orbit: a burn moves the apsis opposite to where it happens.
+      // Near the craft the nearer apsis barely moves, and it can swap names mid-burn.
+      const h = e.height ?? 0;
+      const apoGap = Math.abs(Math.min(1e3, r1.apoHeight ?? 1e3) - h),
+        periGap = Math.abs((r1.periHeight ?? 0) - h);
+      void r0;
+      const apo = apoGap > periGap && (r1.apoHeight ?? 1e9) < 1e8;
+      const v = apo ? r1.apoHeight! : r1.periHeight!;
+      Object.assign(c, {
+        at: apo ? 'apo-height' : 'peri-height',
+        altitude: Math.round(v * 1e5) / 1e5,
+        body: body.id,
+      });
+    }
+    c.ref = undefined;
+    c.delay = undefined;
+    c.time = Math.round((light.time + 0.01) * 100) / 100;
+  }
+  return calibrate(stage, p, run.firedAt ?? {}, plan);
+}
+
+/**
+ * A different step split changes the integrated path by a hair, and knife-edge missions feel
+ * it; so each converted cut, in order, gets the value at which it fires when the reference did.
+ */
+function calibrate(stage: Stage, p: RoutePlan, want: Record<string, number>, original: RoutePlan) {
+  const cuts = (p.engineCommands ?? [])
+    .filter((c) => (c.at === 'speed' || c.at?.endsWith('-height')) && want[c.id] !== undefined)
+    .sort((a, b) => want[a.id]! - want[b.id]!);
+  for (const c of cuts) {
+    const at = (v: number) => {
+      c.altitude = v;
+      return execute(stage, p, false).firedAt?.[c.id] ?? Infinity;
+    };
+    const v0 = c.altitude!,
+      goal = want[c.id]!;
+    // Bracket, then bisect: the fire time moves monotonically with the value near the reference.
+    const rising = at(v0 * 0.999) < at(v0 * 1.001);
+    let lo = v0,
+      hi = v0;
+    // Widen until the reference time is inside: lo fires earlier, hi later.
+    for (let k = 1.002; k < 1.2 && at(lo) >= goal; k *= 1.5) lo = rising ? v0 / k : v0 * k;
+    for (let k = 1.002; k < 1.2 && at(hi) < goal; k *= 1.5) hi = rising ? v0 * k : v0 / k;
+    for (let i = 0; i < 40; i++) {
+      const mid = (lo + hi) / 2;
+      if (at(mid) < goal) lo = mid;
+      else hi = mid;
+    }
+    c.altitude = (lo + hi) / 2;
+    const best = c.altitude;
+    // Where the integrator's step split makes the fire time jump past the reference, the cut
+    // keeps its clock form: the comparison is then about the other cuts only.
+    if (Math.abs(at(best) - goal) > 1e-5) {
+      const old = original.engineCommands?.find((o) => o.id === c.id);
+      if (old) Object.assign(c, { altitude: undefined, phaseTarget: undefined, body: undefined }, old);
+    } else c.altitude = best;
   }
   return p;
 }

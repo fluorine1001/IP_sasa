@@ -8,8 +8,8 @@
 
   body.game-ui .flight-deck #flight-timeline {
     --ruler: 22px;
-    --lane-h: 30px;
-    --chip-h: 26px;
+    --lane-h: 36px;
+    --chip-h: 31px;
     --band-h: 22px;
   }
   body.game-ui .flight-deck #flight-timeline .timeline-track {
@@ -617,9 +617,13 @@
     inset: 0;
     pointer-events: none;
   }
+  /* With flight moments, the ruler gains a second row for their words. */
+  body.game-ui .flight-deck #flight-timeline .timeline-track.has-moments {
+    --ruler: 46px;
+  }
   body.game-ui .flight-deck #flight-timeline .moment {
     position: absolute;
-    top: 2px;
+    top: 22px;
     bottom: 0;
     width: 0;
     border-left: 1.5px solid color-mix(in srgb, var(--moment, var(--sky-400)) 70%, transparent);
@@ -631,15 +635,16 @@
   body.game-ui .flight-deck #flight-timeline .moment span {
     position: absolute;
     top: 0;
-    left: 2px;
+    left: 4px;
     z-index: 1;
-    padding: 0 4px;
+    padding: 3px 8px;
     border-radius: 4px;
-    background: color-mix(in srgb, var(--n-950) 80%, transparent);
-    color: var(--moment, var(--sky-400));
+    /* Dark word on the moment's own colour: legible on any track. */
+    color: var(--n-950);
+    background: var(--moment, var(--sky-400));
     font-size: var(--fs-xs);
     font-weight: 800;
-    line-height: 14px;
+    line-height: 16px;
     white-space: nowrap;
   }
   body.game-ui .flight-deck #flight-timeline .moment.apoapsis,
@@ -655,13 +660,26 @@
   body.game-ui .flight-deck #flight-timeline .moment.low {
     --moment: var(--green-400);
   }
-  /* While a chip is dragged over a moment, that moment lights up. */
-  body.game-ui .flight-deck #flight-timeline .moment.snap {
-    border-left-width: 3px;
-    border-left-style: solid;
+}
+
+@layer legacy {
+  /* A moment after this plan's first change: from a flight this plan no longer repeats. */
+  body.game-ui .flight-deck #flight-timeline .moment.stale {
+    border-left-style: dotted;
   }
-  body.game-ui .flight-deck #flight-timeline .moment.snap span {
-    background: var(--moment, var(--sky-400));
-    color: var(--n-950);
+  body.game-ui .flight-deck #flight-timeline .moment.stale span {
+    background: var(--n-400);
+  }
+  /* A chip matched to a flight moment carries a pin. */
+  body.game-ui .flight-deck #flight-timeline .timeline-event.matched::after {
+    content: '';
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--sky-400);
+    box-shadow: 0 0 0 2px var(--n-950);
   }
 }

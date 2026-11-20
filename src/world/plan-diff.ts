@@ -80,8 +80,12 @@ export function planChanges(
     if ((x.at ?? '') !== (y.at ?? '')) return;
     if (!x.at) number(name + ' 시각', tx, ty);
     else if (x.at === 'after') optional(name + ' 간격', x.delay, y.delay);
-    else if (x.at === 'altitude' || x.at === 'near')
-      optional(name + (x.at === 'near' ? ' 거리' : ' 높이'), x.altitude, y.altitude);
+    else if (x.at === 'altitude' || x.at === 'near' || x.at === 'speed')
+      optional(
+        name + (x.at === 'near' ? ' 거리' : x.at === 'speed' ? ' 끌 속력' : ' 높이'),
+        x.altitude,
+        y.altitude,
+      );
     else if (x.at === 'angle' || x.at === 'phase') optional(name + ' 각도', x.atAngle, y.atAngle);
     // A trigger armed after another reservation waits from there: its clock is not a value.
     if (x.at && x.at !== 'after' && !x.ref && !y.ref) number(name + ' 거는 시각', tx, ty);

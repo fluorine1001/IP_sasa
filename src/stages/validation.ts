@@ -620,9 +620,18 @@ function validTrigger(t: {
   if (t.body !== undefined && typeof t.body !== 'string') return false;
   if (t.at === undefined) return t.altitude === undefined;
   if (
-    !['apoapsis', 'periapsis', 'altitude', 'after', 'angle', 'phase', 'near'].includes(
-      t.at as string,
-    )
+    ![
+      'apoapsis',
+      'periapsis',
+      'altitude',
+      'after',
+      'angle',
+      'phase',
+      'near',
+      'speed',
+      'apo-height',
+      'peri-height',
+    ].includes(t.at as string)
   )
     return false;
   if (t.at === 'near')
@@ -630,6 +639,9 @@ function validTrigger(t: {
       Number.isFinite(t.altitude) && (t.altitude as number) > 0 && typeof t.phaseTarget === 'string'
     );
   if (t.at === 'altitude') return Number.isFinite(t.altitude) && (t.altitude as number) >= 0;
+  // 'speed' stores the speed (u/s) in `altitude`; with `phaseTarget`, relative to it.
+  if (t.at === 'speed' || t.at === 'apo-height' || t.at === 'peri-height')
+    return Number.isFinite(t.altitude) && (t.altitude as number) >= 0;
   if (t.at === 'after')
     return typeof t.ref === 'string' && Number.isFinite(t.delay) && (t.delay as number) >= 0;
   if (t.at === 'angle') return Number.isFinite(t.atAngle);

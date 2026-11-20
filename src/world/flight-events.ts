@@ -142,35 +142,38 @@ export function estimatedEvents(
 }
 
 /**
- * The trigger that puts a reservation on `event`: it waits from a moment after the
- * previous event of the same kind (so "the first one after" is this one).
+ * The trigger that matches a reservation to `event`. It waits from `arm` (the planner
+ * passes the reservation just ahead of it, so "the next apoapsis after that one"); with
+ * no `arm`, from the moment after the previous event of the same kind.
  */
 export function triggerFor(
   event: FlightEvent,
   all: FlightEvent[],
   current?: { altitude?: number },
+  arm?: number,
 ) {
   const before = all
     .filter((e) => e.kind === event.kind && e.time < event.time - 1e-6 && e.target === event.target)
     .at(-1);
-  const arm = Math.round((before ? (before.time + event.time) / 2 : event.time * 0.5) * 100) / 100;
+  const from =
+    arm ?? Math.round((before ? (before.time + event.time) / 2 : event.time * 0.5) * 100) / 100;
   if (event.kind === 'launch-end')
     return { time: event.time, at: 'after' as const, ref: 'launch', delay: 0 };
   if (event.kind === 'near')
     return {
-      time: arm,
+      time: from,
       at: 'near' as const,
       phaseTarget: event.target,
-      // A pass that came within some distance: wait for a little more than that.
+      // "Within this distance": a little more than that pass came, so it acts on the way in.
       altitude:
         current?.altitude ?? Math.max(0.02, Math.round((event.gap ?? 0.1) * 1.5 * 100) / 100),
     };
   if (event.kind === 'low')
     return {
-      time: arm,
+      time: from,
       at: 'altitude' as const,
       body: event.body,
-      altitude: current?.altitude ?? 0.3,
+      altitude: current?.altitude ?? LOW_HEIGHT,
     };
-  return { time: arm, at: event.kind, body: event.body };
+  return { time: from, at: event.kind, body: event.body };
 }

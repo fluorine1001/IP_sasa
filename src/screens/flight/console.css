@@ -356,7 +356,7 @@
     top: 62px;
     right: 22px;
     width: min(440px, calc(100vw - 44px));
-    max-height: calc(100vh - var(--deck-offset, 195px) - 72px);
+    max-height: calc(100vh - var(--deck-offset, 195px) - 86px);
     background: var(--n-700);
     color: var(--n-100);
     border-color: var(--n-300);

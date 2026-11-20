@@ -14,6 +14,8 @@ import type { Run, Stage } from './types';
 export type BlackboxEntry = {
   time: number;
   position?: Vec;
+  /** The point triggers watch (the craft's reference point, not its drawn centre). */
+  origin?: Vec;
   velocity?: Vec;
   burnDirection?: Vec;
   /** Whether the observed osculating orbit is closed in the current influence frame. */
@@ -90,6 +92,7 @@ export function recordBlackbox(run: Run, stage: Stage) {
     const entry: BlackboxEntry = { time };
     if (actor) {
       entry.position = { ...craftCenter(stage, run, actorId) };
+      entry.origin = { ...actor.position };
       entry.velocity = { ...actor.velocity };
       const body = referenceBody(
         stage,

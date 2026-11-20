@@ -560,6 +560,15 @@ export function flightTimeline(
               !!(('burn' in source && source.burn?.at) || source.at) &&
               state.estimates?.[id] === undefined,
             performed = e.id === 'launch' || (state.applied?.has(id) && !waiting),
+            matched =
+              !!source &&
+              !!(('burn' in source && source.burn?.at) || source.at) &&
+              !(
+                'throttle' in source &&
+                source.throttle === 0 &&
+                source.at === 'after' &&
+                source.ref !== 'launch'
+              ),
             // Done once the clock passes where it acted (an event reservation acts later than placed).
             applied = performed && at <= state.time + 1e-8;
           const result =
@@ -605,6 +614,8 @@ export function flightTimeline(
             (e.id === 'launch' ? ' fixed' : '') +
             (state.phase !== 'plan' ? (applied ? ' executed' : ' pending') : '') +
             (state.estimates?.[e.id] !== undefined && state.phase === 'plan' ? ' estimated' : '') +
+            // Matched to a flight moment (not a clock time): a pin on the chip says so.
+            (matched ? ' matched' : '') +
             '" style="left:' +
             Math.min(100, (at / duration) * 100) +
             '%;--lane:' +
@@ -643,13 +654,21 @@ export function flightTimeline(
       // The flight's moments (apsis, launch end, closest pass, descent): drop a chip on one
       // to put the reservation on that moment. Thin marks with a short word; dashed = estimate.
       const moments = state.phase === 'plan' ? (state.flightEvents ?? []) : [];
+      // Their words sit in a row of their own under the ruler; a word that would run into the
+      // one before it is left out (its line and tooltip stay).
+      const trackPx = el('timeline-track').clientWidth || 1000;
+      let wordEnd = -Infinity;
       el('timeline-moments').innerHTML = moments
         .filter((m) => m.time <= duration)
-        .map(
-          (m) =>
-            `<i class="moment ${m.kind}${m.estimate ? ' estimate' : ''}" data-moment="${moments.indexOf(m)}" style="left:${(m.time / duration) * 100}%" title="${escape(m.label)} · ${m.time.toFixed(1)}초${m.estimate ? ' (추정)' : ''}"><span>${escape(m.label.replace(/ 최근접$/, ' 근접'))}</span></i>`,
-        )
+        .map((m) => {
+          const word = m.label.replace(/ 최근접$/, ' 근접');
+          const x = (m.time / duration) * trackPx,
+            fits = x > wordEnd + 6;
+          if (fits) wordEnd = x + textWidth(word) + 18;
+          return `<i class="moment ${m.kind}${m.estimate ? ' estimate' : ''}${!m.estimate && m.time > (state.known ?? Infinity) + 1e-9 ? ' stale' : ''}" data-moment="${moments.indexOf(m)}" style="left:${(m.time / duration) * 100}%" title="${escape(m.label)} · ${m.time.toFixed(1)}초${m.estimate ? ' (추정)' : ''}">${fits ? `<span>${escape(word)}</span>` : ''}</i>`;
+        })
         .join('');
+      el('timeline-track').classList.toggle('has-moments', moments.length > 0);
       el('timeline-track').style.setProperty('--lanes', String(usedLanes));
       el('timeline-track').classList.toggle('compact-chips', compact);
       // Engine-on stretches, coloured by the stage that burns. Bookkeeping, not a forecast.

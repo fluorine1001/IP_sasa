@@ -28,6 +28,7 @@ import {
   resolveHeadingNear,
   triggerFired,
   triggerReading,
+  watched,
   triggerOf,
   settleBody,
 } from './heading';
@@ -366,12 +367,34 @@ function fireArmedCommands(run: Run, stage: Stage) {
       armed.trigger.body,
     );
     const fired = triggerFired(armed.trigger, armed.last, now, run.firedAt);
+    armed.prev = armed.last;
     armed.last = now;
     if (!fired) continue;
     run.armedCommands = run.armedCommands.filter((a) => a !== armed);
     if (!applyEngine(run, stage, armed.command)) return false;
   }
   return true;
+}
+/**
+ * When an armed speed cut-off will be reached, extrapolated from the speed's change over the
+ * last step: the step is cut short there, so the engine stops at the set speed, not up to a
+ * step later. Re-estimated every step, so it closes in on the crossing.
+ */
+function nextSpeedCrossing(run: Run): number {
+  let next = Infinity;
+  for (const a of run.armedCommands ?? []) {
+    if (!a.last || !a.prev) continue;
+    const s1 = watched(a.trigger.at, a.last),
+      s0 = watched(a.trigger.at, a.prev),
+      dt = a.last.time - a.prev.time;
+    if (s1 === undefined || s0 === undefined || dt <= 1e-9 || s1 > 1e8 || s0 > 1e8) continue;
+    const rate = (s1 - s0) / dt,
+      left = (a.trigger.altitude ?? 0) - s1;
+    if (Math.abs(rate) < 1e-12 || Math.sign(left) !== Math.sign(rate)) continue;
+    const t = run.time + left / rate;
+    if (t > run.time + 1e-7) next = Math.min(next, t);
+  }
+  return next;
 }
 /** Holds follow their frame; a turn is finished once its part points the commanded way. */
 function settleTurns(run: Run, stage: Stage) {
@@ -625,6 +648,7 @@ export function tick(
         remaining,
         gridGap,
         nextCommand - run.time,
+        nextSpeedCrossing(run) - run.time,
         missionTimeLimit(stage) - run.time,
       );
       if (slice < 1e-9) {

@@ -14,7 +14,7 @@ import type { Run } from './types';
  * This is a calculation the player reads, never a forecast of the real flight. */
 import { launchFraction } from './program';
 import { add, dot, length, scale, sub, type Vec } from '../physics/vector';
-import { bodyPosition, bodyVelocity } from './celestial';
+import { bodyPosition, bodyVelocity, objectVelocity } from './celestial';
 import { dominantBody } from './conic';
 import {
   apsisFrame,
@@ -65,7 +65,15 @@ export type PlannedChange = {
   trigger?: TriggerSpec;
   label: string;
   /** An engine burn of finite length: integrated, not applied at once. */
-  burn?: { thrust: number; mass: number; exhaust: number; seconds: number; fuel?: number };
+  burn?: {
+    thrust: number;
+    mass: number;
+    exhaust: number;
+    seconds: number;
+    fuel?: number;
+    /** Cut when the speed reaches this (about `body`, or relative to `target`), not by time. */
+    untilSpeed?: { value: number; target?: string; body?: string };
+  };
 };
 
 /** The craft's planned Δv changes in time order (burns of the craft and cold-gas pushes). */
@@ -128,8 +136,16 @@ function enginePairs(stage: Stage | undefined, plan: RoutePlan): PlannedChange[]
       craft.find((x) => x.throttle === 0 && x.at === 'after' && x.ref === light.id) ??
       order.find((x) => x.throttle === 0 && x.time > light.time && x.at !== 'after');
     if (!cut) continue;
-    const length =
-      cut.at === 'after' && cut.ref === light.id ? (cut.delay ?? 0) : cut.time - light.time;
+    // A speed cut-off: burn until the speed reaches its value (capped by the fuel).
+    const untilSpeed =
+      cut.at === 'speed'
+        ? { value: cut.altitude ?? 0, target: cut.phaseTarget, body: cut.body }
+        : undefined;
+    const length = untilSpeed
+      ? 1e4
+      : cut.at === 'after' && cut.ref === light.id
+        ? (cut.delay ?? 0)
+        : cut.time - light.time;
     // The turn it follows: the one it is chained to, else the latest turn before it.
     const turn =
       craft.find((x) => x.id === light.ref && (x.heading || x.direction)) ??
@@ -158,6 +174,7 @@ function enginePairs(stage: Stage | undefined, plan: RoutePlan): PlannedChange[]
         exhaust: part.exhaustSpeed,
         seconds,
         fuel: availableFuel,
+        untilSpeed,
       },
     });
   }
@@ -272,7 +289,23 @@ function finiteBurn(
       ? resolveHeading(stage, p, v, t, change.heading)
       : (change.vector ?? { x: 1, y: 0 }));
   const end = t + b.seconds;
+  // The speed a speed cut-off watches: about the body, or relative to its target.
+  const speedNow = (pos: Vec, vel: Vec, time: number) => {
+    const u = b.untilSpeed!;
+    const w = worldAt(time);
+    const tb = u.target ? w.bodies.find((q) => q.id === u.target) : undefined,
+      to = u.target ? w.objects.find((q) => q.id === u.target) : undefined;
+    const ref = tb
+      ? bodyVelocity(w, tb, time)
+      : to
+        ? objectVelocity(w, to, time)
+        : bodyVelocity(w, w.bodies.find((q) => q.id === (u.body ?? body.id)) ?? body, time);
+    void pos;
+    return length(sub(vel, ref));
+  };
+  let lastSpeed = b.untilSpeed ? speedNow(p, v, t) : 0;
   while (t < end - 1e-10) {
+    if (b.untilSpeed && remainingFuel <= 1e-12) break;
     if (calculationBoundary(worldAt(t), p, t, body.id, s.halfHull)) return undefined;
     const dt = Math.min(end - t, nextPhysicsBoundary(t) - t);
     const base = sub(p, scale(direction, s.halfHull ?? 0));
@@ -302,6 +335,12 @@ function finiteBurn(
     v = add(bodyVelocity(afterWorld, afterBody, t + dt), rv);
     t += dt;
     if (calculationBoundary(worldAt(t), p, t, body.id, s.halfHull)) return undefined;
+    if (b.untilSpeed) {
+      const now = speedNow(p, v, t),
+        goal = b.untilSpeed.value;
+      if ((lastSpeed - goal) * (now - goal) <= 0 && lastSpeed !== now) break;
+      lastSpeed = now;
+    }
   }
   return {
     ...s,

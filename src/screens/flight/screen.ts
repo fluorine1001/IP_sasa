@@ -357,6 +357,7 @@ export function playScreen(app: App, args: PlayArgs, session?: FlightSession): S
     return 110 / ref;
   })();
   let activeHandle: string | undefined;
+  let hoverTime: number | undefined;
   type HandleSource = BurnHandle & { before?: { position: Vec; velocity: Vec; time: number } };
   function burnHandles(): HandleSource[] {
     if (run || replayIndex >= 0) return [];
@@ -1945,6 +1946,15 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight')}
     app.root.style.setProperty('--mission-bottom', bottom + 10 + 'px');
   });
   missionObserver.observe(app.root.querySelector('.mission-panel')!);
+  // A chip being placed or moved on the timeline: show that time on the map.
+  app.root.addEventListener(
+    'plan-hover',
+    (e) => {
+      const t = (e as CustomEvent<number | null>).detail;
+      hoverTime = typeof t === 'number' ? t : undefined;
+    },
+    { signal },
+  );
   canvas.addEventListener(
     'contextmenu',
     (e) => {
@@ -2236,6 +2246,22 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight')}
         controlledId,
         orbits: orbitSketches(visibleRun),
         burnHandles: { handles: burnHandles(), pxPerDv },
+        hoverCraft: (() => {
+          const last = trials.at(-1);
+          if (hoverTime === undefined || !last || run || replayIndex >= 0) return undefined;
+          const f = replayAt(
+            last.frames,
+            Math.min(hoverTime, last.duration),
+            last.flightPlan,
+            segmentLength(stage),
+          );
+          return f
+            ? {
+                position: f.position,
+                label: `${hoverTime.toFixed(2)}초 · ${last.number}차 비행`,
+              }
+            : undefined;
+        })(),
         triggerRing: (() => {
           const ring = triggerRing();
           return ring && { ...ring, active: drag?.kind === 'ring' };

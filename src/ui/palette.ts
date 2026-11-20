@@ -5,7 +5,7 @@ export const palette = {
   n950: '#090d20',
   n900: '#0e1430',
   n700: '#38415c',
-  n300: '#97a0b8',
+  n300: '#d3d9e6',
   n50: '#ffffff',
   amber400: '#f6b23c',
   green400: '#7fd35a',

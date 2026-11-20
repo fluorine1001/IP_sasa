@@ -331,6 +331,7 @@ export function triggerText(t: {
   if (t.at === 'angle') return `위치각 ${Math.round(t.atAngle ?? 0)}°에서 `;
   if (t.at === 'phase') return `목표 각도 ${Math.round(t.atAngle ?? 0)}°에서 `;
   if (t.at === 'near') return `목표 ${(t.altitude ?? 0).toFixed(2)} u 안에 들면 `;
+  if (t.at === 'speed') return `속력 ${(t.altitude ?? 0).toFixed(2)} u/s에서 `;
   return `이후 첫 ${apsisNames[t.at]}에서 `;
 }
 /** Δv as players type it: three decimals for small burns, two for large ones. */

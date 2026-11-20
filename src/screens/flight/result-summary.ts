@@ -148,7 +148,7 @@ export function resultSummary(
       ].join('')
     : '';
   const missBlock = m
-    ? `<section class="result-miss"><h3>${escape(m.targetName)}에서 빗나간 쪽</h3><div class="result-miss-body">${missFigure(m.outward, m.ahead, Math.max(m.targetRadius, 1e-3), 96, before)}<div class="result-miss-text">${missRows}</div></div></section>`
+    ? `<section class="result-miss"><h3>${escape(m.targetName)}에서 빗나간 쪽</h3><div class="result-miss-body">${missFigure(m.outward, m.ahead, Math.max(m.targetRadius, 1e-3), 132, before)}<div class="result-miss-text">${missRows}</div></div></section>`
     : '';
   // Reservations the flight never reached: a fact that often explains a flat result.
   const unfired = Object.entries(run.blackbox ?? {}).length

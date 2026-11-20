@@ -12,12 +12,14 @@
   body.game-ui {
     /* Roles' colours. Everything else derives from these. */
     --k-ink: #14172a;
-    --k-surface: #525d7c;
-    --k-raised: #66729a;
-    --k-sunk: #3a4362;
-    --k-head: #2b2950;
+    /* Dark surfaces so every text colour (white, dim, the light accents) reaches 7:1 and
+       stays apart from what it sits on (docs/design-system.md "가독성 하한"). */
+    --k-surface: #2b324a;
+    --k-raised: #384063;
+    --k-sunk: #232940;
+    --k-head: #1d2140;
     --k-text: #f6f3ff;
-    --k-dim: #d3d6ec;
+    --k-dim: #d3d9e6;
     --k-accent: #f2b13a;
     --k-accent-ink: #2a1c05;
     --k-select: #c93a72;

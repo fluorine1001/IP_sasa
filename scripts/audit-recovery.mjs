@@ -12,7 +12,8 @@ const server = await createServer({
 });
 try {
   const { parseStage } = await server.ssrLoadModule('/src/stages/validation.ts');
-  const { recovery, flattenPlan } = await server.ssrLoadModule('/src/stages/recovery.ts');
+  const { recovery, flattenPlan, speedCutPlan, orbitCutPlan } =
+    await server.ssrLoadModule('/src/stages/recovery.ts');
   const only = process.argv
     .find((s) => s.startsWith('--order='))
     ?.slice(8)
@@ -50,9 +51,13 @@ try {
     const human = process.argv.includes('--human');
     // --flat: every event/chain link pinned to its reference clock time (event-link measurement).
     const flat = process.argv.find((a) => a.startsWith('--flat'));
-    const plan = flat
-      ? flattenPlan(s, s.referencePlans[0], flat.split('=')[1] ?? 'all')
-      : s.referencePlans[0];
+    const plan = process.argv.includes('--orbit-cut')
+      ? orbitCutPlan(s, s.referencePlans[0])
+      : process.argv.includes('--speed-cut')
+        ? speedCutPlan(s, s.referencePlans[0])
+        : flat
+          ? flattenPlan(s, s.referencePlans[0], flat.split('=')[1] ?? 'all')
+          : s.referencePlans[0];
     if (!plan) {
       console.log(`${s.order}. ${s.title} · 평탄화 불가(기준 비행에서 실행 안 된 예약)`);
       continue;

@@ -1,6 +1,6 @@
 import { add, dot, length, scale, sub, type Vec } from '../physics/vector';
 import { bodyPosition, bodyVelocity, objectVelocity, objectPosition } from './celestial';
-import { dominantBody } from './conic';
+import { conicAround, dominantBody } from './conic';
 import type { Stage } from './types';
 
 /**
@@ -30,7 +30,20 @@ export type Heading = {
  * on the orbit (or to the reservation before it) rather than to a clock time, so
  * changing an earlier reservation does not move where a later one acts.
  */
-export type Apsis = 'apoapsis' | 'periapsis' | 'altitude' | 'after' | 'angle' | 'phase' | 'near';
+export type Apsis =
+  | 'apoapsis'
+  | 'periapsis'
+  | 'altitude'
+  | 'after'
+  | 'angle'
+  | 'phase'
+  | 'near'
+  /** The speed reaching a set value (in `altitude`), about the body or relative to `phaseTarget`. */
+  | 'speed'
+  /** The orbit's far / near point reaching a set height (in `altitude`) above the body:
+   * the cut-off a launch uses to stop on the orbit it wants (orbit insertion). */
+  | 'apo-height'
+  | 'peri-height';
 export const apsisNames: Record<Apsis, string> = {
   apoapsis: '원점',
   periapsis: '근점',
@@ -40,6 +53,9 @@ export const apsisNames: Record<Apsis, string> = {
   angle: '위치각',
   phase: '목표 각도',
   near: '목표 접근',
+  speed: '속력',
+  'apo-height': '원점 높이',
+  'peri-height': '근점 높이',
 };
 /** Everything a trigger needs; stored on the reservation. */
 export type TriggerSpec = {
@@ -64,6 +80,11 @@ export type TriggerReading = {
   phase?: number;
   /** Distance to the phase/near target. */
   gap?: number;
+  /** Speed about the reference body, or relative to the phase/near target when one is set. */
+  speed?: number;
+  /** The osculating orbit's far and near points as heights above the body (far: 1e9 when it escapes). */
+  apoHeight?: number;
+  periHeight?: number;
 };
 function objectPositionOf(stage: Stage, o: Stage['objects'][number], time: number) {
   return objectPosition(stage, o, time);
@@ -100,6 +121,7 @@ export function triggerReading(
   const height = f.body ? length(r) - f.body.radius : Infinity;
   const angle = (Math.atan2(r.y, r.x) * 180) / Math.PI;
   let phase: number | undefined, gap: number | undefined;
+  let speed = length(sub(velocity, f.body ? bodyVelocity(stage, f.body, time) : { x: 0, y: 0 }));
   if (phaseTarget) {
     const b = stage.bodies.find((x) => x.id === phaseTarget);
     const o = stage.objects.find((x) => x.id === phaseTarget);
@@ -108,9 +130,38 @@ export function triggerReading(
       const q = sub(p, centre);
       phase = wrap180((Math.atan2(q.y, q.x) * 180) / Math.PI - angle);
       gap = length(sub(position, p));
+      const v = b ? bodyVelocity(stage, b, time) : objectVelocity(stage, o!, time);
+      speed = length(sub(velocity, v));
     }
   }
-  return { body: f.body?.id, radial: f.radialSpeed, height, time, angle, phase, gap };
+  let apoHeight: number | undefined, periHeight: number | undefined;
+  if (f.body) {
+    const c = conicAround(f.body, centre, bodyVelocity(stage, f.body, time), position, velocity);
+    apoHeight = Number.isFinite(c.apoapsis) ? c.apoapsis - f.body.radius : 1e9;
+    periHeight = c.periapsis - f.body.radius;
+  }
+  return {
+    body: f.body?.id,
+    radial: f.radialSpeed,
+    height,
+    time,
+    angle,
+    phase,
+    gap,
+    speed,
+    apoHeight,
+    periHeight,
+  };
+}
+/** The value a value-reaching trigger watches. */
+export function watched(at: Apsis, r: TriggerReading): number | undefined {
+  return at === 'speed'
+    ? r.speed
+    : at === 'apo-height'
+      ? r.apoHeight
+      : at === 'peri-height'
+        ? r.periHeight
+        : undefined;
 }
 /** True when an armed trigger fires between the previous reading and this one. */
 export function triggerFired(
@@ -125,6 +176,14 @@ export function triggerFired(
   if (t.at === 'after') {
     const done = t.ref ? firedAt?.[t.ref] : undefined;
     return done !== undefined && now.time >= done + (t.delay ?? 0) - 1e-9;
+  }
+  // The speed reaching a set value: crossing it either way (a burn speeding up or braking).
+  if (t.at === 'speed' || t.at === 'apo-height' || t.at === 'peri-height') {
+    const a = before && watched(t.at, before),
+      b = watched(t.at, now);
+    if (a === undefined || b === undefined) return false;
+    const v = t.altitude ?? 0;
+    return (a - v) * (b - v) <= 0 && a !== b;
   }
   if (!before || before.body !== now.body) return false;
   if (t.at === 'angle' || t.at === 'phase') {

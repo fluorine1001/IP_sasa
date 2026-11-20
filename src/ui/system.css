@@ -244,8 +244,8 @@
   }
   body.game-ui .result-miss .fig-miss {
     flex: none;
-    width: 88px;
-    height: 88px;
+    width: 132px;
+    height: 132px;
   }
 
   /* ---------- Type floor: nothing under --fs-1 (15px), small print included ---------- */
@@ -478,6 +478,45 @@
   .flight-record td {
     color: var(--n-100);
   }
+  .cut-mode {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    padding: 3px;
+    border-radius: 9px;
+    background: var(--n-900);
+  }
+  .cut-mode button {
+    padding: 5px 8px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--n-200);
+    font-weight: 700;
+  }
+  .cut-mode button[aria-pressed='true'] {
+    background: var(--n-700);
+    color: var(--n-50);
+  }
+  .match-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .match-row > span {
+    width: 100%;
+    color: var(--n-300);
+    font-size: var(--fs-1);
+  }
+  .match-row button {
+    padding: 3px 8px;
+    border-radius: 999px;
+    border: 1.5px solid var(--sky-400);
+    background: transparent;
+    color: var(--sky-200);
+    font-size: var(--fs-1);
+  }
   .when-row {
     display: flex;
     align-items: center;
@@ -528,8 +567,8 @@
     stroke-dasharray: 3 4;
   }
   .dir-dial .dial-ref-label {
-    fill: var(--n-300);
-    font-size: 12px;
+    fill: var(--t-dim);
+    font-size: 17px;
   }
   .dir-dial .dial-set {
     stroke: var(--teal-400);
@@ -965,5 +1004,52 @@
   }
   #timeline-confidence i {
     font-style: normal;
+  }
+}
+
+/* ==========================================================================
+   Spacing rules (docs/design-system.md "여백"). Every value control is the same: a label
+   line (name left, value right), then "−" slider "+" with room around them. Range end
+   labels are gone: the value is already in the label line.
+   ========================================================================== */
+@layer components {
+  body.game-ui .range-ends {
+    display: none;
+  }
+  body.game-ui .nudge-row {
+    display: flex;
+    align-items: center;
+    gap: var(--gap-inline);
+    margin-top: var(--sp-2);
+  }
+  body.game-ui .nudge-row .nudge {
+    flex: none;
+    width: 34px;
+    min-height: 34px;
+    padding: 0;
+    font-size: var(--fs-3);
+    line-height: 1;
+  }
+  body.game-ui #command-popover label.dv-field,
+  body.game-ui #command-popover .pick,
+  body.game-ui #command-popover .when-row,
+  body.game-ui #command-popover .match-row,
+  body.game-ui #command-popover .cut-mode,
+  body.game-ui #command-popover .dir-dial,
+  body.game-ui #command-popover .flight-record {
+    margin-block: var(--gap-stack);
+  }
+  body.game-ui #command-popover .when-row,
+  body.game-ui #command-popover .flight-record {
+    padding: var(--sp-2) var(--sp-3);
+  }
+  body.game-ui #command-popover .when-note {
+    margin-top: calc(-1 * var(--sp-2));
+    line-height: 1.5;
+  }
+  body.game-ui .match-row button,
+  body.game-ui .cut-mode button {
+    padding: var(--pad-box-y) var(--pad-box-x);
+    min-height: 34px;
   }
 }

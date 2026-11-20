@@ -148,7 +148,8 @@ export const stageColor = (index: number) => STAGE_COLORS[index % STAGE_COLORS.l
 export function textWidth(text: string) {
   let w = 0;
   for (const ch of text)
-    w += /[가-힣]/.test(ch) ? 14 : /[0-9.%°+−-]/.test(ch) ? 8.6 : ch === ' ' ? 4 : 8;
+    // Widths at the chip's 18px type.
+    w += /[가-힣]/.test(ch) ? 17 : /[0-9.%°+−-]/.test(ch) ? 10.3 : ch === ' ' ? 5 : 9.6;
   return w;
 }
 

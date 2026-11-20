@@ -1,7 +1,10 @@
 // Usage: npm run dev, then AUDIT_URL=http://127.0.0.1:5173/ node scripts/readability-audit.mjs [desk|phone] [screen,...]
-// Readability audit: every visible text element on each screen, its font size and WCAG
-// contrast against the nearest opaque background. Flags < 13px and contrast below
-// 4.5:1 (3:1 for large text: >= 24px, or >= 18.66px bold).
+// Readability audit (docs/design-system.md "가독성 하한"): every visible text element on
+// each screen — its font size (>= 18px) and WCAG contrast against the nearest opaque
+// background (4.5:1, 3:1 for large text) — and the space around it:
+//   overlap  two texts drawn over each other
+//   tight    text closer than 4px (up/down) or 6px (sides) to the edge of its own box
+//   cramped  two boxed controls stacked with less than 8px between them
 import { createRequire } from 'node:module';
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 const root = process.cwd();
@@ -47,6 +50,14 @@ function audit() {
     for (const l of layers.reverse()) out = blend(l, out);
     return out;
   }
+  // Visually hidden (screen-reader labels): clipped to nothing.
+  const clipped = (el) => {
+    for (let e = el, k = 0; e && k < 4; e = e.parentElement, k++) {
+      const cs = getComputedStyle(e);
+      if ((cs.clip && cs.clip !== 'auto') || (cs.clipPath && cs.clipPath !== 'none')) return true;
+    }
+    return false;
+  };
   const seen = new Set();
   const issues = [];
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -70,6 +81,7 @@ function audit() {
     if (
       cs.visibility === 'hidden' ||
       +cs.opacity === 0 ||
+      clipped(el) ||
       el.closest('.sr-only,[aria-hidden="true"],[hidden],dialog:not([open])')
     )
       continue;
@@ -78,14 +90,15 @@ function audit() {
     const size = parseFloat(cs.fontSize);
     const bold = +cs.fontWeight >= 700;
     const bg = background(el);
-    const fg0 = parse(cs.color);
+    const fg0 = parse(cs.color) ?? { r: 240, g: 240, b: 240, a: 1 };
     const fg = blend({ ...fg0, a: fg0.a * opacity }, bg);
     const L1 = lum(fg),
       L2 = lum(bg);
     const ratio = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05);
     const disabled = !!el.closest(':disabled,[aria-disabled="true"]');
+    // Stricter than WCAG AA: words must stand clear of what they sit on (7:1, 4.5:1 large).
     const large = size >= 24 || (size >= 18.66 && bold);
-    const need = large ? 3 : 4.5;
+    const need = large ? 4.5 : 7;
     const path = [el, el.parentElement]
       .filter(Boolean)
       .map(
@@ -96,7 +109,7 @@ function audit() {
       )
       .reverse()
       .join(' > ');
-    if (size < 14.9 || (!disabled && ratio < need))
+    if (size < 17.9 || (!disabled && ratio < need))
       issues.push({
         path,
         text: text.slice(0, 40),
@@ -105,6 +118,109 @@ function audit() {
         need,
       });
   }
+  // Space: texts drawn over each other, text pressed against its box, boxes stacked too close.
+  const visible = (el) => {
+    const r = el.getBoundingClientRect();
+    if (r.width < 1 || r.height < 1 || r.bottom < 0 || r.top > innerHeight) return null;
+    const cs = getComputedStyle(el);
+    if (cs.visibility === 'hidden' || +cs.opacity === 0) return null;
+    if (el.closest('.sr-only,[aria-hidden="true"],[hidden],dialog:not([open])') || clipped(el))
+      return null;
+    let o = 1;
+    for (let e = el; e; e = e.parentElement) o *= +getComputedStyle(e).opacity;
+    if (o < 0.05) return null;
+    // Covered by something on top (a dialog over the page): not what the player reads.
+    const cx = Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2)),
+      cy = Math.min(innerHeight - 1, Math.max(0, r.top + r.height / 2));
+    const top = document.elementFromPoint(cx, cy);
+    if (top && top !== el && !el.contains(top) && !top.contains(el)) return null;
+    return r;
+  };
+  const name = (e) =>
+    e.tagName.toLowerCase() +
+    (e.id ? '#' + e.id : '') +
+    (e.classList.length ? '.' + [...e.classList].slice(0, 2).join('.') : '');
+  const texts = [];
+  for (const el of seen) {
+    const r = visible(el);
+    if (!r) continue;
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const tr = range.getBoundingClientRect();
+    if (tr.width < 1) continue;
+    texts.push({ el, r: tr });
+  }
+  for (let i = 0; i < texts.length; i++)
+    for (let j = i + 1; j < texts.length; j++) {
+      const a = texts[i],
+        b = texts[j];
+      if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
+      const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left),
+        h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
+      if (w > 2 && h > 2)
+        issues.push({
+          kind: 'overlap',
+          path: name(a.el) + ' × ' + name(b.el),
+          text: a.el.textContent.trim().slice(0, 20) + ' / ' + b.el.textContent.trim().slice(0, 20),
+        });
+    }
+  const boxed = (el) => {
+    const cs = getComputedStyle(el);
+    const bg = parse(cs.backgroundColor);
+    return (
+      (bg && bg.a > 0.05) || parseFloat(cs.borderTopWidth) > 0 || parseFloat(cs.borderLeftWidth) > 0
+    );
+  };
+  for (const { el, r: tr } of texts) {
+    // The text's own box: the element itself, or the nearest boxed ancestor within 2 levels.
+    let box = null;
+    for (let e = el, k = 0; e && k < 3; e = e.parentElement, k++)
+      if (boxed(e)) {
+        box = e;
+        break;
+      }
+    if (!box || box === document.body) continue;
+    const b = box.getBoundingClientRect();
+    if (b.height > 120 || b.width > 600) continue;
+    const top = tr.top - b.top,
+      bottom = b.bottom - tr.bottom,
+      left = tr.left - b.left,
+      right = b.right - tr.right;
+    if (Math.min(top, bottom) < 3 || Math.min(left, right) < 5)
+      issues.push({
+        kind: 'tight',
+        path: name(box),
+        text: el.textContent.trim().slice(0, 30),
+        gap: [top, right, bottom, left].map((x) => Math.round(x)),
+      });
+  }
+  const boxes = [
+    ...document.querySelectorAll(
+      'button, input, select, meter, progress, .meter, [class*="meter"], label.dv-field, .stage-card, section, details',
+    ),
+  ]
+    .map((el) => ({ el, r: visible(el) }))
+    .filter((x) => x.r && x.r.height >= 8 && boxed(x.el));
+  for (let i = 0; i < boxes.length; i++)
+    for (let j = 0; j < boxes.length; j++) {
+      const a = boxes[i],
+        b = boxes[j];
+      if (i === j || a.el.contains(b.el) || b.el.contains(a.el)) continue;
+      const overlapX = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
+      const gap = b.r.top - a.r.bottom;
+      if (
+        overlapX > 12 &&
+        gap >= -0.5 &&
+        gap < 7.5 &&
+        a.el.parentElement?.getAttribute('role') !== 'group'
+      )
+        issues.push({
+          kind: 'cramped',
+          path: name(a.el) + ' ↕ ' + name(b.el),
+          text: a.el.textContent.trim().slice(0, 16) + ' / ' + b.el.textContent.trim().slice(0, 16),
+          gap: Math.round(gap),
+        });
+    }
   return issues;
 }
 
@@ -143,6 +259,32 @@ const screens = [
       await openStage(p, 1);
       await p.locator('#launch').click();
       await p.waitForTimeout(13000);
+    },
+  ],
+  [
+    'plan5',
+    async (p) => {
+      await openStage(p, 5);
+    },
+  ],
+  [
+    'result3',
+    async (p) => {
+      await openStage(p, 3);
+      await p.locator('#launch').click();
+      await p.keyboard.press('e');
+      await p.locator('#result').waitFor({ state: 'visible', timeout: 120000 });
+    },
+  ],
+  [
+    'plan5after',
+    async (p) => {
+      await openStage(p, 5);
+      await p.locator('#launch').click();
+      await p.keyboard.press('e');
+      await p.locator('#result').waitFor({ state: 'visible', timeout: 120000 });
+      await p.getByRole('button', { name: '계획으로', exact: true }).click();
+      await p.locator('.timeline-event').first().dispatchEvent('click');
     },
   ],
   [

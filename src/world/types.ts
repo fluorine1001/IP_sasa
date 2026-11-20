@@ -243,6 +243,8 @@ export type ArmedCommand = {
   id: string;
   trigger: import('./heading').TriggerSpec;
   last?: import('./heading').TriggerReading;
+  /** The reading before `last` (a speed cut-off extrapolates its crossing from the two). */
+  prev?: import('./heading').TriggerReading;
   command: NonNullable<RoutePlan['engineCommands']>[number];
 };
 export type Run = {

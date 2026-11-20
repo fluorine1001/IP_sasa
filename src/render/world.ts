@@ -55,6 +55,8 @@ export type DrawState = {
   /** The open reservation's trigger distance as a ring to drag ("높이까지 내려오면",
    * "목표에 다가가면"): a dashed circle at that distance from what it is measured from. */
   triggerRing?: { centre: Vec; radius: number; label: string; active?: boolean };
+  /** While a chip is placed or moved: where the craft was at that time in the last flight. */
+  hoverCraft?: { position: Vec; label: string };
   /** Last flight's closest pass to a missed target. */
   miss?: { craft: Vec; target: Vec; text: string };
 };
@@ -591,6 +593,30 @@ export function drawWorld(canvas: HTMLCanvasElement, s: DrawState) {
       { x: o.x, y: o.y - Math.max(2, r) - 8 },
       palette.teal400,
       'center',
+      'bold',
+    );
+    ctx.restore();
+  }
+  if (s.hoverCraft && !foreground) {
+    const p = toScreen(s.hoverCraft.position, c, w, h);
+    ctx.save();
+    ctx.strokeStyle = palette.amber400;
+    ctx.lineWidth = 2;
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 11, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = palette.amber400;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+    haloText(
+      ctx,
+      s.hoverCraft.label,
+      { x: p.x + 14, y: p.y - 12 },
+      palette.amber400,
+      'left',
       'bold',
     );
     ctx.restore();

@@ -18,7 +18,8 @@
   --n-600: #454f6c;
   --n-500: #56617f;
   --n-400: #6e7895;
-  --n-300: #97a0b8;
+  /* Secondary text: 7:1 or more on panel surfaces (was #97a0b8, 2.5:1). */
+  --n-300: #d3d9e6;
   --n-200: #dde2ee;
   --n-100: #eef1f7;
   --n-50: #ffffff;
@@ -99,12 +100,13 @@
     'Jua', 'Pretendard Variable', Pretendard, 'Malgun Gothic', 'Apple SD Gothic Neo', system-ui,
     sans-serif;
   --font-display: var(--font);
-  --fs-1: calc(15px * var(--ui-scale, 1));
-  --fs-2: calc(16px * var(--ui-scale, 1));
-  --fs-3: calc(18px * var(--ui-scale, 1));
-  --fs-4: calc(22px * var(--ui-scale, 1));
-  --fs-5: calc(30px * var(--ui-scale, 1));
-  --fs-6: calc(44px * var(--ui-scale, 1));
+  /* Readable at arm's length: the smallest word in the game is 18px (was 15px). */
+  --fs-1: calc(18px * var(--ui-scale, 1));
+  --fs-2: calc(19px * var(--ui-scale, 1));
+  --fs-3: calc(21px * var(--ui-scale, 1));
+  --fs-4: calc(25px * var(--ui-scale, 1));
+  --fs-5: calc(33px * var(--ui-scale, 1));
+  --fs-6: calc(46px * var(--ui-scale, 1));
   --fs-display: clamp(64px, 8vw, 120px);
   --fw-regular: 500;
   --fw-medium: 600;
@@ -122,6 +124,20 @@
   --sp-6: 32px;
   --sp-7: 48px;
   --sp-8: 64px;
+  /* Spacing roles (docs/design-system.md "여백"): never less than these. */
+  --gap-stack: var(--sp-3); /* between stacked controls, rows, sections */
+  --gap-inline: var(--sp-2); /* between side-by-side controls, icon and text */
+  --pad-box-y: 6px; /* text inside any box: top/bottom */
+  --pad-box-x: 10px; /* text inside any box: sides */
+  /* Text colours (never the fill colours below them): each 7:1 or more on every surface. */
+  --t-strong: #ffffff;
+  --t-body: #f6f3ff;
+  --t-dim: #d3d9e6;
+  --t-accent: #ffd27a;
+  --t-info: #9fd6ff;
+  --t-good: #b7ec9a;
+  --t-bad: #ffb4a8;
+  --t-select: #ffb3cf;
 
   /* ---------- Shape ---------- */
   --r-sm: 6px;

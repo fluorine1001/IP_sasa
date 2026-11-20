@@ -201,7 +201,7 @@ export function missFigure(
         return `<circle cx="${n(px)}" cy="${n(py)}" r="3.5" class="craft-before"/><path d="M${n(px)} ${n(py)}L${n(x)} ${n(y)}" class="moved"/>`;
       })()
     : '';
-  return `<svg class="fig-miss" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" aria-hidden="true"><path d="M${c} 6V${size - 6}M6 ${c}H${size - 6}" class="axis"/><text x="${c + 4}" y="12" class="axis-word">바깥</text><text x="${size - 6}" y="${c - 4}" text-anchor="end" class="axis-word">앞</text><circle cx="${c}" cy="${c}" r="${n(radius * s)}" class="target"/>${prev}<path d="M${c} ${c}L${n(x)} ${n(y)}" class="gap"/><circle cx="${n(x)}" cy="${n(y)}" r="4" class="craft"/></svg>`;
+  return `<svg class="fig-miss" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" aria-hidden="true"><path d="M${c} 6V${size - 6}M6 ${c}H${size - 6}" class="axis"/><text x="${c + 5}" y="16" class="axis-word">바깥</text><text x="${size - 6}" y="${c - 4}" text-anchor="end" class="axis-word">앞</text><circle cx="${c}" cy="${c}" r="${n(radius * s)}" class="target"/>${prev}<path d="M${c} ${c}L${n(x)} ${n(y)}" class="gap"/><circle cx="${n(x)}" cy="${n(y)}" r="4" class="craft"/></svg>`;
 }
 
 /** A labelled number with an icon on top of a figure: "Δv 0.48 u/s". */

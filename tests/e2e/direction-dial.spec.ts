@@ -31,15 +31,15 @@ test('회전 방향은 다이얼을 끌어 가리키고 −/+로 미세 조정�
   await expect(tilt).toHaveValue('90');
   await expect(page.locator('#command-popover .dial-linked output')).toHaveText('반시계 90°');
   await page.locator('#command-popover .dial-linked .nudge').first().click();
-  await expect(tilt).toHaveValue('88');
-  await expect(dial).toHaveAttribute('aria-valuenow', '88');
-  await expect(page.locator('.timeline-event.turn')).toContainText('반시계 88°');
+  // One fine step: half a degree.
+  await expect(tilt).toHaveValue('89.5');
+  await expect(page.locator('#command-popover .dial-linked output')).toHaveText('반시계 89.5°');
   expect(errors).toEqual([]);
 });
 
 // "When" is chosen by putting the chip on a flight moment: after one flight the timeline
 // shows that flight's apsides; dropping an ignition on one ties it there.
-test('시간선의 비행 순간 표시에 칩을 놓으면 그 순간에 붙고, 시각에 고정으로 푼다', async ({
+test('칩은 놓은 시각에 놓이고, 가까운 비행 순간에는 카드에서 명시적으로 맞춘다', async ({
   page,
 }) => {
   const { readFileSync } = await import('node:fs');
@@ -65,15 +65,19 @@ test('시간선의 비행 순간 표시에 칩을 놓으면 그 순간에 붙고
   await page.getByRole('button', { name: '계획으로', exact: true }).click();
   const apo = page.locator('.moment.apoapsis').first();
   await expect(apo).toBeVisible();
+  // Dropping a chip near the mark places it at that time: nothing is matched by itself.
   const mark = (await apo.boundingBox())!,
     tool = (await page.locator('[data-tool="ignite"]').boundingBox())!,
     rail = (await page.locator('#timeline-track').boundingBox())!;
   await page.mouse.move(tool.x + tool.width / 2, tool.y + tool.height / 2);
   await page.mouse.down();
-  await page.mouse.move(mark.x + 1, rail.y + rail.height / 2, { steps: 10 });
-  await expect(page.locator('.moment.apoapsis.snap')).toHaveCount(1);
+  await page.mouse.move(mark.x + 3, rail.y + rail.height / 2, { steps: 10 });
   await page.mouse.up();
-  await expect(page.locator('#command-popover .when-row')).toContainText('원점에 붙음');
+  await expect(page.locator('#command-popover [data-edit="time"]')).toHaveCount(1);
+  await expect(page.locator('#command-popover .when-row')).toHaveCount(0);
+  // Matching is the card's explicit choice.
+  await page.locator('#command-popover [data-match]').filter({ hasText: '원점' }).click();
+  await expect(page.locator('#command-popover .when-row')).toContainText('원점에 맞춤');
   await expect(page.locator('#command-popover [data-edit="time"]')).toHaveCount(0);
   await page.locator('#command-popover [data-detach]').click();
   await expect(page.locator('#command-popover .when-row')).toHaveCount(0);

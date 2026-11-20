@@ -89,7 +89,7 @@ export function addDials(root: HTMLElement, signal?: AbortSignal) {
     if (Math.hypot(dx, dy) < 6 * scale) return;
     let deg = (Math.atan2(dy, dx) * 180) / Math.PI - (styleOf(d).base === 'up' ? 90 : 0);
     deg = ((((deg + 180) % 360) + 360) % 360) - 180;
-    // Whole degrees; within 2° of the base snaps to it, so "exactly along" is easy to hit.
+    // Whole degrees by pointing (−/+ refine to 0.5°); within 2° of the base snaps to it.
     deg = Math.abs(deg) < 2 ? 0 : Math.round(deg);
     const min = Number(input.min || -180),
       max = Number(input.max || 180);

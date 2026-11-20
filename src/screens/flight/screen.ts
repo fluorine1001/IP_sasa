@@ -11,6 +11,7 @@ import {
   planningTimeLimit,
   missionTimeLimit,
   timelineDuration,
+  rotateText,
 } from '../../world/program';
 import {
   playbackTempo,
@@ -78,7 +79,7 @@ import {
   type AimState,
   type Approach,
 } from '../../world/aim';
-import { referenceBody, resolveHeading } from '../../world/heading';
+import { headingLabel, referenceBody, resolveHeading } from '../../world/heading';
 import { firstChangeTime } from '../../world/first-change';
 import { gravity } from '../../world/celestial.ts';
 import { drawWorld } from '../../render/world.ts';
@@ -192,6 +193,64 @@ export function playScreen(app: App, args: PlayArgs, session?: FlightSession): S
       position: from.position,
       velocity: { x: from.velocity.x + dir.x * dv, y: from.velocity.y + dir.y * dv },
       time: from.time,
+    };
+  }
+  /**
+   * The edited reservation's effect at its moment, for the map: where the rocket is then
+   * (the last flight's record, or the pad before any flight), which way it pointed, and
+   * how the change leaves it. Facts of that instant; no path is drawn.
+   */
+  function effectGhost() {
+    if (run || replayIndex >= 0 || !stage.rocket) return undefined;
+    const id = timeline.selectedItem();
+    const c = id ? plan.engineCommands?.find((x) => x.id === id) : undefined;
+    if (!c || c.actorId !== 'craft' || c.burn || c.releasePayload) return undefined;
+    const time =
+      c.at && !(c.at === 'after' && c.ref === 'launch')
+        ? trials.at(-1)?.blackbox?.[c.id]?.time
+        : chainTime(plan, c.id);
+    if (time === undefined) return undefined;
+    const at =
+      recordedState(time, plan) ??
+      (noFlight() && time <= chainTime(plan, 'launch') + 0.5 ? launchState(plan) : undefined);
+    if (!at) return undefined;
+    const before = unit(
+      (at as { direction?: Vec }).direction ??
+        (length(at.velocity) > 1e-9 ? at.velocity : { x: 0, y: 1 }),
+    );
+    const after =
+      c.rotate !== undefined
+        ? rotate(before, (c.rotate * Math.PI) / 180)
+        : c.heading
+          ? resolveHeading(stage, at.position, at.velocity, at.time, c.heading)
+          : c.direction && length(c.direction) > 1e-9
+            ? unit(c.direction)
+            : before;
+    const dropped = (plan.engineCommands ?? []).filter(
+      (x) => x.separate && x.actorId === 'craft' && chainTime(plan, x.id) < time - 1e-9,
+    ).length;
+    const parts = stage.rocket.parts.length;
+    const count = Math.max(1, parts - dropped);
+    const label = c.separate
+      ? '분리'
+      : c.throttle !== undefined
+        ? c.throttle > 0
+          ? `출력 ${Math.round(c.throttle * 100)}%`
+          : '엔진 끔'
+        : c.rotate !== undefined
+          ? '지금 방향에서 ' + rotateText(c.rotate)
+          : c.heading
+            ? headingLabel(c.heading)
+            : '지도 방향';
+    return {
+      position: at.position,
+      before,
+      after,
+      count,
+      firstPart: Math.min(parts - 1, dropped),
+      throttle: c.throttle ?? 0,
+      separate: !!c.separate,
+      label: `${time.toFixed(2)}초 · ${label}`,
     };
   }
   function craftCenterOf(r: Run) {
@@ -2230,6 +2289,7 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight')}
         controlledId,
         orbits: orbitSketches(visibleRun),
         burnHandles: { handles: burnHandles(), pxPerDv },
+        effectGhost: effectGhost(),
         hoverCraft: (() => {
           const last = trials.at(-1);
           if (hoverTime === undefined || !last || run || replayIndex >= 0) return undefined;

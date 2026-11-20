@@ -556,6 +556,19 @@
     background: var(--k-accent);
     border: 2px solid var(--k-ink);
   }
+  /* The same plug where the cable leaves the card: both ends show what they join. */
+  body.game-ui .card-lead::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: -5px;
+    width: 12px;
+    height: 12px;
+    transform: translateX(-50%);
+    border-radius: 50%;
+    background: var(--k-accent);
+    border: 2px solid var(--k-ink);
+  }
   body.game-ui .card-lead[hidden] {
     display: none;
   }

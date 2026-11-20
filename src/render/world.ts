@@ -57,6 +57,21 @@ export type DrawState = {
   triggerRing?: { centre: Vec; radius: number; label: string; active?: boolean };
   /** While a chip is placed or moved: where the craft was at that time in the last flight. */
   hoverCraft?: { position: Vec; label: string };
+  /**
+   * The reservation being edited, shown on the map at its moment: a ghost of the rocket
+   * after the change (pointing, flame, a dropped stage) beside how it was before. Not a
+   * path: only what the change does at that instant.
+   */
+  effectGhost?: {
+    position: Vec;
+    before: Vec;
+    after: Vec;
+    count: number;
+    firstPart: number;
+    throttle: number;
+    separate: boolean;
+    label: string;
+  };
   /** Last flight's closest pass to a missed target. */
   miss?: { craft: Vec; target: Vec; text: string };
 };
@@ -595,6 +610,7 @@ export function drawWorld(canvas: HTMLCanvasElement, s: DrawState) {
     );
     ctx.restore();
   }
+  if (s.effectGhost && !foreground) paintEffectGhost(ctx, s, c, w, h, t);
   if (s.hoverCraft && !foreground) {
     const p = toScreen(s.hoverCraft.position, c, w, h);
     ctx.save();
@@ -983,3 +999,63 @@ function paintRails(
   }
   ctx.restore();
 }
+
+function paintEffectGhost(
+  ctx: CanvasRenderingContext2D,
+  s: DrawState,
+  c: Camera,
+  w: number,
+  h: number,
+  t: number,
+) {
+  const g = s.effectGhost!;
+  const p = toScreen(g.position, c, w, h);
+  const kz = c.zoom * craftScale(s.stage);
+  const angle = (v: Vec) => Math.atan2(v.y, v.x);
+  const a0 = angle(g.before),
+    a1 = angle(g.after);
+  let turn = a1 - a0;
+  while (turn > Math.PI) turn -= 2 * Math.PI;
+  while (turn < -Math.PI) turn += 2 * Math.PI;
+  ctx.save();
+  // How it was: a faint outline pointing the old way.
+  if (Math.abs(turn) > 1e-3) {
+    ctx.save();
+    ctx.globalAlpha = 0.28;
+    ctx.translate(p.x, p.y);
+    ctx.rotate(-a0);
+    paintRocket(ctx, g.count, g.firstPart, false, kz);
+    ctx.restore();
+    // The turn itself: an arc from the old facing to the new, on the map's own sense.
+    const R = Math.max(34, hullSize(g.count, false, craftScale(s.stage)).length * c.zoom * 0.9);
+    ctx.strokeStyle = palette.amber400;
+    ctx.lineWidth = 2.5;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, R, -a0, -a1, turn > 0);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  // After the change: the rocket as it will be, half solid.
+  ctx.save();
+  ctx.globalAlpha = 0.8;
+  ctx.translate(p.x, p.y);
+  ctx.rotate(-a1);
+  if (g.separate && g.count > 1) {
+    // The dropped stage falls away behind.
+    ctx.save();
+    ctx.globalAlpha = 0.45;
+    ctx.translate(-ROCKET_GAP * kz, 0);
+    paintRocket(ctx, 1, g.firstPart, true, kz);
+    ctx.restore();
+    ctx.translate(ROCKET_GAP * 0.4 * kz, 0);
+    paintRocket(ctx, g.count - 1, g.firstPart + 1, false, kz);
+  } else {
+    paintExhaust(ctx, g.throttle, kz, t, !!s.reducedMotion);
+    paintRocket(ctx, g.count, g.firstPart, false, kz);
+  }
+  ctx.restore();
+  haloText(ctx, g.label, { x: p.x + 18, y: p.y + 30 }, palette.amber400);
+  ctx.restore();
+}
+const ROCKET_GAP = 0.18;

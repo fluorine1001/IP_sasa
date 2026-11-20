@@ -406,7 +406,7 @@ export function timelinePlanner(
     const x = Math.max(card.left + 18, Math.min(card.right - 18, c.left + c.width / 2));
     lead.hidden = false;
     lead.style.left = x - 3 + 'px';
-    lead.style.top = card.bottom - 2 + 'px';
+    lead.style.top = card.bottom + 'px';
     lead.style.height = Math.max(0, c.top - card.bottom + 4) + 'px';
     lead.style.setProperty('--bend', c.left + c.width / 2 - x + 'px');
   }

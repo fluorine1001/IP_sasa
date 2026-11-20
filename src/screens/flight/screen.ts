@@ -569,7 +569,9 @@ export function playScreen(app: App, args: PlayArgs, session?: FlightSession): S
     const r = canvas.getBoundingClientRect();
     const o = toScreen(ring.centre, camera, r.width, r.height);
     const d = Math.hypot(point.x - o.x, point.y - o.y);
-    return Math.abs(d - ring.radius * camera.zoom) < 9 ? ring : undefined;
+    const px = ring.radius * camera.zoom;
+    // A ring too small to grab is grabbed by its brackets (anywhere within 16 px).
+    return (px < 12 ? d < 16 : Math.abs(d - px) < 9) ? ring : undefined;
   }
   function dragRingTo(point: Vec) {
     const ring = triggerRing();

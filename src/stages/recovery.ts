@@ -557,13 +557,14 @@ export function humanRecovery(
       main && q.signed[main] !== undefined ? Math.abs(q.signed[main] - from.signed[main]) : 0;
     if (main && out.some((x) => moved(x.seen) > 1e-6))
       out.sort((a, b) => moved(b.seen) - moved(a.seen));
-    else out.sort((a, b) =>
-      better(a.seen.score, b.seen.score)
-        ? -1
-        : better(b.seen.score, a.seen.score)
-          ? 1
-          : Math.abs(b.seen.score[1] - from.score[1]) - Math.abs(a.seen.score[1] - from.score[1]),
-    );
+    else
+      out.sort((a, b) =>
+        better(a.seen.score, b.seen.score)
+          ? -1
+          : better(b.seen.score, a.seen.score)
+            ? 1
+            : Math.abs(b.seen.score[1] - from.score[1]) - Math.abs(a.seen.score[1] - from.score[1]),
+      );
     return { won: false as const, out };
   };
   // Experience first: controls that fixed this mission before; then the evidence: the

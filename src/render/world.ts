@@ -600,10 +600,29 @@ export function drawWorld(canvas: HTMLCanvasElement, s: DrawState) {
       ctx.stroke();
     }
     ctx.setLineDash([]);
+    // Too small to see at this zoom: mark its place with corner brackets the size of a
+    // fingertip (the true ring is still drawn inside), so it can be found and grabbed.
+    if (r < 12) {
+      const k = 14;
+      ctx.strokeStyle = palette.teal400;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (const [sx, sy] of [
+        [-1, -1],
+        [1, -1],
+        [1, 1],
+        [-1, 1],
+      ]) {
+        ctx.moveTo(o.x + sx * k, o.y + sy * (k - 5));
+        ctx.lineTo(o.x + sx * k, o.y + sy * k);
+        ctx.lineTo(o.x + sx * (k - 5), o.y + sy * k);
+      }
+      ctx.stroke();
+    }
     haloText(
       ctx,
       ring.label,
-      { x: o.x, y: o.y - Math.max(2, r) - 8 },
+      { x: o.x, y: o.y - Math.max(16, r) - 8 },
       palette.teal400,
       'center',
       'bold',

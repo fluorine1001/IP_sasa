@@ -1,3 +1,4 @@
+import { landingBounds } from '../world/landing';
 import { plannedChanges } from '../world/plan-preview';
 import { execute } from '../world/engine';
 import { triggerReading } from '../world/heading';
@@ -206,7 +207,22 @@ export function shownScore(stage: Stage, run: Run): [number, number] {
 export function shownSigned(stage: Stage, run: Run): Record<string, number> {
   if (run.status === 'won' || !run.frames?.length) return {};
   const m = flightMisses(stage, run.goals, run.frames, run.initialPlan ?? run.plan)[0];
-  if (!m) return {};
+  if (!m) {
+    // A hard landing: the result screen shows the touchdown speeds against their limits.
+    if (run.touchdownNormalSpeed === undefined) {
+      // Never came down: the screen shows how low it got after its highest point.
+      const low = lowestAfterPeak(stage, run);
+      return low === undefined ? {} : { 'land-gap': low };
+    }
+    const part = stage.rocket?.parts[run.rocket?.partIndex ?? 0];
+    const bounds = landingBounds(stage, part?.maxLandingSpeed ?? 0.18);
+    const out: Record<string, number> = {
+      'land-down': run.touchdownNormalSpeed - bounds.normal,
+    };
+    if (run.touchdownTangentialSpeed !== undefined)
+      out['land-side'] = run.touchdownTangentialSpeed - bounds.tangent;
+    return out;
+  }
   const out: Record<string, number> = { outward: m.outward, ahead: m.ahead };
   if (m.late !== undefined) out.late = m.late;
   if (m.craftHeight !== undefined && m.targetHeight !== undefined)
@@ -849,4 +865,22 @@ function calibrate(stage: Stage, p: RoutePlan, want: Record<string, number>, ori
     } else c.altitude = best;
   }
   return p;
+}
+
+/** Height above the launch body at the lowest point after the flight's highest point. */
+export function lowestAfterPeak(stage: Stage, run: Run): number | undefined {
+  // The body it lands on: the launch body, else the heaviest one (a landing from orbit).
+  const body =
+    stage.bodies.find((b) => b.id === stage.launchBodyId) ??
+    [...stage.bodies].sort((a, b) => b.mu - a.mu)[0];
+  if (!body || !run.frames?.length) return undefined;
+  const heights = run.frames.map(
+    (f) => Math.hypot(f.position.x - body.position.x, f.position.y - body.position.y) - body.radius,
+  );
+  let peak = 0;
+  heights.forEach((h, i) => {
+    if (h > heights[peak]) peak = i;
+  });
+  if (peak >= heights.length - 1) return heights[peak];
+  return Math.min(...heights.slice(peak));
 }

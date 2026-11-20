@@ -1,8 +1,6 @@
-import '@fontsource/jua/korean-400.css';
-import '@fontsource/jua/latin-400.css';
-import './ui/tokens.css';
-import './style.css';
+import './ui/game-style';
 import { inertialScroll } from './app/inertial-scroll';
+import { installScrollCues } from './ui/scroll-cues';
 import {
   readSaved,
   writeSaved,
@@ -23,22 +21,8 @@ import { liveCatalog } from './stages/live-catalog';
 import { installAudio, installUiSounds, setVolumes } from './audio/engine';
 import { setRenderOptions } from './render/world';
 import { setRepeatSpeed } from './screens/flight/nudge';
-import './app/expedition-theme.css';
-import './app/console-theme.css';
-import './app/console-readability.css';
-import './app/console-timeline.css';
-import './app/console-panels.css';
-import './ui/components.css';
-import './ui/screens.css';
-import './ui/figures.css';
-import './ui/kit.css';
-import './ui/system.css';
-import './ui/spacing.css';
-import './ui/themes.css';
 // Scopes the illustrated mission-control theme to the game (the workshop keeps its own look).
 document.body.classList.add('game-ui');
-// The chosen console look (src/ui/themes.css).
-document.body.dataset.theme = 'b';
 const saved = readSaved<Partial<Settings>>('orbit-settings-v1', {});
 const unit = (value: unknown, fallback: number) =>
   typeof value === 'number' && Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : fallback;
@@ -149,6 +133,7 @@ for (const [name, on] of [
   });
 app.saveSettings();
 inertialScroll(app.root);
+installScrollCues(document.body);
 app.go(
   import.meta.env.DEV && new URLSearchParams(location.search).has('editor') ? 'editor' : 'title',
 );

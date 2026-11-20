@@ -196,6 +196,13 @@ function audit() {
         gap: [top, right, bottom, left].map((x) => Math.round(x)),
       });
   }
+  // The fixed design (riveted console) must be the one in force on every screen.
+  if (
+    document.body.classList.contains('game-ui') &&
+    getComputedStyle(document.body).getPropertyValue('--k-surface').trim().toLowerCase() !==
+      '#474e57'
+  )
+    issues.push({ kind: 'theme', path: 'body', text: 'riveted console tokens not in force' });
   // Words cut off: a box shorter or narrower than its own text (overflow hidden), and labels
   // drawn by CSS (::before/::after) whose line box is shorter than the type.
   for (const el of document.querySelectorAll('body *')) {

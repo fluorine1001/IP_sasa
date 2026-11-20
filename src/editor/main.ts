@@ -1,7 +1,4 @@
-import '@fontsource/jua/korean-400.css';
-import '@fontsource/jua/latin-400.css';
-import '../ui/tokens.css';
-import '../style.css';
+import '../ui/game-style';
 import './manual-flight.css';
 import { inertialScroll } from '../app/inertial-scroll';
 import { editorScreen } from './screen';
@@ -10,16 +7,6 @@ import { readSaved, type App, type PlayArgs, type Screen, type Settings } from '
 import { editorCredentials } from './credentials';
 import { createGoalMonitor } from './goal-monitor';
 import type { FlightSession } from '../screens/flight/session';
-import '../app/expedition-theme.css';
-import '../app/console-theme.css';
-import '../app/console-readability.css';
-import '../app/console-timeline.css';
-import '../app/console-panels.css';
-import '../ui/components.css';
-import '../ui/screens.css';
-import '../ui/figures.css';
-import '../ui/kit.css';
-import '../ui/system.css';
 import {
   manualArchiveKey,
   manualStageIdentity,

@@ -2,10 +2,10 @@
  * console in the Oxygen Not Included / Spelunky family. Thick dark outlines, flat planes with
  * a one-step shade, chunky lips on what can be pressed, a dark title band with a hazard stripe
  * and a lit green lamp per panel, four rivets per plate, green phosphor instrument wells.
- * The body always carries data-theme="b" (src/main.ts). */
+ * Applied unconditionally to every game-ui page (the game and the workshop); no switch. */
 @layer components {
   /* ===================== shared: lamps and instrument wells ===================== */
-  body.game-ui[data-theme] {
+  body.game-ui {
     --lamp: #ffcf5a;
     --lamp-glow: #ffcf5a66;
     --well: var(--k-sunk);
@@ -13,7 +13,7 @@
     --well-glow: none;
   }
   /* A small lit lamp at the right end of every title band: a console that is on. */
-  body.game-ui[data-theme] :is(.mission-panel h2, .archive-heading, #command-popover > header) {
+  body.game-ui :is(.mission-panel h2, .archive-heading, #command-popover > header) {
     background-image: radial-gradient(
       circle at calc(100% - 18px) 50%,
       var(--lamp) 0 4px,
@@ -23,19 +23,19 @@
     padding-right: 40px;
   }
   /* Live numbers sit in sunk wells like a readout tube. */
-  body.game-ui[data-theme] .telemetry-tile {
+  body.game-ui .telemetry-tile {
     background: var(--well);
     border: 2px solid var(--k-ink);
     border-radius: var(--k-r-ctl);
     box-shadow: inset 0 3px 0 #0006;
   }
-  body.game-ui[data-theme] .telemetry-value {
+  body.game-ui .telemetry-value {
     color: var(--well-ink);
     text-shadow: var(--well-glow);
   }
 
   /* ===================== b · 리벳 철판 (riveted gunmetal) ===================== */
-  body.game-ui[data-theme='b'] {
+  body.game-ui {
     --n-850: #2b2f35;
     --n-800: #33383f;
     --n-750: #3c424a;
@@ -98,10 +98,8 @@
     --well-glow: 0 0 8px #6fdc5a66;
   }
   /* Title bands carry a hazard stripe along their lower edge. */
-  body.game-ui[data-theme='b'] :is(.mission-panel h2, .archive-heading, #command-popover > header),
-  body.game-ui[data-theme='b']
-    .resources
-    :is(#vehicle-map, #initial-output, #flight-readouts):not(:empty)::before {
+  body.game-ui :is(.mission-panel h2, .archive-heading, #command-popover > header),
+  body.game-ui .resources :is(#vehicle-map, #initial-output, #flight-readouts):not(:empty)::before {
     background-image:
       radial-gradient(
         circle at calc(100% - 18px) 45%,
@@ -119,17 +117,17 @@
     background-repeat: no-repeat;
     padding-bottom: 14px;
   }
-  body.game-ui[data-theme='b'] :is(h1, h2, h3, .archive-heading h2) {
+  body.game-ui :is(h1, h2, h3, .archive-heading h2) {
     letter-spacing: 0.03em;
   }
 
-  body.game-ui[data-theme='b'] .chapter-card .chapter-caption :is(span, .chapter-count) {
+  body.game-ui .chapter-card .chapter-caption :is(span, .chapter-count) {
     color: #ffffff;
   }
-  body.game-ui[data-theme] .goal-window {
+  body.game-ui .goal-window {
     color: var(--k-dim);
   }
-  body.game-ui[data-theme='b'] :is(.pause-keys dt, .pause-keys dd, .help-keys dd) {
+  body.game-ui :is(.pause-keys dt, .pause-keys dd, .help-keys dd) {
     color: var(--k-text);
   }
 }

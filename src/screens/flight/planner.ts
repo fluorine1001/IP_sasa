@@ -17,7 +17,13 @@ import type { Stage, RoutePlan } from '../../world/types';
 import type { ProgramEvent } from '../../world/program';
 import type { TimelineState } from './timeline';
 import { actorDiagram, directionDial, dialRotation, dialAngle } from './engine-bench';
-import { apsisNames, type Apsis, type Heading, type HeadingFrame } from '../../world/heading';
+import {
+  apsisNames,
+  triggerReading,
+  type Apsis,
+  type Heading,
+  type HeadingFrame,
+} from '../../world/heading';
 import { burnEstimate } from './burn-panel';
 import { addDials, dial } from './dial';
 import { chainTime, detachChain, setLaunchEnd, settleChains } from '../../world/chain';
@@ -519,15 +525,31 @@ export function timelinePlanner(
         }
       };
       const speedCut = !!c && c.throttle === 0 && trigger?.at === 'speed';
-      if (burnLength || speedCut) {
-        // A cut ends its burn after a length, or when the speed reaches a value (MECO on
-        // velocity): two ways a real engine is cut, chosen here, both set by hand.
+      const orbitCut =
+        !!c && c.throttle === 0 && (trigger?.at === 'apo-height' || trigger?.at === 'peri-height');
+      if (burnLength || speedCut || orbitCut) {
+        // A cut ends its burn after a length, when the speed reaches a value, or when the orbit
+        // reaches a height (MECO on target orbit): the ways a real engine is cut, chosen here,
+        // all set by hand.
         const mode =
           '<div class="cut-mode" role="group" aria-label="끄는 기준">' +
-          `<button type="button" data-cut="length" aria-pressed="${!speedCut}">연소 시간</button>` +
-          `<button type="button" data-cut="speed" aria-pressed="${speedCut}">속력</button></div>`;
+          `<button type="button" data-cut="length" aria-pressed="${burnLength}">연소 시간</button>` +
+          `<button type="button" data-cut="speed" aria-pressed="${speedCut}">속력</button>` +
+          `<button type="button" data-cut="orbit" aria-pressed="${orbitCut}">궤도 높이</button></div>`;
         if (burnLength) fields = mode + delayField(host!.delay ?? 0, true);
-        else {
+        else if (orbitCut) {
+          const far = trigger!.at === 'apo-height';
+          const v = trigger!.altitude ?? 0,
+            top = Math.max(4, Math.ceil(v * 1.6));
+          const body = stage.bodies.find((b) => b.id === trigger!.body);
+          fields =
+            mode +
+            '<div class="cut-mode" role="group" aria-label="궤도의 어느 끝">' +
+            `<button type="button" data-cut="apo" aria-pressed="${far}">먼 끝(원지점)</button>` +
+            `<button type="button" data-cut="peri" aria-pressed="${!far}">가까운 끝(근지점)</button></div>` +
+            `<label class="dv-field">${escape(body?.name ?? '천체')} 위 ${far ? '먼 끝' : '가까운 끝'} 높이가 이 값이 되면 끄기<output>${orbitText(v, body?.radius)}</output>` +
+            `<input type="range" data-edit="cut-height" data-radius="${body?.radius ?? 0}" min="0" max="${top}" step="0.01" data-nudge="0.01" value="${v}" aria-label="끌 궤도 높이"><span class="range-ends">0<span>${top} u</span></span></label>`;
+        } else {
           const v = trigger!.altitude ?? 0,
             top = Math.max(0.5, Math.ceil(v * 2 * 10) / 10);
           const about = trigger!.phaseTarget
@@ -811,6 +833,10 @@ export function timelinePlanner(
         if (note) note.textContent = `≈ ${launchWindowTime(stage, p)?.toFixed(2) ?? '—'}초에 발사`;
       }
       if (key === 'time') movedId = selected;
+      if (key === 'cut-height') {
+        const target = hostFor(selected);
+        if (target) target.altitude = Math.max(0, round2(value));
+      }
       if (key === 'cut-speed') {
         const target = hostFor(selected);
         if (target) target.altitude = Math.max(0, Math.round(value * 1000) / 1000);
@@ -832,6 +858,8 @@ export function timelinePlanner(
       else if (output && share > 0) output.textContent = Math.round((value / share) * 100) + '%';
       else if (output && key === 'tilt') output.textContent = tiltText(value);
       else if (output && key === 'cut-speed') output.textContent = value.toFixed(3) + ' u/s';
+      else if (output && key === 'cut-height')
+        output.textContent = orbitText(value, Number(input.dataset.radius) || undefined);
       else if (output && (key === 'time' || key === 'trigger-delay'))
         output.textContent = value.toFixed(key === 'time' ? 1 : 2) + '초';
       else if (output && key === 'launch-power') output.textContent = value.toFixed(1) + '%';
@@ -1005,7 +1033,43 @@ export function timelinePlanner(
           c.ref = c.delay = undefined;
           // Placed just after its ignition: the plan runs in order, so it waits for that one.
           c.time = Math.round(((light ? light.time + 0.01 : at) as number) * 100) / 100;
-        } else if (button.dataset.cut === 'length' && c.at === 'speed') {
+        } else if (button.dataset.cut === 'orbit' && !c.at?.endsWith('-height')) {
+          // Start from the orbit the last flight had at this cut: watch its far side, the end
+          // a burn moves (the near end is where the craft is, and barely changes).
+          const e = get().record?.box[c.id];
+          const light = c.ref ? command(c.ref) : undefined;
+          const at = chainTime(p, c.id);
+          const body = e?.body ?? stage.bodies[0]?.id;
+          const r =
+            e?.velocity && (e.origin ?? e.position)
+              ? triggerReading(
+                  stage,
+                  (e.origin ?? e.position)!,
+                  e.velocity,
+                  e.time,
+                  undefined,
+                  body,
+                )
+              : undefined;
+          const h = e?.height ?? 0;
+          const apo = Math.min(1e3, r?.apoHeight ?? 1e3),
+            peri = r?.periHeight ?? 0;
+          const far = Math.abs(apo - h) >= Math.abs(peri - h) && apo < 1e3;
+          c.at = far ? 'apo-height' : 'peri-height';
+          c.altitude = Math.max(0, Math.round((far ? apo : peri) * 100) / 100) || 1;
+          c.body = body;
+          c.phaseTarget = undefined;
+          c.ref = c.delay = undefined;
+          c.time = Math.round(((light ? light.time + 0.01 : at) as number) * 100) / 100;
+        } else if (
+          (button.dataset.cut === 'apo' || button.dataset.cut === 'peri') &&
+          c.at?.endsWith('-height')
+        ) {
+          c.at = button.dataset.cut === 'apo' ? 'apo-height' : 'peri-height';
+        } else if (
+          button.dataset.cut === 'length' &&
+          (c.at === 'speed' || c.at?.endsWith('-height'))
+        ) {
           const t = get().estimates?.[c.id] ?? c.time;
           c.at = c.altitude = c.phaseTarget = c.body = undefined;
           c.time = t;
@@ -1708,4 +1772,9 @@ export function timelinePlanner(
 function tiltText(angle: number) {
   const a = Math.abs(Math.round(angle * 2) / 2);
   return angle ? `${angle > 0 ? '반시계' : '시계'} ${a}°` : '기울기 없음';
+}
+
+/** "2.40 u · 반지름 ×2.4": an orbit height with the body's own size beside it. */
+function orbitText(v: number, radius?: number) {
+  return v.toFixed(2) + ' u' + (radius ? ' · 반지름 ×' + (v / radius).toFixed(1) : '');
 }

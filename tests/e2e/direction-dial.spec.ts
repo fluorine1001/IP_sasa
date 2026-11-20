@@ -83,3 +83,40 @@ test('칩은 놓은 시각에 놓이고, 가까운 비행 순간에는 카드에
   await expect(page.locator('#command-popover .when-row')).toHaveCount(0);
   await expect(page.locator('#command-popover [data-edit="time"]')).toHaveCount(1);
 });
+
+// MECO on target orbit: a cut can end its burn when the orbit's far (or near) end reaches a
+// height. Chosen on the cut's card, set by hand, read on the chip.
+test('끄기는 궤도 높이로 끌 수 있다: 카드에서 고르고, 칩에 기준이 보인다', async ({ page }) => {
+  test.setTimeout(180000);
+  const { readFileSync } = await import('node:fs');
+  const { parseStage } = await import('../../src/stages/validation');
+  const { enterPlan } = await import('./helpers');
+  const mission = parseStage(
+    JSON.parse(readFileSync('data/stages/142e7c6e-0185-4a3a-90ec-9878691285d1.json', 'utf8')),
+  );
+  await page.addInitScript(
+    (s) => localStorage.setItem('orbit-editor-draft-v2', JSON.stringify(s)),
+    { ...mission, referencePlans: [] },
+  );
+  await page.goto('/editor.html');
+  await page.locator('#test-stage').click();
+  await enterPlan(page, mission, mission.referencePlans[0]);
+  await page.locator('#rate-range').fill(String(Math.log2(8)));
+  await page.locator('#launch').click();
+  await expect(page.locator('#result')).toBeVisible({ timeout: 90000 });
+  await page.getByRole('button', { name: '계획으로', exact: true }).click();
+  await page
+    .getByRole('button', { name: /엔진 끄기/ })
+    .first()
+    .click();
+  await page.locator('#command-popover [data-cut="orbit"]').click();
+  await expect(page.locator('#command-popover [data-edit="cut-height"]')).toBeVisible();
+  await expect(page.locator('#command-popover [data-cut="apo"]')).toBeVisible();
+  await page.locator('#command-popover [data-cut="peri"]').click();
+  await expect(page.locator('#command-popover [data-cut="peri"]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await page.locator('#command-popover [data-cut="length"]').click();
+  await expect(page.locator('#command-popover [data-edit="cut-height"]')).toHaveCount(0);
+});

@@ -22,6 +22,7 @@ import {
   triggerFired,
   triggerOf,
   triggerReading,
+  watched,
   type Apsis,
   type Heading,
   type TriggerSpec,
@@ -73,6 +74,8 @@ export type PlannedChange = {
     fuel?: number;
     /** Cut when the speed reaches this (about `body`, or relative to `target`), not by time. */
     untilSpeed?: { value: number; target?: string; body?: string };
+    /** An orbit cut-off: burn until the far or near end of the orbit reaches a height. */
+    untilOrbit?: { at: 'apo-height' | 'peri-height'; value: number; body?: string };
   };
 };
 
@@ -141,11 +144,16 @@ function enginePairs(stage: Stage | undefined, plan: RoutePlan): PlannedChange[]
       cut.at === 'speed'
         ? { value: cut.altitude ?? 0, target: cut.phaseTarget, body: cut.body }
         : undefined;
-    const length = untilSpeed
-      ? 1e4
-      : cut.at === 'after' && cut.ref === light.id
-        ? (cut.delay ?? 0)
-        : cut.time - light.time;
+    const untilOrbit =
+      cut.at === 'apo-height' || cut.at === 'peri-height'
+        ? { at: cut.at, value: cut.altitude ?? 0, body: cut.body }
+        : undefined;
+    const length =
+      untilSpeed || untilOrbit
+        ? 1e4
+        : cut.at === 'after' && cut.ref === light.id
+          ? (cut.delay ?? 0)
+          : cut.time - light.time;
     // The turn it follows: the one it is chained to, else the latest turn before it.
     const turn =
       craft.find((x) => x.id === light.ref && (x.heading || x.direction)) ??
@@ -175,6 +183,7 @@ function enginePairs(stage: Stage | undefined, plan: RoutePlan): PlannedChange[]
         seconds,
         fuel: availableFuel,
         untilSpeed,
+        untilOrbit,
       },
     });
   }
@@ -304,8 +313,14 @@ function finiteBurn(
     return length(sub(vel, ref));
   };
   let lastSpeed = b.untilSpeed ? speedNow(p, v, t) : 0;
+  const orbitNow = (pos: Vec, vel: Vec, time: number) =>
+    watched(
+      b.untilOrbit!.at,
+      triggerReading(worldAt(time), pos, vel, time, undefined, b.untilOrbit!.body ?? body.id),
+    ) ?? 0;
+  let lastOrbit = b.untilOrbit ? orbitNow(p, v, t) : 0;
   while (t < end - 1e-10) {
-    if (b.untilSpeed && remainingFuel <= 1e-12) break;
+    if ((b.untilSpeed || b.untilOrbit) && remainingFuel <= 1e-12) break;
     if (calculationBoundary(worldAt(t), p, t, body.id, s.halfHull)) return undefined;
     const dt = Math.min(end - t, nextPhysicsBoundary(t) - t);
     const base = sub(p, scale(direction, s.halfHull ?? 0));
@@ -340,6 +355,12 @@ function finiteBurn(
         goal = b.untilSpeed.value;
       if ((lastSpeed - goal) * (now - goal) <= 0 && lastSpeed !== now) break;
       lastSpeed = now;
+    }
+    if (b.untilOrbit) {
+      const now = orbitNow(p, v, t),
+        goal = b.untilOrbit.value;
+      if ((lastOrbit - goal) * (now - goal) <= 0 && lastOrbit !== now) break;
+      lastOrbit = now;
     }
   }
   return {

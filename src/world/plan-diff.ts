@@ -80,9 +80,24 @@ export function planChanges(
     if ((x.at ?? '') !== (y.at ?? '')) return;
     if (!x.at) number(name + ' 시각', tx, ty);
     else if (x.at === 'after') optional(name + ' 간격', x.delay, y.delay);
-    else if (x.at === 'altitude' || x.at === 'near' || x.at === 'speed')
+    else if (
+      x.at === 'altitude' ||
+      x.at === 'near' ||
+      x.at === 'speed' ||
+      x.at === 'apo-height' ||
+      x.at === 'peri-height'
+    )
       optional(
-        name + (x.at === 'near' ? ' 거리' : x.at === 'speed' ? ' 끌 속력' : ' 높이'),
+        name +
+          (x.at === 'near'
+            ? ' 거리'
+            : x.at === 'speed'
+              ? ' 끌 속력'
+              : x.at === 'apo-height'
+                ? ' 먼 끝 높이'
+                : x.at === 'peri-height'
+                  ? ' 가까운 끝 높이'
+                  : ' 높이'),
         x.altitude,
         y.altitude,
       );

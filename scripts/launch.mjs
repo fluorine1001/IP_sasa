@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
 import { spawn, execFile } from 'node:child_process';
+import { updateCode } from './update-code.mjs';
 
 export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const sha = (data) => createHash('sha256').update(data).digest('hex');
@@ -321,6 +322,7 @@ async function launch(mode, noOpen) {
   if (mode === 'doctor') return doctor();
   const problem = nodeProblem();
   if (problem) throw new Error(problem);
+  if (['app', 'play', 'dev'].includes(mode)) await updateCode(root);
   await dependencies();
   if (!noOpen) await desktopShortcut(mode);
   if (mode === 'app') return desktopApp(noOpen);

@@ -1315,11 +1315,25 @@ export function timelinePlanner(
       const out: [string, string][] = [['마친 시각', x.time.toFixed(2) + '초']];
       const body = nameOf(stage, x.body);
       if (x.height !== undefined) out.push([`${body} 위 높이`, n(x.height) + ' u']);
-      if (x.speed !== undefined)
+      if (x.speed !== undefined) {
+        // The same yardstick as the speed readout: share of circling speed at that height.
+        const b = stage.bodies.find((q) => q.id === x.body);
+        const circle =
+          b && b.mu > 0 && x.height !== undefined
+            ? Math.sqrt(b.mu / (x.height + b.radius))
+            : undefined;
         out.push([
           `${body} 기준 속력`,
           `${n(x.speed)} u/s · ${(x.radial ?? 0) >= 0 ? '오르는 중' : '내려오는 중'}`,
         ]);
+        if (circle)
+          out.push([
+            '원궤도 대비',
+            x.speed >= circle * Math.SQRT2 - 1e-9
+              ? '탈출 속력 넘음'
+              : Math.round((x.speed / circle) * 100) + '%',
+          ]);
+      }
       if (x.gap !== undefined) {
         const t = nameOf(stage, x.target);
         out.push([`${t}까지`, n(x.gap) + ' u']);
@@ -1596,7 +1610,10 @@ export function timelinePlanner(
     { signal },
   );
   function sync() {
-    palette.hidden = !editable();
+    // The placing row keeps its place in every phase (the deck never changes height); in a
+    // flight or a replay it is read-only and its counts are that flight's plan.
+    palette.hidden = false;
+    palette.classList.toggle('read-only', !editable());
     timeField.disabled = !editable();
     if (timeField !== document.activeElement) {
       timeField.value = selectedTime().toFixed(2);
@@ -1615,10 +1632,11 @@ export function timelinePlanner(
       const disabled = !editable() || !canAddCommand(stage, get().plan, kind);
       if (b.disabled !== disabled) b.disabled = disabled;
       const left = limit === undefined ? undefined : Math.max(0, limit - used);
-      const title = names[kind] + (left === undefined ? '' : ' · 남은 ' + left + '회');
+      const title = names[kind] + (left === undefined ? '' : ` · ${used}회 예약 · 남은 ${left}회`);
       if (b.title !== title) b.title = title;
       const count = b.querySelector('.tool-count');
-      const text = left === undefined ? '' : String(left);
+      // Left of the total: what can still be placed, and out of how many.
+      const text = left === undefined ? '' : `${left}/${limit}`;
       if (count && count.textContent !== text) count.textContent = text;
     }
     for (const marker of track.querySelectorAll<HTMLElement>('[data-event]'))

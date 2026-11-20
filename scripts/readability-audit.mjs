@@ -392,6 +392,7 @@ const only = process.argv[3]?.split(',');
 const device = process.argv[2] ?? 'desk';
 const b = await chromium.launch();
 const report = {};
+const sizes = {};
 for (const [name, go] of screens) {
   if (only && !only.includes(name)) continue;
   const p = await b.newPage({
@@ -414,6 +415,15 @@ for (const [name, go] of screens) {
   }
   await p.waitForTimeout(500);
   report[name] = await p.evaluate(audit);
+  // Panel sizes, so a phase change that resizes a panel shows up between screens.
+  sizes[name] = await p.evaluate(() =>
+    Object.fromEntries(
+      ['.flight-deck', '.mission-panel', '.resources']
+        .map((q) => [q, document.querySelector(q)?.getBoundingClientRect()])
+        .filter(([, r]) => r && r.height > 0)
+        .map(([q, r]) => [q, Math.round(r.height)]),
+    ),
+  );
   await p.screenshot({
     path: `${OUT}/${device}-${process.env.AUDIT_THEME ? process.env.AUDIT_THEME + '-' : ''}${name}.png`,
   });
@@ -425,3 +435,4 @@ writeFileSync(
   JSON.stringify(report, null, 1),
 );
 for (const [k, v] of Object.entries(report)) console.log(k, Array.isArray(v) ? v.length : v);
+console.log('panel heights', JSON.stringify(sizes));

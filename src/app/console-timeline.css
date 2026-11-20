@@ -414,9 +414,7 @@
     color: var(--text-dim);
     font-variant-numeric: tabular-nums;
   }
-  body.game-ui .flight-deck:not([data-phase='plan']) .dock-status {
-    display: none;
-  }
+  /* The status row (placing tools) stays in every phase: the deck keeps one height. */
   @media (max-width: 650px) {
     body.game-ui .flight-deck .dock-plan-tools #dock-clock {
       display: none;

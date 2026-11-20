@@ -5,6 +5,7 @@ import { length, sub } from '../../physics/vector';
 import { conicOf } from '../../world/conic';
 import { rocketMass } from '../../world/rocket';
 import { meter, orbitFigure } from '../../ui/figures';
+import { speedSense, shareText, radiiText, type SpeedSense } from '../../world/speed-sense';
 
 /** Height above the nearest solid surface right now: an observation, never a forecast. */
 export function altitude(stage: Stage, run: Run) {
@@ -20,19 +21,41 @@ export function altitude(stage: Stage, run: Run) {
 const tile = (label: string, value: string, unit: string, note = '') =>
   `<div class="telemetry-tile"><span class="telemetry-label">${label}${note ? `<small>${note}</small>` : ''}</span><b class="telemetry-value">${value}<small>${unit}</small></b></div>`;
 
+/**
+ * Where the speed sits between standing still, circling here and leaving for good: a scale
+ * from 0 to 1.6 × circling speed with the two marks. A reading of now, not a forecast.
+ */
+export function speedScale(sense: SpeedSense) {
+  const top = 1.6;
+  const at = (v: number) => Math.min(100, (v / (sense.circle * top)) * 100);
+  return (
+    `<div class="speed-scale" role="img" aria-label="${escape(shareText(sense))}"><div class="track">` +
+    `<i style="width:${at(sense.speed).toFixed(1)}%"></i>` +
+    `<b class="mark" style="left:${at(sense.circle).toFixed(1)}%"></b>` +
+    `<b class="mark leave" style="left:${at(sense.escape).toFixed(1)}%"></b></div>` +
+    `<span class="mark-label" style="left:${at(sense.circle).toFixed(1)}%">원궤도</span>` +
+    `<span class="mark-label leave" style="left:${at(sense.escape).toFixed(1)}%">탈출</span></div>` +
+    `<span class="speed-share">${escape(shareText(sense))}</span>`
+  );
+}
+
 /** Large, labelled numbers for the craft as it is now. `stage` must be the dynamic view. */
 export function telemetryHtml(stage: Stage, run: Run) {
-  const speed = length(run.velocity);
   const high = altitude(stage, run);
+  const sense = speedSense(stage, run.position, run.velocity, run.time);
+  // Speed is read against the body the craft is around, like every goal and trigger.
+  const speed = sense?.speed ?? length(run.velocity);
   return (
     // Slow goals (e.g. 0.006 u/s station keeping) need a third decimal to be readable.
-    tile('속력', speed.toFixed(speed < 1 ? 3 : 2), 'u/s') +
+    `<div class="telemetry-tile speed-tile"><span class="telemetry-label">속력${sense ? `<small> · ${escape(sense.bodyName)} 기준</small>` : ''}</span><b class="telemetry-value">${speed.toFixed(speed < 1 ? 3 : 2)}<small>u/s</small></b>${sense ? speedScale(sense) : ''}</div>` +
     (high
       ? tile(
           '고도',
           Math.max(0, high.height).toFixed(high.height < 10 ? 2 : 1),
           'u',
-          escape(high.name),
+          ' · ' +
+            escape(high.name) +
+            (sense && sense.bodyName === high.name ? ' · ' + radiiText(sense) : ''),
         )
       : '') +
     (run.rocket ? tile('엔진 출력', String(Math.round((run.rocket.throttle ?? 0) * 100)), '%') : '')
@@ -105,4 +128,17 @@ export function brakingHtml(stage: Stage, run: Run) {
     label: '최대 출력 감속에 필요한 높이',
   });
   return `<section class="orbit-calc braking" aria-label="착륙 계산"><header><b>착륙 계산</b><small>지금 최대 출력으로 수직 감속하면</small></header><div class="orbit-row ${short ? 'bad' : ''}"><span>멈추는 데 필요한 높이</span><b>${!Number.isFinite(need) ? '추력 부족' : short ? '지금 높이보다 큼' : '지금 높이 안'}</b></div>${bar}</section>`;
+}
+
+/**
+ * Before launch: the same instruments, empty. The panel keeps the layout it will have in
+ * flight instead of growing when the rocket leaves the pad.
+ */
+export function telemetryIdle(powered: boolean) {
+  return (
+    `<div class="telemetry-tile speed-tile idle"><span class="telemetry-label">속력</span><b class="telemetry-value">—<small>u/s</small></b>` +
+    `<div class="speed-scale"><div class="track"></div></div><span class="speed-share">발사 뒤 표시</span></div>` +
+    tile('고도', '—', 'u') +
+    (powered ? tile('엔진 출력', '—', '%') : '')
+  );
 }

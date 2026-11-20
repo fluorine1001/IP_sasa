@@ -29,7 +29,8 @@
     --k-r-ctl: 8px;
     --k-line: 2px;
     --k-lip: 0 3px 0 var(--k-ink);
-    --k-drop: inset 0 0 0 1px #a9b8ff2e, inset 0 2px 0 #ffffff26, 0 4px 0 #070a1c, 0 16px 32px #000a;
+    --k-drop:
+      inset 0 0 0 1px #a9b8ff2e, inset 0 2px 0 #ffffff26, 0 4px 0 #070a1c, 0 16px 32px #000a;
     /* Worn paint: a faint hand-made grain over flat fields (no gloss, no gradients). */
     /* No paper grain: flat surfaces read cleaner and leave no tile artefacts. */
     --k-grain: none;

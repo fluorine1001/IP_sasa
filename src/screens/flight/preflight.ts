@@ -97,8 +97,9 @@ export function preflightChecklist(stage: Stage, plan: RoutePlan) {
   const ready = errors.length === 0;
   return {
     ready,
-    // Ready needs no badge (the launch button is lit); a block says so in words.
-    html: `${ready ? '' : '<header><b>발사 불가</b></header>'}<ul>${rows
+    // No header that comes and goes: a blocking row is marked ✕ in red, and the launch button
+    // says the rest. The list keeps its place either way.
+    html: `<ul>${rows
       .map(
         (r) =>
           `<li class="${r.tone}"><i aria-hidden="true">${r.tone === 'ok' ? '✓' : r.tone === 'warn' ? '!' : '✕'}</i><span>${escape(r.label)}</span>${r.value ? `<b>${escape(r.value)}</b>` : ''}</li>`,

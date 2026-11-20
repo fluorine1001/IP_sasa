@@ -66,24 +66,24 @@
     --k-drop: inset 0 2px 0 #ffffff2b, inset 0 -3px 0 #0000004d, 0 5px 0 #08090b, 0 16px 28px #000a;
     /* Four rivets, one per corner. */
     --k-grain:
-      radial-gradient(circle at 10px 10px, #c9ced6 0 2.5px, #20242a 3px 4px, transparent 4.5px),
+      radial-gradient(circle at 11px 11px, #d5dae2 0 3px, #15181c 3.5px 5px, transparent 5.5px),
       radial-gradient(
-        circle at calc(100% - 10px) 10px,
-        #c9ced6 0 2.5px,
-        #20242a 3px 4px,
-        transparent 4.5px
+        circle at calc(100% - 11px) 10px,
+        #d5dae2 0 3px,
+        #15181c 3.5px 5px,
+        transparent 5.5px
       ),
       radial-gradient(
-        circle at 10px calc(100% - 10px),
-        #c9ced6 0 2.5px,
-        #20242a 3px 4px,
-        transparent 4.5px
+        circle at 10px calc(100% - 11px),
+        #d5dae2 0 3px,
+        #15181c 3.5px 5px,
+        transparent 5.5px
       ),
       radial-gradient(
-        circle at calc(100% - 10px) calc(100% - 10px),
-        #c9ced6 0 2.5px,
-        #20242a 3px 4px,
-        transparent 4.5px
+        circle at calc(100% - 11px) calc(100% - 11px),
+        #d5dae2 0 3px,
+        #15181c 3.5px 5px,
+        transparent 5.5px
       );
     --panel: #474e57;
     --panel-raised: #4b525c;

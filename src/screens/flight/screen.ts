@@ -28,7 +28,7 @@ import { saveMedals } from '../../app/records';
 import { goalNearest, goalStatus } from './goal-status';
 import { goalMiss } from '../../world/goal-miss';
 import { loadReadout } from './load-readout';
-import { altitude, brakingHtml, orbitHtml, telemetryHtml } from './telemetry';
+import { altitude, brakingHtml, orbitHtml, telemetryHtml, telemetryIdle } from './telemetry';
 import { tutorialLesson } from '../tutorial/lesson';
 import { chapterOf } from '../../stages/chapters';
 import { t } from '../../i18n';
@@ -1512,7 +1512,7 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight')}
           ? orbitHtml(dynamicView(stage, displayed), displayed) +
             brakingHtml(dynamicView(stage, displayed), displayed)
           : '')
-      : '';
+      : telemetryIdle(!!stage.rocket);
     el('trial-count').textContent = String(trials.length);
     el('launch').hidden = replayIndex >= 0 || (!!run && !ended);
     timeline.update();
@@ -1629,7 +1629,7 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight')}
       .map((g) => {
         const p = run?.goals[g.id];
         const status = goalStatus(g, run);
-        return `<div class="goal-row ${p?.complete ? 'done' : ''}"><span class="goal-name"><i aria-hidden="true">${p?.complete ? '✓' : ''}</i>${escape(g.title)}</span><em class="goal-state" data-state="${escape(status)}">${escape(status)}</em>${goalGaugesHtml(stage, g, run ? p : undefined, !run ? 'brief' : ended ? 'best' : 'live')}${status === '놓침' && run?.status === 'running' ? '<button data-finish-missed>여기서 끝내고 비교</button>' : ''}</div>`;
+        return `<div class="goal-row ${p?.complete ? 'done' : ''}"><span class="goal-name"><i aria-hidden="true">${p?.complete ? '✓' : ''}</i>${escape(g.title)}</span><em class="goal-state" data-state="${escape(status)}">${escape(status)}</em>${goalGaugesHtml(stage, g, run ? p : undefined, !run ? 'brief' : ended ? 'best' : 'live')}</div>`;
       })
       .join('');
     el('goals')

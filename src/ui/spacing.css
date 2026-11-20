@@ -485,3 +485,24 @@
     color: var(--t-dim);
   }
 }
+/* The time cursor (line and "2.00초" tag) sits above every chip and mark on the timeline,
+   so where it points is never hidden; it lets clicks through to what is under it. */
+@layer components {
+  body.game-ui .flight-deck #flight-timeline #timeline-cursor {
+    z-index: 30;
+    pointer-events: none;
+  }
+}
+@layer components {
+  /* Only the reservation being edited may rise above the cursor. */
+  body.game-ui .flight-deck #flight-timeline .timeline-event[aria-pressed='true'] {
+    z-index: 40;
+  }
+}
+@layer components {
+  /* The cursor is top only among the timeline's own items: the track is its own layer, so
+     cards and menus that open over the timeline still cover it. */
+  body.game-ui .flight-deck #flight-timeline #timeline-track {
+    isolation: isolate;
+  }
+}

@@ -489,16 +489,38 @@ export function humanRecovery(
     );
     return { won: false as const, out };
   };
-  // Experience first: controls that fixed this mission before, then every control probed once.
+  // Experience first: controls that fixed this mission before; then the evidence: the
+  // reservation the result screen points to (its own controls, and its ignition's for a cut);
+  // then every control probed once.
   let best: { plan: RoutePlan; seen: Seen; key?: string } = { plan, seen: start };
-  for (const group of [true, false]) {
-    if (group && !learned.length) continue;
-    const first = probe(plan, start, undefined, (k) => learned.includes(k.key) === group);
-    log?.push(
-      `probe ${group ? 'learned' : 'all'}: ${first.out.map((x) => x.knob.label).join(', ')} → spent ${spent}`,
+  const cause = start.cause;
+  const causeIds = new Set<string>();
+  if (cause) {
+    causeIds.add(cause);
+    const c = plan.engineCommands?.find((x) => x.id === cause);
+    if (c?.ref) causeIds.add(c.ref);
+    for (const x of plan.engineCommands ?? []) if (x.ref === cause) causeIds.add(x.id);
+  }
+  const ofCause = (k: LaterKnob) => causeIds.has(k.key.slice(0, k.key.lastIndexOf('.')));
+  const tried = new Set<string>();
+  for (const group of ['learned', 'cause', 'all'] as const) {
+    if (group === 'learned' && !learned.length) continue;
+    if (group === 'cause' && !causeIds.size) continue;
+    const first = probe(
+      plan,
+      start,
+      undefined,
+      (k) =>
+        !tried.has(k.key) &&
+        (group === 'learned' ? learned.includes(k.key) : group === 'cause' ? ofCause(k) : true),
     );
+    first.out.forEach((x) => tried.add(x.knob.key));
+    log?.push(`probe ${group}: ${first.out.map((x) => x.knob.label).join(', ')} → spent ${spent}`);
     if (first.won) return { flights: spent };
-    if (group) first.out.sort((a, b) => learned.indexOf(a.knob.key) - learned.indexOf(b.knob.key));
+    if (group === 'learned')
+      first.out.sort((a, b) => learned.indexOf(a.knob.key) - learned.indexOf(b.knob.key));
+    // The evidence group is followed only where a probe moved the reading the right way.
+    if (group === 'cause' && !first.out.some((x) => better(x.seen.score, start.score))) continue;
     for (const { knob, seen } of first.out.slice(0, 2)) {
       if (spent >= cap) return {};
       const r = refine(plan, knob, start, seen);

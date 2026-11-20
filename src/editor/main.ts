@@ -37,6 +37,12 @@ const settings = readSaved<Settings>('orbit-settings-v1', {
   grid: true,
   trails: true,
   reducedMotion: false,
+  muted: false,
+  muteUnfocused: false,
+  renderScale: 1,
+  frameLimit: 0,
+  effects: 'high',
+  repeatSpeed: 1,
 });
 let current: Screen | undefined;
 const container = document.querySelector<HTMLElement>('#app')!;

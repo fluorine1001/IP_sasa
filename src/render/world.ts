@@ -80,9 +80,16 @@ function nameTag(
   ctx.fillText(text, x, y + 16);
   claimLabel(ctx, x - half, y, x + half, y + 22);
 }
+/** Settings · 화면: rendering resolution share and effect level. */
+let renderScale = 1,
+  effects: 'high' | 'low' = 'high';
+export function setRenderOptions(o: { scale: number; effects: 'high' | 'low' }) {
+  renderScale = Math.max(0.5, Math.min(1.5, o.scale));
+  effects = o.effects;
+}
 export function prepare(canvas: HTMLCanvasElement) {
   const r = canvas.getBoundingClientRect(),
-    d = Math.min(devicePixelRatio, 2),
+    d = Math.max(0.5, Math.min(devicePixelRatio, 2) * renderScale),
     w = Math.round(r.width * d),
     h = Math.round(r.height * d);
   if (canvas.width !== w || canvas.height !== h) {
@@ -136,8 +143,12 @@ function skyTexture(w: number, h: number) {
   return canvas;
 }
 export function backdrop(ctx: CanvasRenderingContext2D, w: number, h: number, c: Camera) {
-  ctx.drawImage(skyTexture(w, h), 0, 0, w, h);
-  for (let i = 0; i < 170; i++) {
+  if (effects === 'low') {
+    // Light mode: a flat night sky and a third of the stars.
+    ctx.fillStyle = '#141a3c';
+    ctx.fillRect(0, 0, w, h);
+  } else ctx.drawImage(skyTexture(w, h), 0, 0, w, h);
+  for (let i = 0; i < (effects === 'low' ? 60 : 170); i++) {
     const x = (((i * 7919.13 - c.x * 3) % w) + w) % w,
       y = (((i * i * 71.73 + c.y * 3) % h) + h) % h;
     if (i % 9 === 0) {

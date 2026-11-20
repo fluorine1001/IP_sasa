@@ -1,3 +1,9 @@
+/** Hold-to-repeat speed (settings · 조작): 1 = default, 2 = twice as fast. */
+let repeatSpeed = 1;
+export function setRepeatSpeed(speed: number) {
+  repeatSpeed = Math.max(0.5, Math.min(2, speed));
+}
+
 /**
  * Every value is set by hand, never typed: each slider gets a "−" and "+" that move it one
  * person-sized step (`data-nudge`, or `data-nudge-rel` × its value), as a drag would.
@@ -42,7 +48,7 @@ export function addNudges(root: HTMLElement, signal?: AbortSignal) {
             held = true;
             step1();
             count++;
-            delay = count > 12 ? 30 : 70;
+            delay = (count > 12 ? 30 : 70) / repeatSpeed;
             timer = window.setTimeout(repeat, delay);
           };
           timer = window.setTimeout(repeat, delay);

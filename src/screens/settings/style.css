@@ -53,3 +53,93 @@
     max-width: none;
   }
 }
+
+/* Tabbed settings (2026-11-20): tabs left, one page right, one fixed size for every tab. */
+@layer components {
+  body.game-ui .settings-sheet {
+    width: min(1000px, calc(100vw - 48px));
+    max-width: none;
+  }
+  body.game-ui .settings-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-4);
+    margin-bottom: var(--sp-4);
+  }
+  body.game-ui .settings-head h1 {
+    margin: 0;
+  }
+  body.game-ui .settings-body {
+    display: grid;
+    grid-template-columns: 180px 1fr;
+    gap: var(--sp-5);
+    /* The tallest page decides: switching tabs never resizes the sheet. */
+    min-height: 600px;
+  }
+  body.game-ui .settings-tabs {
+    display: flex;
+    flex-direction: column;
+    gap: var(--sp-2);
+  }
+  body.game-ui .settings-tabs button {
+    justify-content: flex-start;
+    text-align: left;
+    padding: var(--sp-3) var(--sp-4);
+    font-size: var(--fs-2);
+  }
+  body.game-ui .settings-tabs button[aria-selected='true'] {
+    background: var(--k-accent);
+    color: var(--k-accent-ink, #1d1405);
+  }
+  body.game-ui .settings-page .settings-group {
+    margin: 0;
+  }
+  body.game-ui .settings-page .setting {
+    min-height: 64px;
+  }
+  body.game-ui .setting-range {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-3);
+    flex: 0 1 380px;
+  }
+  body.game-ui .setting-range input {
+    flex: 1;
+  }
+  body.game-ui .setting-range output {
+    min-width: 4.5em;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    color: var(--t-body);
+  }
+  body.game-ui .setting-choice {
+    display: inline-flex;
+    gap: var(--sp-1);
+  }
+  body.game-ui .setting-choice button {
+    padding: var(--pad-box-y) var(--sp-4);
+  }
+  body.game-ui .setting-choice button[aria-pressed='true'] {
+    background: var(--k-accent);
+    color: var(--k-accent-ink, #1d1405);
+  }
+  body.game-ui .settings-sub {
+    margin: var(--sp-5) 0 var(--sp-3);
+    font-size: var(--fs-2);
+    color: var(--t-accent);
+  }
+  body.game-ui .settings-keys {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: var(--sp-2) var(--sp-5);
+    margin: 0;
+  }
+  body.game-ui .settings-keys dt {
+    white-space: nowrap;
+  }
+  body.game-ui .settings-keys dd {
+    margin: 0;
+    color: var(--k-text);
+  }
+}

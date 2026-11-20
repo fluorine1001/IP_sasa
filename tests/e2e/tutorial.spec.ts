@@ -16,7 +16,7 @@ test('메인 메뉴의 튜토리얼은 본편과 분리된 실제 훈련 스테�
   await expect(page.locator('#training-panel')).toBeVisible();
   await expect(page.locator('#training-panel')).toContainText('성공 조건을 확인하세요');
   await expect(page.locator('#toast')).toHaveCount(0);
-  await expect(page.locator('#timeline-time')).toBeVisible();
+  await expect(page.locator('#timeline-track')).toBeVisible();
 });
 
 test('단일 훈련에서 실제 편집·분리·재점화·재생·한 변수 비교를 마쳐야 완료된다', async ({

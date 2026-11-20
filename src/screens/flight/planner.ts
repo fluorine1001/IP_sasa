@@ -1230,9 +1230,11 @@ export function timelinePlanner(
     { signal },
   );
   palette.innerHTML =
-    '<label id="timeline-placement">예약 시각 <output id="timeline-time-shown">0.0초</output><input id="timeline-time" type="range" min="0" max="' +
+    // Where a new reservation goes is chosen on the timeline itself (click or drag the
+    // cursor; its time shows on the bar). This hidden value only mirrors that cursor.
+    '<input id="timeline-time" type="range" hidden aria-hidden="true" min="0" max="' +
     (Number.isFinite(planningTimeLimit(stage)) ? planningTimeLimit(stage) : 600) +
-    '" step="0.01" data-nudge="0.05" aria-label="새 예약 시각"></label>' +
+    '" step="0.01"><output id="timeline-time-shown" hidden></output>' +
     // Only tools this craft actually has: a cold-gas craft has no engine or stages.
     // Rocket work is three plain controls — 회전 (point), 출력 (light), 끄기 (cut) — plus
     // 분리; how long the engine runs is the player's decision, not a Δv the game delivers.

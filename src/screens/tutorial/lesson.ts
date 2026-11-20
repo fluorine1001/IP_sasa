@@ -84,7 +84,7 @@ export function tutorialLesson(root: HTMLElement, steps: Instruction[], signal: 
         .join(' ');
     const labels: Record<string, string> = {
       goals: '성공 조건을 확인하세요',
-      'choose-time': '예약할 시각을 고르세요',
+      'choose-time': '시간선을 눌러 예약할 시각을 고르세요',
       reserve: '조작 하나를 예약하세요',
       edit: '예약 값을 바꿔보세요',
       move: '예약 시각을 옮겨보세요',
@@ -107,7 +107,7 @@ export function tutorialLesson(root: HTMLElement, steps: Instruction[], signal: 
       solve: '관측 근거로 목표를 완성하세요',
     };
     title = labels[next.id] ?? title;
-    if (next.id === 'choose-time') selector = '#timeline-time';
+    if (next.id === 'choose-time') selector = '#timeline-track';
     if (next.id === 'reserve') selector = '#engine';
     if (next.id === 'edit')
       selector = visible('[data-edit="output"], [data-edit="angle"]')

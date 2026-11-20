@@ -21,6 +21,8 @@ import { playScreen } from './screens/flight/screen.ts';
 import { tutorialCatalog } from './stages/catalog.ts';
 import { liveCatalog } from './stages/live-catalog';
 import { installAudio, installUiSounds, setVolumes } from './audio/engine';
+import { setRenderOptions } from './render/world';
+import { setRepeatSpeed } from './screens/flight/nudge';
 import './app/expedition-theme.css';
 import './app/console-theme.css';
 import './app/console-readability.css';
@@ -55,6 +57,20 @@ const settings: Settings = {
   grid: saved.grid !== false,
   trails: saved.trails !== false,
   reducedMotion: saved.reducedMotion === true,
+  muted: saved.muted === true,
+  muteUnfocused: saved.muteUnfocused !== false,
+  renderScale:
+    typeof saved.renderScale === 'number' && Number.isFinite(saved.renderScale)
+      ? Math.max(0.5, Math.min(1.5, saved.renderScale))
+      : 1,
+  frameLimit: [0, 30, 60, 120].includes(saved.frameLimit as number)
+    ? (saved.frameLimit as number)
+    : 0,
+  effects: saved.effects === 'low' ? 'low' : 'high',
+  repeatSpeed:
+    typeof saved.repeatSpeed === 'number' && Number.isFinite(saved.repeatSpeed)
+      ? Math.max(0.5, Math.min(2, saved.repeatSpeed))
+      : 1,
 };
 const progress = readSaved<unknown>('orbit-completed-v1', []),
   completed = new Set<string>(
@@ -102,11 +118,15 @@ const app: App = {
                 : playScreen(app, args!);
   },
 };
+let focused = document.hasFocus();
 function applySettings() {
   document.body.classList.toggle('reduced-motion', settings.reducedMotion);
   document.documentElement.style.setProperty('--ui-scale', String(settings.uiScale));
+  setRenderOptions({ scale: settings.renderScale, effects: settings.effects });
+  setRepeatSpeed(settings.repeatSpeed);
+  const silent = settings.muted || (settings.muteUnfocused && !focused);
   setVolumes({
-    master: settings.volume,
+    master: silent ? 0 : settings.volume,
     sfx: settings.sfxVolume,
     ui: settings.uiVolume,
     ambience: settings.ambienceVolume,
@@ -119,6 +139,14 @@ installAudio({
   ambience: settings.ambienceVolume,
 });
 installUiSounds(app.root);
+for (const [name, on] of [
+  ['focus', true],
+  ['blur', false],
+] as const)
+  addEventListener(name, () => {
+    focused = on;
+    applySettings();
+  });
 app.saveSettings();
 inertialScroll(app.root);
 app.go(
@@ -126,6 +154,11 @@ app.go(
 );
 let last = performance.now();
 function frame(now: number) {
+  // A frame cap skips display refreshes until the frame's time has come.
+  if (settings.frameLimit > 0 && now - last < 1000 / settings.frameLimit - 1) {
+    requestAnimationFrame(frame);
+    return;
+  }
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   try {

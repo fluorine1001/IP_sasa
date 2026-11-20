@@ -12,6 +12,18 @@ export type Settings = {
   orbitTool: boolean;
   /** Interface scale, 0.85..1.25. */
   uiScale: number;
+  /** Silence everything without losing the volume levels. */
+  muted: boolean;
+  /** Silence while the game window is in the background. */
+  muteUnfocused: boolean;
+  /** Map rendering resolution as a share of the screen's pixels, 0.5..1.5. */
+  renderScale: number;
+  /** Frames per second cap; 0 = follow the display. */
+  frameLimit: number;
+  /** Painted sky and star field ('high') or a plain sky ('low', lighter on weak machines). */
+  effects: 'high' | 'low';
+  /** Hold-to-repeat speed of the −/+ buttons, 0.5..2. */
+  repeatSpeed: number;
 };
 export type PlayArgs = {
   stage: Stage;

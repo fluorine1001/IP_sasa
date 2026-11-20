@@ -35,17 +35,8 @@ import './ui/spacing.css';
 import './ui/themes.css';
 // Scopes the illustrated mission-control theme to the game (the workshop keeps its own look).
 document.body.classList.add('game-ui');
-// Design candidates (2026-11-20): ?theme=a|b|c|d, remembered on this device.
-{
-  const asked = new URLSearchParams(location.search).get('theme');
-  try {
-    if (asked) localStorage.setItem('apollo-theme', asked);
-    const theme = asked ?? localStorage.getItem('apollo-theme');
-    if (theme) document.body.dataset.theme = theme;
-  } catch {
-    if (asked) document.body.dataset.theme = asked;
-  }
-}
+// The chosen console look (src/ui/themes.css).
+document.body.dataset.theme = 'b';
 const saved = readSaved<Partial<Settings>>('orbit-settings-v1', {});
 const unit = (value: unknown, fallback: number) =>
   typeof value === 'number' && Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : fallback;

@@ -70,7 +70,7 @@ export function settingsScreen(app: App): Screen {
         return (
           row(
             '전체 화면',
-            `<button id="fullscreen-toggle" class="ui-btn sm">${document.fullscreenElement ? '창으로' : '전체 화면으로'}</button>`,
+            `<button id="fullscreen-toggle" class="ui-btn sm" aria-pressed="${!!document.fullscreenElement}">${document.fullscreenElement ? '창으로' : '전체 화면으로'}</button>`,
           ) +
           row(
             '지도 해상도',
@@ -259,7 +259,10 @@ export function settingsScreen(app: App): Screen {
   );
   const syncFullscreen = () => {
     const b = el<HTMLButtonElement>('fullscreen-toggle');
-    if (b) b.textContent = document.fullscreenElement ? '창으로' : '전체 화면으로';
+    if (b) {
+      b.textContent = document.fullscreenElement ? '창으로' : '전체 화면으로';
+      b.setAttribute('aria-pressed', String(!!document.fullscreenElement));
+    }
   };
   document.addEventListener('fullscreenchange', syncFullscreen, { signal: abort.signal });
   let armed = false;

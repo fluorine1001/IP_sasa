@@ -1,12 +1,15 @@
 import { setRange } from './helpers';
 import { test, expect } from '@playwright/test';
-test('전체화면 진입과 해제에 따라 메뉴 이름도 갱신된다', async ({ page }) => {
+test('전체 화면은 설정·화면에서 켜고 끄며 단추 이름도 바뀐다', async ({ page }) => {
   await page.goto('/');
-  await page.locator('#fullscreen').click();
-  await expect(page.locator('#fullscreen')).toContainText('전체 화면 해제');
-  await expect(page.locator('#fullscreen')).toHaveAttribute('aria-pressed', 'true');
-  await page.locator('#fullscreen').click();
-  await expect(page.locator('#fullscreen')).toHaveText('전체 화면');
+  await page.getByRole('button', { name: '설정', exact: true }).click();
+  await page.locator('[data-tab="video"]').click();
+  const b = page.locator('#fullscreen-toggle');
+  await b.click();
+  await expect(b).toHaveText('창으로');
+  await expect(b).toHaveAttribute('aria-pressed', 'true');
+  await b.click();
+  await expect(b).toHaveText('전체 화면으로');
 });
 async function tutorial(page: import('@playwright/test').Page) {
   await page.goto('/');

@@ -299,6 +299,10 @@ export function steer(
     const p = structuredClone(plan);
     knob.set(p, value);
     const out = flown(stage, p);
+    if (typeof process !== 'undefined' && process.env?.STEER_LOG)
+      console.log(
+        `    fly ${knob.label} k=${k} step=${knob.step} won=${out.won} score=${out.score.map((x) => +x.toFixed(4))} ${JSON.stringify(Object.fromEntries(Object.entries(out.signed).map(([a, b]) => [a, +b.toFixed(4)])))}`,
+      );
     cache.set(k, out);
     if (better(out.score, bestSeen.score)) {
       bestSeen = out;
@@ -339,17 +343,42 @@ export function steer(
     const keys = Object.keys(start.signed).filter(
       (f) => up.signed[f] !== undefined && Math.abs(up.signed[f] - start.signed[f]) > 1e-9,
     );
-    const fact = keys.sort(
-      (a, b) =>
-        Math.abs(up.signed[b] - start.signed[b]) / (Math.abs(start.signed[b]) + 1e-9) -
-        Math.abs(up.signed[a] - start.signed[a]) / (Math.abs(start.signed[a]) + 1e-9),
-    )[0];
+    // The fact a person steers is the one furthest off on the result screen ("0.42 u 높음"
+    // before "0.03초 늦음"), among those the probe moved.
+    const fact = keys.sort((a, b) => Math.abs(start.signed[b]) - Math.abs(start.signed[a]))[0];
     if (fact) {
       tracked = fact;
       trackedBest = Math.min(Math.abs(start.signed[fact]), Math.abs(up.signed[fact]));
       const f0 = start.signed[fact],
         slope = up.signed[fact] - f0;
       const dir = -Math.sign(f0) * Math.sign(slope) || 1;
+      // A person reads proportion: "one step moved it this much, it is that far off", and
+      // jumps about that many steps (then corrects from the two nearest readings). Each
+      // jump is capped at 4× the last distance so a flat reading does not fling it away.
+      if (Math.abs(slope) > 1e-12) {
+        let a = { k: 0, f: f0 },
+          b = { k: 1, f: up.signed[fact] };
+        for (let i = 0; i < 4 && flights < budget - 3; i++) {
+          const raw = b.k - (b.f * (b.k - a.k)) / (b.f - a.f || 1e-12);
+          const cap = 4 * Math.max(1, Math.abs(b.k - a.k));
+          const next = Math.round(Math.max(b.k - cap, Math.min(b.k + cap, raw)));
+          if (next === b.k || next === a.k || cache.has(next)) break;
+          const r = fly(next);
+          if (r.won) return result(true);
+          const f = r.signed[fact];
+          if (f === undefined) break;
+          // Keep the two readings nearest zero.
+          if (Math.abs(a.f) > Math.abs(b.f)) a = b;
+          b = { k: next, f };
+          if (Math.abs(f) < 1e-12) break;
+        }
+        // Around the best guess: the neighbours either side.
+        const centre = Math.abs(a.f) < Math.abs(b.f) ? a.k : b.k;
+        for (const k2 of [centre - 1, centre + 1]) {
+          if (flights >= budget - 2) break;
+          if (fly(k2).won) return result(true);
+        }
+      }
       // Expand until the fact changes sign (or success), then halve between the two sides.
       let lo = 0,
         hi: number | undefined,

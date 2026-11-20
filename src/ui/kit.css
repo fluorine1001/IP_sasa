@@ -11,25 +11,25 @@
 @layer kit {
   body.game-ui {
     /* Roles' colours. Everything else derives from these. */
-    --k-ink: #14172a;
+    --k-ink: #0c1026;
     /* Dark surfaces so every text colour (white, dim, the light accents) reaches 7:1 and
        stays apart from what it sits on (docs/design-system.md "가독성 하한"). */
-    --k-surface: #2b324a;
-    --k-raised: #384063;
-    --k-sunk: #232940;
-    --k-head: #1d2140;
+    --k-surface: #33406c;
+    --k-raised: #3a4878;
+    --k-sunk: #273259;
+    --k-head: #283462;
     --k-text: #f6f3ff;
-    --k-dim: #d3d9e6;
-    --k-accent: #f2b13a;
+    --k-dim: #dde1f0;
+    --k-accent: #ffbe3d;
     --k-accent-ink: #2a1c05;
-    --k-select: #c93a72;
-    --k-good: #6fcf6a;
-    --k-bad: #ef6c5d;
+    --k-select: #c42f6b;
+    --k-good: #73d96b;
+    --k-bad: #ff6f5e;
     --k-r-panel: 12px;
     --k-r-ctl: 8px;
     --k-line: 2px;
     --k-lip: 0 3px 0 var(--k-ink);
-    --k-drop: 0 4px 0 #0b0d1a, 0 14px 28px #0007;
+    --k-drop: inset 0 0 0 1px #a9b8ff2e, inset 0 2px 0 #ffffff26, 0 4px 0 #070a1c, 0 16px 32px #000a;
     /* Worn paint: a faint hand-made grain over flat fields (no gloss, no gradients). */
     /* No paper grain: flat surfaces read cleaner and leave no tile artefacts. */
     --k-grain: none;

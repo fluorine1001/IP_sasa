@@ -2,12 +2,12 @@
  * frame, so the few colours the renderer needs are repeated here with the same names.
  * Keep the two files in step (tests/palette.test.ts checks it). */
 export const palette = {
-  n950: '#090d20',
-  n900: '#0e1430',
-  n700: '#38415c',
-  n300: '#d3d9e6',
+  n950: '#0b0f24',
+  n900: '#121735',
+  n700: '#3d4b7c',
+  n300: '#dde1f0',
   n50: '#ffffff',
-  amber400: '#f6b23c',
+  amber400: '#ffbe3d',
   green400: '#7fd35a',
   red200: '#ffaaa0',
   red400: '#f05a4f',

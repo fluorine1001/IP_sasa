@@ -316,3 +316,41 @@
     white-space: nowrap;
   }
 }
+
+/* Before launch there are no live readings: the rocket's band is then the panel's top. */
+@layer components {
+  body.game-ui .resources:has(#flight-readouts:empty) #vehicle-map:not(:empty)::before {
+    margin-top: -12px;
+    border-top: 0;
+    border-radius: calc(var(--r-lg) - 2px) calc(var(--r-lg) - 2px) 0 0;
+  }
+}
+
+/* Mission board: one sheet, no boxes inside it but the cards themselves. */
+@layer components {
+  body.game-ui .campaign-header {
+    background: none;
+    border: 0;
+    box-shadow: none;
+    padding-left: 0;
+    padding-right: 0;
+  }
+  body.game-ui .chapter-missions > header {
+    border-top: 0;
+    background-image: none;
+  }
+  body.game-ui .mission-route .stage-number {
+    background: none;
+    border: 0;
+    padding: 0;
+    color: var(--t-accent);
+    font-weight: 800;
+  }
+  body.game-ui .chapter-card .chapter-caption .chapter-count {
+    color: var(--n-100);
+    font-size: var(--fs-1);
+  }
+  body.game-ui .chapter-card.selected .chapter-caption .chapter-count {
+    color: var(--n-50);
+  }
+}

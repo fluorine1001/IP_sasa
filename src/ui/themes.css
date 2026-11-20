@@ -1,0 +1,382 @@
+/* Design candidates (2026-11-20). One is chosen and becomes the default; the rest go.
+ * Direction (user): Oxygen Not Included / Spelunky family, as an aerospace control tower.
+ * Shared language in all four: thick dark outlines, flat colour planes with a one-step
+ * shade, chunky pressable lips, a dark title band per panel, sunk instrument wells, small
+ * bright lamps. They differ in material:
+ *   a  관제 콘솔       ONI plates: slate-blue panels, indigo bands, pink selection, amber lamps
+ *   b  리벳 철판       riveted gunmetal console, hazard-striped bands, green phosphor wells
+ *   c  탐사 일지       Spelunky journal: cream paper, brown ink, rust tabs
+ *   d  야간 관제탑     olive-teal night consoles, ochre bands, amber phosphor wells
+ */
+@layer components {
+  /* ===================== shared: lamps and instrument wells ===================== */
+  body.game-ui[data-theme] {
+    --lamp: #ffcf5a;
+    --lamp-glow: #ffcf5a66;
+    --well: var(--k-sunk);
+    --well-ink: var(--t-body);
+    --well-glow: none;
+  }
+  /* A small lit lamp at the right end of every title band: a console that is on. */
+  body.game-ui[data-theme] :is(.mission-panel h2, .archive-heading, #command-popover > header) {
+    background-image: radial-gradient(
+      circle at calc(100% - 18px) 50%,
+      var(--lamp) 0 4px,
+      var(--lamp-glow) 4.5px 7px,
+      transparent 7.5px
+    );
+    padding-right: 40px;
+  }
+  /* Live numbers sit in sunk wells like a readout tube. */
+  body.game-ui[data-theme] .telemetry-tile {
+    background: var(--well);
+    border: 2px solid var(--k-ink);
+    border-radius: var(--k-r-ctl);
+    box-shadow: inset 0 3px 0 #0006;
+  }
+  body.game-ui[data-theme] .telemetry-value {
+    color: var(--well-ink);
+    text-shadow: var(--well-glow);
+  }
+
+  /* ===================== a · 관제 콘솔 (ONI plates) ===================== */
+  body.game-ui[data-theme='a'] {
+    --n-850: #2a3448;
+    --n-800: #313c53;
+    --n-750: #3a465f;
+    --n-700: #44516c;
+    --n-600: #4a5672;
+    --n-500: #64728f;
+    --n-400: #7e8ba8;
+    --k-ink: #10131f;
+    --k-surface: #3d4a63;
+    --k-raised: #434f69;
+    --k-sunk: #262f42;
+    --k-head: #2b2a52;
+    --k-text: #fbf6ea;
+    --k-dim: #f1f3f8;
+    --t-dim: #eef0f6;
+    --n-200: #eef0f6;
+    --n-300: #eef0f6;
+    --k-accent: #ffbe3d;
+    --k-select: #c42f6b;
+    --k-line: 2px;
+    --k-r-panel: 12px;
+    --k-r-ctl: 8px;
+    --k-drop: inset 0 2px 0 #ffffff1f, inset 0 -3px 0 #00000033, 0 5px 0 #0b0d18, 0 16px 30px #0009;
+    --panel: #3d4a63;
+    --panel-raised: #434f69;
+    --panel-sunk: #262f42;
+    --panel-head: #2b2a52;
+    --panel-edge: #10131f;
+    --well: #1a2030;
+    --well-ink: #ffd36b;
+    --well-glow: 0 0 8px #ffbe3d55;
+  }
+
+  /* ===================== b · 리벳 철판 (riveted gunmetal) ===================== */
+  body.game-ui[data-theme='b'] {
+    --n-850: #2b2f35;
+    --n-800: #33383f;
+    --n-750: #3c424a;
+    --n-700: #474e57;
+    --n-600: #4b525c;
+    --n-500: #69727e;
+    --n-400: #848d99;
+    --p-50: #565e69;
+    --p-100: #515863;
+    --p-200: #474e57;
+    --p-300: #3c424a;
+    --p-400: #69727e;
+    --k-ink: #0f1114;
+    --k-surface: #474e57;
+    --k-raised: #4b525c;
+    --k-sunk: #2b3036;
+    --k-head: #22262c;
+    --k-text: #f7f3ea;
+    --k-dim: #f4f2ed;
+    --t-dim: #f3f1ec;
+    --n-200: #f3f1ec;
+    --n-300: #f3f1ec;
+    --k-accent: #ffbe3d;
+    --k-select: #c42f6b;
+    --k-line: 3px;
+    --k-r-panel: 6px;
+    --k-r-ctl: 5px;
+    --k-drop: inset 0 2px 0 #ffffff2b, inset 0 -3px 0 #0000004d, 0 5px 0 #08090b, 0 16px 28px #000a;
+    /* Four rivets, one per corner. */
+    --k-grain:
+      radial-gradient(circle at 10px 10px, #c9ced6 0 2.5px, #20242a 3px 4px, transparent 4.5px),
+      radial-gradient(
+        circle at calc(100% - 10px) 10px,
+        #c9ced6 0 2.5px,
+        #20242a 3px 4px,
+        transparent 4.5px
+      ),
+      radial-gradient(
+        circle at 10px calc(100% - 10px),
+        #c9ced6 0 2.5px,
+        #20242a 3px 4px,
+        transparent 4.5px
+      ),
+      radial-gradient(
+        circle at calc(100% - 10px) calc(100% - 10px),
+        #c9ced6 0 2.5px,
+        #20242a 3px 4px,
+        transparent 4.5px
+      );
+    --panel: #474e57;
+    --panel-raised: #4b525c;
+    --panel-sunk: #2b3036;
+    --panel-head: #22262c;
+    --panel-edge: #0f1114;
+    --t-accent: #ffd36b;
+    --lamp: #8ef07a;
+    --lamp-glow: #8ef07a66;
+    --well: #0f1a12;
+    --well-ink: #9cf28a;
+    --well-glow: 0 0 8px #6fdc5a66;
+  }
+  /* Title bands carry a hazard stripe along their lower edge. */
+  body.game-ui[data-theme='b'] :is(.mission-panel h2, .archive-heading, #command-popover > header),
+  body.game-ui[data-theme='b']
+    .resources
+    :is(#vehicle-map, #initial-output, #flight-readouts):not(:empty)::before {
+    background-image:
+      radial-gradient(
+        circle at calc(100% - 18px) 45%,
+        var(--lamp) 0 4px,
+        var(--lamp-glow) 4.5px 7px,
+        transparent 7.5px
+      ),
+      repeating-linear-gradient(-45deg, #ffbe3d 0 8px, #15171b 8px 16px);
+    background-size:
+      100% 100%,
+      100% 5px;
+    background-position:
+      0 0,
+      0 100%;
+    background-repeat: no-repeat;
+    padding-bottom: 14px;
+  }
+  body.game-ui[data-theme='b'] :is(h1, h2, h3, .archive-heading h2) {
+    letter-spacing: 0.03em;
+  }
+
+  /* ===================== c · 탐사 일지 (Spelunky journal) ===================== */
+  body.game-ui[data-theme='c'] {
+    --n-950: #fffaf0;
+    --n-900: #fff5e2;
+    --n-850: #ecdcb8;
+    --n-800: #e8d6af;
+    --n-750: #f6e9cc;
+    --n-700: #efdfbb;
+    --n-600: #e2cc9f;
+    --n-500: #c9ad7a;
+    --n-400: #7d6646;
+    --n-300: #4b3a2a;
+    --n-200: #3d2f22;
+    --n-100: #2e231a;
+    --n-50: #22190f;
+    --p-50: #efdfbb;
+    --p-100: #ecdab4;
+    --p-200: #f6e9cc;
+    --p-300: #e8d6af;
+    --p-400: #e2cc9f;
+    --p-600: #4b3a2a;
+    --p-800: #3d2f22;
+    --p-900: #22190f;
+    --k-ink: #3a2414;
+    --k-surface: #f6e9cc;
+    --k-raised: #ecd5a4;
+    --k-sunk: #e6d1a6;
+    --k-head: #a8432a;
+    --k-text: #2a1c10;
+    --k-dim: #4a3826;
+    --k-accent: #e0a12c;
+    --k-accent-ink: #2a1c10;
+    --k-select: #a8432a;
+    --k-line: 3px;
+    --k-r-panel: 10px;
+    --k-r-ctl: 8px;
+    --k-lip: 0 3px 0 var(--k-ink);
+    --k-drop: inset 0 -4px 0 #c9a96b66, 0 5px 0 #3a2414, 0 16px 28px #0009;
+    --panel: #f6e9cc;
+    --panel-raised: #ecd5a4;
+    --panel-sunk: #e6d1a6;
+    --panel-head: #a8432a;
+    --panel-edge: #3a2414;
+    --edge: #3a2414;
+    --edge-strong: #3a2414;
+    --t-strong: #1f150b;
+    --t-body: #2a1c10;
+    --t-dim: #4a3826;
+    --t-accent: #7a3e00;
+    --t-info: #134f73;
+    --t-good: #2b5e18;
+    --t-bad: #8f2414;
+    --t-select: #8f2414;
+    --amber-400: #7a3e00;
+    --c-text: #22190f;
+    --c-text-dim: #3d2f22;
+    --c-doc-text: #22190f;
+    --lamp: #ffd36b;
+    --lamp-glow: #ffd36b55;
+    --well: #2e2216;
+    --well-ink: #ffd99a;
+  }
+  /* Rust tabs carry cream words; the page carries brown ink. */
+  body.game-ui[data-theme='c']
+    :is(
+      .mission-panel h2,
+      .briefing-head,
+      .archive-heading,
+      .archive-heading h2,
+      #command-popover > header,
+      .settings-group > h2,
+      dialog > h2,
+      .ui-dialog > h2
+    ),
+  body.game-ui[data-theme='c']
+    .resources
+    :is(#vehicle-map, #initial-output, #flight-readouts):not(:empty)::before {
+    color: #fff3dc;
+  }
+  body.game-ui[data-theme='c'] :is(button.primary, .ui-btn.primary, #launch) {
+    background: #e0a12c;
+    color: #2a1c10;
+  }
+
+  /* ===================== d · 야간 관제탑 (olive-teal night consoles) ===================== */
+  body.game-ui[data-theme='d'] {
+    --n-850: #213432;
+    --n-800: #273d3a;
+    --n-750: #2e4744;
+    --n-700: #36524e;
+    --n-600: #39554f;
+    --n-500: #53746e;
+    --n-400: #6f8f88;
+    --p-50: #42615c;
+    --p-100: #3d5b56;
+    --p-200: #36524e;
+    --p-300: #2e4744;
+    --p-400: #53746e;
+    --k-ink: #0c1413;
+    --k-surface: #314b47;
+    --k-raised: #39554f;
+    --k-sunk: #1e2f2c;
+    --k-head: #6c4017;
+    --k-text: #fbf3e2;
+    --k-dim: #edf2ee;
+    --t-dim: #edf2ee;
+    --k-accent: #ffbe3d;
+    --k-select: #c42f6b;
+    --k-line: 2px;
+    --k-r-panel: 10px;
+    --k-r-ctl: 7px;
+    --k-drop: inset 0 2px 0 #ffffff1c, inset 0 -3px 0 #0000003d, 0 5px 0 #070c0b, 0 16px 30px #000a;
+    --panel: #314b47;
+    --panel-raised: #39554f;
+    --panel-sunk: #1e2f2c;
+    --panel-head: #6c4017;
+    --panel-edge: #0c1413;
+    --t-accent: #ffd36b;
+    --lamp: #ff8a5c;
+    --lamp-glow: #ff8a5c66;
+    --well: #101b19;
+    --well-ink: #ffc864;
+    --well-glow: 0 0 8px #ffb44a66;
+  }
+
+  /* Journal fixes: everything that was drawn light-on-dark reads as ink on paper. */
+  body.game-ui[data-theme='c']
+    :is(
+      .timeline-ticks i,
+      .gg-target,
+      .gg-label,
+      .meter-value,
+      .goal-name,
+      .telemetry-label,
+      .telemetry-value small,
+      th,
+      td,
+      dd,
+      dt
+    ) {
+    color: var(--k-text);
+  }
+  body.game-ui[data-theme='c'] .timeline-ticks i {
+    color: var(--k-dim);
+  }
+  body.game-ui[data-theme='c'] .telemetry-tile .telemetry-label,
+  body.game-ui[data-theme='c'] .telemetry-tile .telemetry-value small {
+    color: #e9d9b8;
+  }
+  body.game-ui[data-theme='c'] .moment > span {
+    color: #22190f;
+  }
+  body.game-ui[data-theme='c'] kbd,
+  body.game-ui[data-theme='d'] kbd {
+    background: var(--k-ink);
+    color: #fff3dc;
+    border-color: var(--k-ink);
+  }
+
+  body.game-ui[data-theme='c'] .flight-deck #flight-timeline .timeline-ticks i {
+    color: var(--k-dim);
+  }
+  body.game-ui[data-theme='c']
+    :is(
+      .stage-card strong,
+      .stage-card .stage-goal,
+      .stage-card .stage-tags,
+      .chapter-caption strong,
+      .chapter-caption span,
+      .trial-meta span,
+      .control-label,
+      .settings-group > h2
+    ) {
+    color: var(--k-text);
+  }
+  body.game-ui[data-theme='c'] .chapter-card.selected .chapter-caption :is(strong, span) {
+    color: #fff3dc;
+  }
+  body.game-ui[data-theme='c'] .settings-group > h2 {
+    color: #fff3dc;
+  }
+  body.game-ui[data-theme='c'] .telemetry-label small {
+    color: #e9d9b8;
+  }
+  body.game-ui[data-theme='c'] .moment.launch-end > span {
+    color: #1a1208;
+  }
+  body.game-ui[data-theme] .goal-window {
+    color: var(--k-dim);
+  }
+
+  body.game-ui[data-theme='c']
+    :is(.result-cause, .result-goals li span, #command-popover label, #command-popover output) {
+    color: var(--k-text);
+  }
+  body.game-ui[data-theme='c'] .briefing-head :is(h2, p, button) {
+    color: #fff3dc;
+  }
+  /* The stamp sits on the rust tab: cream words, the tab colour says enough. */
+  body.game-ui[data-theme='c'] .result-stamp:is(.good, .bad, .neutral) {
+    color: #fff3dc;
+  }
+  body.game-ui[data-theme='d'] .result-stamp.good {
+    color: #b7f29a;
+  }
+  body.game-ui[data-theme='d'] .result-stamp.bad {
+    color: #ffb4a3;
+  }
+  body.game-ui[data-theme='b'] .chapter-caption span {
+    color: #ffffff;
+  }
+
+  /* Rivets are drawn once per corner, never tiled. */
+  body.game-ui[data-theme='b'] * {
+    background-repeat: no-repeat;
+  }
+}

@@ -12,7 +12,9 @@ const { chromium } = createRequire(root + '/package.json')('playwright');
 const stages = readdirSync(root + '/data/stages').map((f) =>
   JSON.parse(readFileSync(root + '/data/stages/' + f, 'utf8')),
 );
-const URL0 = process.env.AUDIT_URL ?? 'http://127.0.0.1:5173/';
+const URL0 =
+  (process.env.AUDIT_URL ?? 'http://127.0.0.1:5173/') +
+  (process.env.AUDIT_THEME ? '?theme=' + process.env.AUDIT_THEME : '');
 const OUT = process.env.AUDIT_OUT ?? 'test-results/readability';
 mkdirSync(OUT, { recursive: true });
 
@@ -399,6 +401,7 @@ for (const [name, go] of screens) {
   await p.evaluate((ids) => {
     localStorage.setItem('apollo-first-run-v1', 'true');
     localStorage.setItem('apollo-briefing-auto', 'false');
+    if (!location.search.includes('theme=')) localStorage.removeItem('apollo-theme');
   }, []);
   await p.goto(URL0);
   await p.waitForTimeout(500);
@@ -411,9 +414,14 @@ for (const [name, go] of screens) {
   }
   await p.waitForTimeout(500);
   report[name] = await p.evaluate(audit);
-  await p.screenshot({ path: `${OUT}/${device}-${name}.png` });
+  await p.screenshot({
+    path: `${OUT}/${device}-${process.env.AUDIT_THEME ? process.env.AUDIT_THEME + '-' : ''}${name}.png`,
+  });
   await p.close();
 }
 await b.close();
-writeFileSync(`${OUT}/${device}.json`, JSON.stringify(report, null, 1));
+writeFileSync(
+  `${OUT}/${device}${process.env.AUDIT_THEME ? '-' + process.env.AUDIT_THEME : ''}.json`,
+  JSON.stringify(report, null, 1),
+);
 for (const [k, v] of Object.entries(report)) console.log(k, Array.isArray(v) ? v.length : v);

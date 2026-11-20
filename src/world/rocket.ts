@@ -376,7 +376,28 @@ export function turnTowards(current: Vec, target: Vec, radians: number): Vec {
   const angle = a + Math.sign(delta) * Math.min(Math.abs(delta), Math.max(0, radians));
   return { x: Math.cos(angle), y: Math.sin(angle) };
 }
-export function poweredStep(run: Run, stage: Stage, dt: number, actor?: Detached) {
+/**
+ * A burn handed to the integrator instead of being added at once: the main craft's thrust
+ * acts through the step (mass falling as fuel burns), so the path does not depend on how the
+ * step was cut. Filled by poweredStep when given.
+ */
+export type ThrustSpan = {
+  direction: Vec;
+  /** Thrust force (throttle applied) and mass at the start of the step. */
+  force: number;
+  mass: number;
+  /** Fuel mass per second. */
+  flow: number;
+  /** How long within the step it burns. */
+  seconds: number;
+};
+export function poweredStep(
+  run: Run,
+  stage: Stage,
+  dt: number,
+  actor?: Detached,
+  defer?: { span?: ThrustSpan },
+) {
   if (!run.rocket || !stage.rocket) return '';
   const state = actor ?? run.rocket,
     index = actor ? stage.rocket.parts.findIndex((p) => p.id === actor.id) : run.rocket.partIndex,
@@ -462,6 +483,8 @@ export function poweredStep(run: Run, stage: Stage, dt: number, actor?: Detached
       burnDt = Math.min(dt, needed);
     }
   }
+  const fuelBefore = actor ? actor.fuel : run.rocket.fuel[index],
+    throttleBefore = state.throttle;
   const next = burn(hybridFloat, {
     mass: actor ? actor.dryMass + actor.fuel : rocketMass(stage, run),
     fuel: actor ? actor.fuel : run.rocket.fuel[index],
@@ -475,7 +498,18 @@ export function poweredStep(run: Run, stage: Stage, dt: number, actor?: Detached
     actor.velocity = add(actor.velocity, scale(state.direction, next.delta));
   } else {
     run.rocket.fuel[index] = next.fuel;
-    run.velocity = add(run.velocity, scale(state.direction, next.delta));
+    if (defer && next.delta > 0) {
+      // Through the step: the integrator applies F/m(t) along the hull.
+      const mass = rocketMass(stage, run) + (fuelBefore - next.fuel);
+      const force = part.thrust * throttleBefore;
+      defer.span = {
+        direction: { ...state.direction },
+        force,
+        mass,
+        flow: force / part.exhaustSpeed,
+        seconds: (fuelBefore - next.fuel) / (force / part.exhaustSpeed),
+      };
+    } else run.velocity = add(run.velocity, scale(state.direction, next.delta));
   }
   state.throttle = next.throttle;
   if (pending?.lit) {

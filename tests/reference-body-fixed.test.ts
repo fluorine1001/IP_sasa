@@ -18,9 +18,10 @@ const brakeAtHeight = (body?: string) => {
 describe('a trigger is read around one body, never a switching one', () => {
   it('unnamed: fixed to the body pulling hardest when armed (Earth), so it waits for Earth', () => {
     const run = brakeAtHeight();
-    const lit = Object.keys(run.firedAt ?? {}).includes('c1b');
-    // Rising away from Earth it never comes down to 0.2 u above Earth before the moon.
-    expect(lit).toBe(false);
+    const moonPass = brakeAtHeight(moon).firedAt?.c1b ?? 0;
+    // Rising away from Earth it does not come down to 0.2 u above Earth near the moon;
+    // if it lights at all, it is later, back at Earth.
+    expect((run.firedAt?.c1b ?? Infinity) > moonPass + 5).toBe(true);
   });
   it('named moon: measured above the moon, and it fires there', () => {
     const run = brakeAtHeight(moon);

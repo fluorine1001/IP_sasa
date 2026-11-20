@@ -532,3 +532,31 @@
     margin-left: auto;
   }
 }
+/* The card's lead to its chip: a thick ink-cased amber cable, ending in a plug dot. */
+@layer components {
+  body.game-ui .card-lead {
+    position: fixed;
+    z-index: 61;
+    width: 6px;
+    pointer-events: none;
+    background: var(--k-accent);
+    border: 2px solid var(--k-ink);
+    border-top: 0;
+    border-radius: 0 0 3px 3px;
+  }
+  body.game-ui .card-lead::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: -7px;
+    width: 12px;
+    height: 12px;
+    transform: translateX(calc(-50% + var(--bend, 0px)));
+    border-radius: 50%;
+    background: var(--k-accent);
+    border: 2px solid var(--k-ink);
+  }
+  body.game-ui .card-lead[hidden] {
+    display: none;
+  }
+}

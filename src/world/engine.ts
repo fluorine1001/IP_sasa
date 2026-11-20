@@ -12,6 +12,7 @@ import { dynamicView, advanceBodies } from './dynamics.ts';
 import {
   atmosphericState,
   poweredStep,
+  type ThrustSpan,
   separate,
   releasePayload,
   controlEngine,
@@ -184,9 +185,27 @@ function integrate(
   dt: number,
   mass = 1,
   area = 0,
+  thrust?: ThrustSpan,
 ): [Vec, Vec] {
+  // Thrust acts through the step with the mass it has at each instant (F / m(t)), so its
+  // Δv is the rocket equation's and the path is the same however the step is cut.
+  const push = (time: number) => {
+    if (!thrust) return { x: 0, y: 0 };
+    const tau = time - t;
+    if (tau < -1e-12 || tau > thrust.seconds + 1e-12) return { x: 0, y: 0 };
+    const m = Math.max(1e-9, thrust.mass - thrust.flow * Math.max(0, tau));
+    return scale(thrust.direction, thrust.force / m);
+  };
   const acceleration = (p: Vec, v: Vec, time: number) =>
-    add(gravity(stage, p, time), drag(stage, p, v, time, mass, area));
+    add(add(gravity(stage, p, time), drag(stage, p, v, time, mass, area)), push(time));
+  // A burn that ends inside the step: integrate up to its end, then coast, so the
+  // integrator never straddles the cut-off.
+  if (thrust && thrust.seconds > 1e-12 && thrust.seconds < dt - 1e-12) {
+    const [p1, v1] = nativeRk4(acceleration, p, v, t, thrust.seconds);
+    const coast = (q: Vec, w: Vec, time: number) =>
+      add(gravity(stage, q, time), drag(stage, q, w, time, mass, area));
+    return nativeRk4(coast, p1, v1, t + thrust.seconds, dt - thrust.seconds);
+  }
   return nativeRk4(acceleration, p, v, t, dt);
 }
 /** The push a cold-gas command gives now: fixed on the map, or relative to the orbit. */
@@ -679,7 +698,11 @@ export function tick(
         ]),
         previousTime = run.time;
       advanceBodies(source, run, slice);
-      const damage = poweredStep(run, stage, slice);
+      // Airborne, the main craft's thrust goes into the integrator; on the ground it is
+      // added at once (lift-off is judged from that change).
+      const thrust: { span?: ThrustSpan } | undefined =
+        run.rocket?.airborne && !run.landed ? {} : undefined;
+      const damage = poweredStep(run, stage, slice, undefined, thrust);
       if (run.rocket && stage.rocket?.parts[run.rocket.partIndex]) {
         const p = stage.rocket.parts[run.rocket.partIndex];
         run.peakLoad = Math.max(
@@ -757,6 +780,7 @@ export function tick(
           slice,
           stage.rocket ? rocketMass(stage, run) : 1,
           part?.area ?? 0,
+          thrust?.span,
         );
         run.position = sub(centre, middle);
         run.velocity = velocity;

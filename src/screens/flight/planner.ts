@@ -92,6 +92,17 @@ export function timelinePlanner(
   const track = root.querySelector<HTMLElement>('#timeline-track')!;
   const palette = root.querySelector<HTMLElement>('#timeline-palette')!;
   const popup = root.querySelector<HTMLElement>('#command-popover')!;
+  // The card's lead: a console cable from the card down to the chip it edits, so which
+  // reservation the card belongs to reads at a glance.
+  const lead = document.createElement('div');
+  lead.className = 'card-lead';
+  lead.hidden = true;
+  lead.setAttribute('aria-hidden', 'true');
+  popup.after(lead);
+  new MutationObserver(() => {
+    if (popup.hidden) lead.hidden = true;
+    else requestAnimationFrame(() => position());
+  }).observe(popup, { attributes: true, attributeFilter: ['hidden'] });
   const ghost = root.querySelector<HTMLElement>('#timeline-drop')!;
   let selected = '',
     suppressClick = false;
@@ -381,6 +392,23 @@ export function timelinePlanner(
       ) + 'px';
     popup.style.bottom = Math.max(12, window.innerHeight - r.top + 12) + 'px';
     popup.style.maxHeight = Math.max(100, r.top - 24) + 'px';
+    const chip = track.querySelector<HTMLElement>(
+      `.timeline-event[data-event="${CSS.escape(selected)}"]`,
+    );
+    const card = popup.getBoundingClientRect();
+    if (!chip) {
+      lead.hidden = true;
+      return;
+    }
+    const c = chip.getBoundingClientRect();
+    // Straight down from the card's lower edge to the chip's top, at the chip's centre
+    // (kept within the card's width so the cable always leaves the card itself).
+    const x = Math.max(card.left + 18, Math.min(card.right - 18, c.left + c.width / 2));
+    lead.hidden = false;
+    lead.style.left = x - 3 + 'px';
+    lead.style.top = card.bottom - 2 + 'px';
+    lead.style.height = Math.max(0, c.top - card.bottom + 4) + 'px';
+    lead.style.setProperty('--bend', c.left + c.width / 2 - x + 'px');
   }
   function range(
     label: string,

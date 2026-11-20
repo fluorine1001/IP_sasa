@@ -497,6 +497,12 @@ export function issues(stage: Stage, allowIncomplete = false): string[] {
                   command.direction !== undefined)) ||
               (command.at !== undefined &&
                 (command.burn !== undefined || !validTrigger(command))) ||
+              (command.rotate !== undefined &&
+                (!Number.isFinite(command.rotate) ||
+                  Math.abs(command.rotate) > 180 ||
+                  command.direction !== undefined ||
+                  command.heading !== undefined ||
+                  command.burn !== undefined)) ||
               (command.heading !== undefined &&
                 (!validHeading(command.heading) ||
                   command.direction !== undefined ||

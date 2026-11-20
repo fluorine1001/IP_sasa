@@ -62,6 +62,8 @@ export type PlannedChange = {
   heading?: Heading;
   /** A map-fixed push (cold gas without a heading). */
   vector?: Vec;
+  /** A relative turn (degrees from the facing as the burn begins). */
+  rotate?: number;
   at?: Apsis;
   trigger?: TriggerSpec;
   label: string;
@@ -156,11 +158,13 @@ function enginePairs(stage: Stage | undefined, plan: RoutePlan): PlannedChange[]
           : cut.time - light.time;
     // The turn it follows: the one it is chained to, else the latest turn before it.
     const turn =
-      craft.find((x) => x.id === light.ref && (x.heading || x.direction)) ??
+      craft.find(
+        (x) => x.id === light.ref && (x.heading || x.direction || x.rotate !== undefined),
+      ) ??
       order
         .slice(0, order.indexOf(light))
         .reverse()
-        .find((x) => x.heading || x.direction);
+        .find((x) => x.heading || x.direction || x.rotate !== undefined);
     const part = parts[index];
     if (!part || length <= 0) continue;
     const startMass = mass();
@@ -173,6 +177,7 @@ function enginePairs(stage: Stage | undefined, plan: RoutePlan): PlannedChange[]
       dv,
       heading: turn?.heading,
       vector: turn?.heading ? undefined : turn?.direction,
+      rotate: turn?.rotate,
       at: light.at,
       trigger: triggerOf(light),
       label: `출력 ${lights}`,
@@ -297,6 +302,18 @@ function finiteBurn(
     (change.heading
       ? resolveHeading(stage, p, v, t, change.heading)
       : (change.vector ?? { x: 1, y: 0 }));
+  // A relative turn: its target is fixed from where the hull pointed as it began.
+  const turned =
+    change.rotate !== undefined
+      ? (() => {
+          const a = (change.rotate! * Math.PI) / 180,
+            n = Math.max(Math.hypot(direction.x, direction.y), 1e-12);
+          return {
+            x: (direction.x * Math.cos(a) - direction.y * Math.sin(a)) / n,
+            y: (direction.x * Math.sin(a) + direction.y * Math.cos(a)) / n,
+          };
+        })()
+      : undefined;
   const end = t + b.seconds;
   // The speed a speed cut-off watches: about the body, or relative to its target.
   const speedNow = (pos: Vec, vel: Vec, time: number) => {
@@ -324,9 +341,11 @@ function finiteBurn(
     if (calculationBoundary(worldAt(t), p, t, body.id, s.halfHull)) return undefined;
     const dt = Math.min(end - t, nextPhysicsBoundary(t) - t);
     const base = sub(p, scale(direction, s.halfHull ?? 0));
-    const target = change.heading
-      ? resolveHeading(worldAt(t), base, v, t, change.heading)
-      : (change.vector ?? direction);
+    const target =
+      turned ??
+      (change.heading
+        ? resolveHeading(worldAt(t), base, v, t, change.heading)
+        : (change.vector ?? direction));
     direction = turnTowards(direction, target, attitudeRate(stage, part, fuel) * dt);
     const spent = Math.min(m - 1e-12, remainingFuel, flow * dt);
     remainingFuel = Math.max(0, remainingFuel - spent);

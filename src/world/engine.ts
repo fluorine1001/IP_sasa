@@ -271,7 +271,19 @@ function applyEngine(run: Run, stage: Stage, command: EngineCommand) {
     return ok;
   }
   let direction = command.direction;
-  if (command.heading) {
+  if (command.rotate !== undefined) {
+    // Relative turn: from the way the hull points now, by the set angle.
+    const actor = actorState(run, command.actorId);
+    if (!actor) return false;
+    const pointing =
+      actor.rocket && 'direction' in actor.rocket ? actor.rocket.direction : actor.velocity;
+    const a = (command.rotate * Math.PI) / 180,
+      n = Math.max(length(pointing), 1e-12);
+    direction = {
+      x: (pointing.x * Math.cos(a) - pointing.y * Math.sin(a)) / n,
+      y: (pointing.x * Math.sin(a) + pointing.y * Math.cos(a)) / n,
+    };
+  } else if (command.heading) {
     const actor = actorState(run, command.actorId);
     if (!actor) return false;
     // Of the two senses an orbit frame allows, the one nearer where the hull points now

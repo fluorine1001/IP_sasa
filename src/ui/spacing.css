@@ -506,3 +506,29 @@
     isolation: isolate;
   }
 }
+@layer components {
+  body.game-ui #result .result-last {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--sp-2) var(--sp-3);
+    margin: var(--sp-3) 0;
+    padding: var(--pad-box-y) var(--pad-box-x);
+    background: var(--k-sunk);
+    border: 2px solid var(--k-ink);
+    border-radius: var(--k-r-ctl);
+  }
+  body.game-ui #result .result-last span {
+    color: var(--t-dim);
+  }
+  body.game-ui #result .result-last b {
+    color: var(--t-body);
+  }
+  body.game-ui #result .result-last i {
+    font-style: normal;
+    color: var(--t-dim);
+  }
+  body.game-ui #result .result-last button {
+    margin-left: auto;
+  }
+}

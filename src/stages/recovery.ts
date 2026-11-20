@@ -1,3 +1,4 @@
+import { plannedChanges } from '../world/plan-preview';
 import { execute } from '../world/engine';
 import { triggerReading } from '../world/heading';
 import type { Vec } from '../physics/vector';
@@ -228,11 +229,25 @@ function flown(stage: Stage, plan: RoutePlan): Seen {
     r.status !== 'won' && r.frames?.length
       ? flightMisses(stage, r.goals, r.frames, r.initialPlan ?? r.plan)[0]
       : undefined;
+  // The result screen's "그 전 마지막 예약": the last planned change before the closest pass,
+  // or before contact when there was no pass to miss.
+  const moment =
+    r.status === 'won'
+      ? undefined
+      : (miss?.time ??
+        r.frames?.find((f) => f.status === 'impact' || f.status === 'failed')?.time ??
+        r.time);
+  const last =
+    moment === undefined
+      ? undefined
+      : plannedChanges(r.initialPlan ?? r.plan, stage)
+          .filter((c) => c.id !== 'launch' && c.time <= moment + 1e-9)
+          .at(-1);
   return {
     won: r.status === 'won',
     score: shownScore(stage, r),
     signed: shownSigned(stage, r),
-    cause: miss?.cause,
+    cause: last?.id ?? miss?.cause,
   };
 }
 const GIVE_UP = Symbol('give up');
@@ -466,18 +481,27 @@ export function humanRecovery(
       best: better(f.best.seen.score, r.best.seen.score) ? f.best : r.best,
     };
   };
-  const probe = (p: RoutePlan, from: Seen, skip?: string, keep?: (k: LaterKnob) => boolean) => {
+  const probe = (
+    p: RoutePlan,
+    from: Seen,
+    skip?: string,
+    keep?: (k: LaterKnob) => boolean,
+    both = false,
+  ) => {
     const out: { knob: LaterKnob; seen: Seen }[] = [];
     for (const knob of knobsOf(p)) {
       if (knob.key === skip || (keep && !keep(knob))) continue;
-      const value = knob.value + knob.step;
-      if (value > knob.max) continue;
-      const q = structuredClone(p);
-      knob.set(q, value);
-      spent++;
-      const seen = flown(stage, q);
-      if (seen.won) return { won: true as const, out };
-      out.push({ knob, seen });
+      // The pointed-to reservation is tried both ways; the rest one way.
+      for (const sign of both ? [1, -1] : [1]) {
+        const value = knob.value + sign * knob.step;
+        if (value > knob.max || value < knob.min) continue;
+        const q = structuredClone(p);
+        knob.set(q, value);
+        spent++;
+        const seen = flown(stage, q);
+        if (seen.won) return { won: true as const, out };
+        out.push({ knob, seen });
+      }
     }
     // Most responsive first: what improved the reading most, then what changed it most.
     out.sort((a, b) =>
@@ -513,6 +537,7 @@ export function humanRecovery(
       (k) =>
         !tried.has(k.key) &&
         (group === 'learned' ? learned.includes(k.key) : group === 'cause' ? ofCause(k) : true),
+      group === 'cause',
     );
     first.out.forEach((x) => tried.add(x.knob.key));
     log?.push(`probe ${group}: ${first.out.map((x) => x.knob.label).join(', ')} → spent ${spent}`);
@@ -587,7 +612,14 @@ export function recovery(
         }
         const start = r;
         if (options.human) {
-          const h = humanRecovery(stage, p, start, 60, undefined, learned);
+          const humanLog: string[] = [];
+          const h = humanRecovery(stage, p, start, 60, humanLog, learned);
+          if (typeof process !== 'undefined' && process.env?.HUMAN_LOG)
+            console.log(
+              `[${stage.order}] ${knob.label} ${shift} cause=${start.cause ?? '-'}\n  ` +
+                humanLog.join('\n  ') +
+                `\n  → ${h.flights ?? 'fail'}`,
+            );
           c.humanFlights = h.flights;
           if (h.by) learned.splice(0, learned.length, h.by, ...learned.filter((k) => k !== h.by));
         }

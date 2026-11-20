@@ -62,7 +62,7 @@ import { atmosphericState } from '../../world/rocket.ts';
 import { controls, escape, type App, type PlayArgs, type Screen } from '../../app/core.ts';
 import { eventSound } from '../../audio/engine';
 import { flightSoundDirector } from '../../audio/flight-director';
-import { sub, scale, length, unit, type Vec } from '../../physics/vector.ts';
+import { sub, scale, length, unit, rotate, type Vec } from '../../physics/vector.ts';
 import { createRun, tick, WORLD_STEP } from '../../world/engine.ts';
 import { FrameClock } from '../../world/frame-clock';
 import type { LogAttempt } from './flight-log';
@@ -408,7 +408,8 @@ export function playScreen(app: App, args: PlayArgs, session?: FlightSession): S
     // the last flight up to the first change, or just after lift-off before any flight.
     const last = trials.at(-1);
     for (const c of plan.engineCommands ?? []) {
-      const isTurn = (c.heading || c.direction) && c.throttle === undefined && !c.burn;
+      const isTurn =
+        (c.heading || c.direction || c.rotate !== undefined) && c.throttle === undefined && !c.burn;
       if (!isTurn || c.separate || c.releasePayload || c.actorId !== 'craft') continue;
       const time =
         c.at && !(c.at === 'after' && c.ref === 'launch')
@@ -419,11 +420,19 @@ export function playScreen(app: App, args: PlayArgs, session?: FlightSession): S
         noFlight() && time <= chainTime(plan, 'launch') + 0.5 ? launchState(plan) : undefined;
       const at = recordedState(time, plan) ?? lift;
       if (!at) continue;
-      const direction = c.heading
-        ? resolveHeading(stage, at.position, at.velocity, at.time, c.heading)
-        : length(c.direction!) > 1e-9
-          ? unit(c.direction!)
-          : { x: 1, y: 0 };
+      // Where the nose points just before the turn: the 0° of a relative turn.
+      const facing = unit(
+        (at as { direction?: Vec }).direction ??
+          (length(at.velocity) > 1e-9 ? at.velocity : { x: 0, y: 1 }),
+      );
+      const direction =
+        c.rotate !== undefined
+          ? rotate(facing, (c.rotate * Math.PI) / 180)
+          : c.heading
+            ? resolveHeading(stage, at.position, at.velocity, at.time, c.heading)
+            : c.direction && length(c.direction) > 1e-9
+              ? unit(c.direction)
+              : { x: 1, y: 0 };
       out.push({
         id: c.id,
         origin: at.position,
@@ -546,7 +555,16 @@ export function playScreen(app: App, args: PlayArgs, session?: FlightSession): S
     if (h.turn) {
       const turn = plan.engineCommands?.find((c) => c.id === id);
       if (!turn) return;
-      if (turn.direction) turn.direction = dir;
+      if (turn.rotate !== undefined && h.before) {
+        // Dragged against the nose before the turn: the angle turned from it.
+        const f = unit(
+          (h.before as { direction?: Vec }).direction ??
+            (length(h.before.velocity) > 1e-9 ? h.before.velocity : { x: 0, y: 1 }),
+        );
+        const deg =
+          (Math.atan2(f.x * dir.y - f.y * dir.x, f.x * dir.x + f.y * dir.y) * 180) / Math.PI;
+        turn.rotate = Math.round(deg * 2) / 2;
+      } else if (turn.direction) turn.direction = dir;
       else if (turn.heading && h.before)
         turn.heading = {
           ...turn.heading,

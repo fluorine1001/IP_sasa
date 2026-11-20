@@ -104,6 +104,11 @@ export type RoutePlan = {
     burn?: DvBurn;
     /** Turn to a direction read from the craft's orbit when the command acts. */
     heading?: import('./heading').Heading;
+    /**
+     * Turn by this many degrees from where the hull points when the command acts
+     * (+ counter-clockwise, − clockwise): 0° is always the current facing.
+     */
+    rotate?: number;
     /** When it acts: a clock time, `delay` s after `ref` finished, or an orbital event
      * (apsis, angle, phase, approach, height) — the same triggers as pushes. */
     at?: import('./heading').Apsis;

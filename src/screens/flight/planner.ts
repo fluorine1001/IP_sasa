@@ -43,7 +43,8 @@ const FRAME_REF: Record<HeadingFrame, string> = {
   inward: '안쪽',
   match: '',
 };
-const FRAME_LONG: Record<HeadingFrame | 'map', string> = {
+const FRAME_LONG: Record<HeadingFrame | 'map' | 'self', string> = {
+  self: '지금 방향에서',
   prograde: '진행 방향',
   retrograde: '진행 반대',
   outward: '바깥쪽',
@@ -51,7 +52,8 @@ const FRAME_LONG: Record<HeadingFrame | 'map', string> = {
   match: '목표와 속도 맞추기',
   map: '지도 위 고정 방향',
 };
-const frameShort: Record<HeadingFrame | 'map', string> = {
+const frameShort: Record<HeadingFrame | 'map' | 'self', string> = {
+  self: '지금',
   prograde: '진행',
   retrograde: '역진행',
   outward: '바깥',
@@ -324,8 +326,9 @@ export function timelinePlanner(
           : kind === 'separate'
             ? { separate: true }
             : kind === 'turn'
-              ? // New turns hold the direction of travel; the frame is one choice away.
-                { heading: { frame: 'prograde' as HeadingFrame, angle: 0 } }
+              ? // A new turn turns from where the nose points now; other frames are one
+                // choice away.
+                { rotate: 0 }
               : { throttle: kind === 'stop' ? 0 : 1 }),
       });
     // A new reservation acts at the time it is placed. Event conditions and links to
@@ -620,7 +623,16 @@ export function timelinePlanner(
             '</div>';
       }
       if (c?.burn || impulse || kind === 'turn')
-        fields += frameButtons(relative, !!impulse || kind === 'turn');
+        fields += frameButtons(
+          relative,
+          !!impulse || kind === 'turn',
+          kind === 'turn' ? c : undefined,
+        );
+      // A relative turn: how far from where the nose points now (0° = the current facing).
+      if (c?.rotate !== undefined)
+        fields +=
+          dial('rotate', c.rotate, { base: 'up', ref: '지금 기수' }, '지금 방향에서 회전') +
+          `<label class="dv-field dial-linked">회전<output>${tiltText(c.rotate)}</output><input type="range" data-edit="rotate" min="-180" max="180" step="0.5" data-nudge="0.5" value="${c.rotate}" aria-label="지금 방향에서 회전"><span class="range-ends">시계 180°<span>반시계 180°</span></span></label>`;
       if (relative?.frame === 'match')
         fields +=
           '<label>맞출 대상 <select data-edit="match-target" aria-label="상대속도를 맞출 대상">' +
@@ -810,6 +822,7 @@ export function timelinePlanner(
         impulse.vector = scale(heading(stage, degrees(impulse.vector)), size);
         if (impulse.heading) impulse.magnitude = size;
       }
+      if (key === 'rotate' && c) c.rotate = Math.round(clamp(value, -180, 180) * 2) / 2;
       if (key === 'tilt') {
         const h = c?.burn?.heading ?? c?.heading ?? impulse?.heading;
         if (h) h.angle = Math.round(clamp(value, -180, 180) * 2) / 2;
@@ -856,7 +869,7 @@ export function timelinePlanner(
       if (output && key === 'launch-dv')
         output.textContent = value > 0 ? Math.round((value / share) * 100) + '%' : '연료 끝까지';
       else if (output && share > 0) output.textContent = Math.round((value / share) * 100) + '%';
-      else if (output && key === 'tilt') output.textContent = tiltText(value);
+      else if (output && (key === 'tilt' || key === 'rotate')) output.textContent = tiltText(value);
       else if (output && key === 'cut-speed') output.textContent = value.toFixed(3) + ' u/s';
       else if (output && key === 'cut-height')
         output.textContent = orbitText(value, Number(input.dataset.radius) || undefined);
@@ -892,7 +905,7 @@ export function timelinePlanner(
       const info = popup.querySelector('#rotation-info');
       if (info) info.innerHTML = rotationInfo(selected);
       // A dial is being turned under the pointer: the card must not move away from it.
-      if (!['tilt', 'trigger-angle', 'hold-angle'].includes(key)) position();
+      if (!['tilt', 'rotate', 'trigger-angle', 'hold-angle'].includes(key)) position();
     },
     { signal },
   );
@@ -1177,12 +1190,16 @@ export function timelinePlanner(
             angle: 0,
             ...(targetId ? { targetId } : {}),
           };
-        else if (c && (c.direction || c.heading)) {
-          // A turn: an orbit frame it holds, or a fixed map direction.
-          if (frame === 'map') {
+        else if (c && (c.direction || c.heading || c.rotate !== undefined)) {
+          // A turn: from where it points now, an orbit frame it holds, or a map direction.
+          if (frame === 'self') {
+            c.rotate = c.rotate ?? 0;
+            c.direction = c.heading = undefined;
+          } else if (frame === 'map') {
             c.direction = c.direction ?? { x: 0, y: 1 };
-            c.heading = undefined;
+            c.heading = c.rotate = undefined;
           } else {
+            c.rotate = undefined;
             c.heading = {
               frame: frame as HeadingFrame,
               angle: 0,
@@ -1349,18 +1366,20 @@ export function timelinePlanner(
       `<input type="range" data-edit="${key}" min="0.001" max="${top}" step="0.001" data-nudge-rel="0.02" data-share="${max}" value="${value}" aria-label="${label} 조절"><span class="range-ends">작게<span>가능한 전부</span></span></label>`
     );
   }
-  function frameButtons(h: Heading | undefined, allowMap: boolean) {
+  function frameButtons(h: Heading | undefined, allowMap: boolean, turn?: { rotate?: number }) {
     return (
       pick(
         'frame',
         '방향',
         [
+          // A turn is first of all "this much from where it points now".
+          ...(turn ? ([['self', FRAME_LONG.self]] as const) : []),
           ...frames.map((f) => [f, FRAME_LONG[f]] as const),
           // Meeting something: a burn against the motion relative to it.
           ...(matchTargets().length ? ([['match', FRAME_LONG.match]] as const) : []),
           ...(allowMap ? ([['map', FRAME_LONG.map]] as const) : []),
         ],
-        h?.frame ?? 'map',
+        turn?.rotate !== undefined ? 'self' : (h?.frame ?? 'map'),
       ) + (h && h.frame !== 'match' ? bodyPick('framebody', h.body) : '')
     );
   }

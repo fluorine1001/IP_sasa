@@ -9,6 +9,7 @@ import { metrics } from '../../world/metrics';
 import { medalBadge, missFigure } from '../../ui/figures';
 import { goalGaugesHtml } from './goal-gauges';
 import { type Miss } from '../../world/miss';
+import { plannedChanges } from '../../world/plan-preview';
 import type { Stage, Run, RoutePlan } from '../../world/types';
 
 /** Optional recognition: a generous 90% fuel/impulse budget, never part of mission completion. */
@@ -150,6 +151,23 @@ export function resultSummary(
   const missBlock = m
     ? `<section class="result-miss"><h3>${escape(m.targetName)}에서 빗나간 쪽</h3><div class="result-miss-body">${missFigure(m.outward, m.ahead, Math.max(m.targetRadius, 1e-3), 132, before)}<div class="result-miss-text">${missRows}</div></div></section>`
     : '';
+  // The last planned change before the moment it went wrong (closest pass, or contact): a
+  // fact about order, with a button that opens it. It does not say what to change.
+  const moment =
+    run.status === 'won' || run.reason === '비행 중단'
+      ? undefined
+      : (m?.time ??
+        run.frames?.find((f) => f.status === 'impact' || f.status === 'failed')?.time ??
+        run.time);
+  const lastChange =
+    moment === undefined
+      ? undefined
+      : plannedChanges(run.initialPlan ?? run.plan, stage)
+          .filter((c) => c.id !== 'launch' && c.time <= moment + 1e-9)
+          .at(-1);
+  const lastLine = lastChange
+    ? `<p class="result-last"><span>그 전 마지막 예약</span><b>${escape(lastChange.label)}</b><i>${(moment! - lastChange.time).toFixed(1)}초 전</i><button id="result-fix" data-fix="${escape(lastChange.id)}">열기</button></p>`
+    : '';
   // Reservations the flight never reached: a fact that often explains a flat result.
   const unfired = Object.entries(run.blackbox ?? {}).length
     ? ((run.initialPlan ?? run.plan).engineCommands
@@ -201,7 +219,7 @@ export function resultSummary(
   // A flight stopped by hand has nothing to analyse: stamp and actions only.
   if (run.status === 'aborted')
     return `<button id="result-close" aria-label="결과 닫기">×</button><div class="result-stamp ${seal.tone}">${escape(seal.text)}</div>${actions}`;
-  return `<button id="result-close" aria-label="결과 닫기">×</button><div class="result-stamp ${seal.tone}">${escape(seal.text)}</div>${cause ? `<p class="result-cause">${escape(cause)}</p>` : ''}${measure}${missBlock}${unfiredLine}${goalRows.length > 1 || run.status !== 'won' ? `<ul class="result-goals">${goalRows.map((g) => g.html).join('')}</ul>` : ''}${medalRow}${probeTable(options.probes)}${stats}${change ? `<p class="result-change">${escape(change)}</p>` : ''}${actions}`;
+  return `<button id="result-close" aria-label="결과 닫기">×</button><div class="result-stamp ${seal.tone}">${escape(seal.text)}</div>${cause ? `<p class="result-cause">${escape(cause)}</p>` : ''}${measure}${missBlock}${lastLine}${unfiredLine}${goalRows.length > 1 || run.status !== 'won' ? `<ul class="result-goals">${goalRows.map((g) => g.html).join('')}</ul>` : ''}${medalRow}${probeTable(options.probes)}${stats}${change ? `<p class="result-change">${escape(change)}</p>` : ''}${actions}`;
 }
 
 /** 내 관측: the numbers the player chose to watch, this flight and the one before. */

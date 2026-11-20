@@ -59,12 +59,18 @@ export function programEvents(plan: RoutePlan): ProgramEvent[] {
               ? '엔진 출력 ' + Math.round(c.throttle * 100) + '%'
               : '엔진 끄기 · 관성 비행'),
         });
-      if (c.direction || c.heading)
+      if (c.direction || c.heading || c.rotate !== undefined)
         labels.push({
           ...base,
           id: c.throttle === undefined ? c.id : c.id + ':turn',
           kind: 'turn',
-          label: triggerText(c) + (c.heading ? headingLabel(c.heading) + ' 유지' : '방향 전환'),
+          label:
+            triggerText(c) +
+            (c.rotate !== undefined
+              ? '지금 방향에서 ' + rotateText(c.rotate)
+              : c.heading
+                ? headingLabel(c.heading) + ' 유지'
+                : '방향 전환'),
         });
       return labels;
     }),
@@ -233,7 +239,7 @@ export function commandUsage(plan: RoutePlan): Record<CommandKind, number> {
     else if (c.burn) count.burn++;
     else {
       if (c.throttle !== undefined) count[c.throttle > 0 ? 'ignite' : 'stop']++;
-      if (c.direction || c.heading) count.turn++;
+      if (c.direction || c.heading || c.rotate !== undefined) count.turn++;
     }
   }
   return count;
@@ -335,6 +341,12 @@ export function triggerText(t: {
   if (t.at === 'apo-height') return `먼 끝 높이 ${(t.altitude ?? 0).toFixed(2)} u에서 `;
   if (t.at === 'peri-height') return `가까운 끝 높이 ${(t.altitude ?? 0).toFixed(2)} u에서 `;
   return `이후 첫 ${apsisNames[t.at]}에서 `;
+}
+/** "반시계 30°" / "시계 15.5°" / "0°": a relative turn in the map's own sense words. */
+export function rotateText(deg: number) {
+  const a = Math.abs(deg),
+    n = Number.isInteger(a) ? String(a) : a.toFixed(1);
+  return a < 0.05 ? '0°' : (deg > 0 ? '반시계 ' : '시계 ') + n + '°';
 }
 /** Δv as players type it: three decimals for small burns, two for large ones. */
 export function formatDv(v: number) {

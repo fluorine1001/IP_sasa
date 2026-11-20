@@ -42,7 +42,7 @@ test('배속 선택은 외부 클릭으로 닫히며 다른 임무·튜토리얼
   await page.locator('.stage-card').first().click();
   await page.locator('#rate').click();
   await expect(page.locator('#rate-options')).toBeVisible();
-  await page.locator('[data-rate="0.5"]').click();
+  await page.locator('#rate-range').fill(String(Math.log2(0.5)));
   await expect(page.locator('#rate')).toHaveText('0.5×');
   await page.locator('#rate').click();
   await page.mouse.click(600, 350);
@@ -70,7 +70,7 @@ test('배속 선택은 외부 클릭으로 닫히며 다른 임무·튜토리얼
   await page.locator('.tutorial-card').click();
   await expect(page.locator('#rate')).toHaveText('0.5×');
   await page.locator('#rate').click();
-  await expect(page.locator('[data-rate="0.25"]')).toBeVisible();
+  await expect(page.locator('#rate-range')).toBeVisible();
 });
 
 test('실습 목록은 완료하지 않은 앞 단계를 뛰어넘지 못하고 계획 창을 자동 배치가 가리지 않는다', async ({

@@ -310,7 +310,7 @@ test('일반 블록으로 정의한 표면 착륙과 움직이는 위성 만남�
     await editor(page, order);
     await testAuthorPlan(page);
     await page.locator('#rate').click();
-    await page.locator('[data-rate="4"]').click();
+    await page.locator('#rate-range').fill(String(Math.log2(4)));
     await page.locator('#launch').click();
     // Event-chained plans coast to their apsis: up to about a minute of flight time.
     await expect(page.locator('#result')).toContainText('임무 완료', { timeout: 40000 });

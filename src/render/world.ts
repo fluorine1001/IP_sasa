@@ -221,21 +221,7 @@ export function drawWorld(canvas: HTMLCanvasElement, s: DrawState) {
     ctx.fillText('갈라짐', p.x + 10, p.y - 10);
     ctx.restore();
   }
-  if (s.grid && !foreground) {
-    ctx.strokeStyle = '#42607355';
-    ctx.lineWidth = 1;
-    const step = c.zoom;
-    ctx.beginPath();
-    for (let x = (((w / 2 - c.x * step) % step) + step) % step; x < w; x += step) {
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, h);
-    }
-    for (let y = (((h / 2 + c.y * step) % step) + step) % step; y < h; y += step) {
-      ctx.moveTo(0, y);
-      ctx.lineTo(w, y);
-    }
-    ctx.stroke();
-  }
+  if (s.grid && !foreground) paintGrid(ctx, c, w, h);
   for (const g of s.stage.goals) {
     if (!visible(g.id)) continue;
     if (g.marker && g.marker.managed !== false) {
@@ -827,4 +813,85 @@ export function drawWorld(canvas: HTMLCanvasElement, s: DrawState) {
     ctx.restore();
   }
   return { w, h, screen };
+}
+
+/**
+ * A coordinate grid like a graphing calculator's: major lines at a 1·2·5 × 10ⁿ step that
+ * keeps them about 120 px apart at any zoom, faint minor lines between, the axes through the
+ * origin a little stronger, and each major line's value in u where it meets the axis (kept on
+ * screen). It gives "u" a size the eye can read at every scale.
+ */
+function paintGrid(
+  ctx: CanvasRenderingContext2D,
+  c: { x: number; y: number; zoom: number },
+  w: number,
+  h: number,
+) {
+  const px = c.zoom;
+  if (!(px > 0)) return;
+  const raw = 120 / px;
+  const pow = 10 ** Math.floor(Math.log10(raw));
+  const mult = [1, 2, 5, 10].find((m) => m * pow >= raw) ?? 10;
+  const major = mult * pow;
+  const minor = major / (mult === 2 ? 4 : 5);
+  const sx = (x: number) => w / 2 + (x - c.x) * px;
+  const sy = (y: number) => h / 2 - (y - c.y) * px;
+  const x0 = c.x - w / 2 / px,
+    x1 = c.x + w / 2 / px,
+    y0 = c.y - h / 2 / px,
+    y1 = c.y + h / 2 / px;
+  const lines = (step: number, colour: string, width: number) => {
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    for (let x = Math.ceil(x0 / step) * step; x <= x1; x += step) {
+      const X = Math.round(sx(x)) + 0.5;
+      ctx.moveTo(X, 0);
+      ctx.lineTo(X, h);
+    }
+    for (let y = Math.ceil(y0 / step) * step; y <= y1; y += step) {
+      const Y = Math.round(sy(y)) + 0.5;
+      ctx.moveTo(0, Y);
+      ctx.lineTo(w, Y);
+    }
+    ctx.stroke();
+  };
+  ctx.save();
+  if (minor * px >= 14) lines(minor, 'rgba(200, 215, 255, 0.05)', 1);
+  lines(major, 'rgba(200, 215, 255, 0.12)', 1);
+  // Axes through the origin.
+  ctx.strokeStyle = 'rgba(220, 230, 255, 0.24)';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  if (sx(0) >= 0 && sx(0) <= w) {
+    ctx.moveTo(sx(0), 0);
+    ctx.lineTo(sx(0), h);
+  }
+  if (sy(0) >= 0 && sy(0) <= h) {
+    ctx.moveTo(0, sy(0));
+    ctx.lineTo(w, sy(0));
+  }
+  ctx.stroke();
+  // Values on the axes (or along the nearest edge when an axis is off screen).
+  const decimals = Math.max(0, -Math.floor(Math.log10(major) + 1e-9));
+  const text = (v: number) => (Math.abs(v) < major / 1e6 ? '0' : v.toFixed(decimals));
+  ctx.font = canvasFont(13);
+  ctx.fillStyle = 'rgba(225, 232, 255, 0.62)';
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = 'rgba(10, 14, 36, 0.8)';
+  const ay = Math.min(h - 8, Math.max(20, sy(0) + 18));
+  ctx.textAlign = 'center';
+  for (let x = Math.ceil(x0 / major) * major; x <= x1; x += major) {
+    if (Math.abs(x) < major / 1e6) continue;
+    ctx.strokeText(text(x), sx(x), ay);
+    ctx.fillText(text(x), sx(x), ay);
+  }
+  const ax = Math.min(w - 8, Math.max(8, sx(0) - 8));
+  ctx.textAlign = 'right';
+  for (let y = Math.ceil(y0 / major) * major; y <= y1; y += major) {
+    if (Math.abs(y) < major / 1e6) continue;
+    ctx.strokeText(text(y), Math.max(ax, 40), sy(y) + 5);
+    ctx.fillText(text(y), Math.max(ax, 40), sy(y) + 5);
+  }
+  ctx.restore();
 }

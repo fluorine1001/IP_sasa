@@ -12,7 +12,17 @@ import {
   missionTimeLimit,
   timelineDuration,
 } from '../../world/program';
-import { playbackRates, playbackTempo, savedPlaybackRate, savePlaybackRate } from './playback';
+import {
+  playbackTempo,
+  savedPlaybackRate,
+  savePlaybackRate,
+  rateOf,
+  positionOf,
+  rateText,
+  clampRate,
+  RATE_MIN,
+  RATE_MAX,
+} from './playback';
 import { craftCenter } from '../../world/craft-center';
 import { actorDiagram } from './engine-bench';
 import './base.css';
@@ -736,7 +746,7 @@ ${controlButton('exit', 'back', '임무 나가기', 'mission-exit with-label')}
 <div id="flight-status" class="sr-only" role="status" aria-live="polite"></div>
 <footer class="flight-deck panel" aria-label="지상 관제석"><div class="dock-toolbar">
 <div class="dock-plan-tools"><div id="dock-plan"></div></div>
-<div class="dock-transport"><div id="dock-replay"></div>${controlButton('pause', 'pause', '시간 정지')}${controlButton('skip', 'skip', '끝까지 바로 비행 (E)')}<button id="rate" class="console-button rate-button" title="시간 배속">${speed}×</button>${controlButton('follow', 'follow', '시점 · 본체')}</div>
+<div class="dock-transport"><div id="dock-replay"></div>${controlButton('pause', 'pause', '시간 정지')}${controlButton('skip', 'skip', '끝까지 바로 비행 (E)')}<label id="rate" class="rate-inline" title="재생 속도 (끌어서 연속 조절, 1·4 키)"><span class="rate-name">배속</span><input id="rate-range" type="range" min="${Math.log2(RATE_MIN)}" max="${Math.log2(RATE_MAX)}" step="0.01" value="${positionOf(speed)}" aria-label="재생 속도"><output id="rate-value">${rateText(speed)}</output></label>${controlButton('follow', 'follow', '시점 · 본체')}</div>
 <div class="dock-flight-actions"><button id="notes" class="console-button with-label" aria-label="비행 기록" title="비행 기록">${controlIcon('records')}<span class="control-label">기록</span><span id="trial-count" class="count-badge">0</span><span class="sr-only"> · 관측 <span id="note-count">0</span>개</span></button>
 ${controlButton('abort', 'stop', '비행 종료', 'stop-flight')}
 <button id="launch" class="primary console-button with-label launch-command" aria-label="발사">${controlIcon('rocket')}<span class="control-label">발사</span></button></div></div>
@@ -754,37 +764,23 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight')}
   app.root
     .querySelector('.resources')!
     .insertAdjacentHTML('beforeend', '<div id="landing-readout" hidden></div>');
-  app.root.insertAdjacentHTML(
-    'beforeend',
-    `<aside id="rate-options" class="rate-options panel" aria-label="재생 속도" hidden><header><b>속도</b><button id="rate-close" aria-label="속도 선택 닫기">${controlIcon('close')}</button></header><div>${playbackRates.map((rate) => `<button data-rate="${rate}" aria-pressed="${rate === speed}">${rate}×</button>`).join('')}</div></aside>`,
-  );
+  app.root.insertAdjacentHTML('beforeend', '');
+  /** Any speed between the ends, continuously; the popup stays open while it is dragged. */
   function setRate(rate: number) {
-    speed = rate;
-    savePlaybackRate(rate);
-    el('rate').textContent = rate + '×';
-    el('rate-options')
-      .querySelectorAll<HTMLButtonElement>('[data-rate]')
-      .forEach((button) =>
-        button.setAttribute('aria-pressed', String(Number(button.dataset.rate) === rate)),
-      );
-    el('rate-options').hidden = true;
+    speed = clampRate(rate);
+    savePlaybackRate(speed);
+    el('rate-value').textContent = rateText(speed);
+    const range = el('rate-range') as HTMLInputElement;
+    if (range !== document.activeElement) range.value = String(positionOf(speed));
   }
-  el('rate-close').onclick = () => {
-    el('rate-options').hidden = true;
-  };
-  el('rate-options').addEventListener(
-    'click',
-    (event) => {
-      const button = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-rate]');
-      if (button) setRate(Number(button.dataset.rate));
-    },
+  el('rate-range').addEventListener(
+    'input',
+    (event) => setRate(rateOf(Number((event.target as HTMLInputElement).value))),
     { signal },
   );
   document.addEventListener(
     'pointerdown',
     (event) => {
-      if (!(event.target as HTMLElement).closest('#rate-options, #rate'))
-        el('rate-options').hidden = true;
       const target = event.target as HTMLElement;
       app.root.querySelectorAll<HTMLDetailsElement>('.dock-popup[open]').forEach((popup) => {
         if (!popup.contains(target)) popup.open = false;
@@ -1163,7 +1159,7 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight')}
       Object.assign(camera, replayReturn.camera);
       el('result').hidden = replayReturn.resultHidden;
     }
-    el('rate').textContent = speed + '×';
+    el('rate-value').textContent = rateText(speed);
     replayReturn = undefined;
     if (ended) reset();
     updateHud();
@@ -1869,16 +1865,6 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight')}
       },
       pause: togglePause,
       skip: skipToEnd,
-      rate: () => {
-        const popup = el('rate-options');
-        popup.hidden = !popup.hidden;
-        if (!popup.hidden) {
-          timeline.close();
-          const rect = el('rate').getBoundingClientRect();
-          popup.style.left = Math.max(8, Math.min(innerWidth - 220, rect.left)) + 'px';
-          popup.style.bottom = innerHeight - rect.top + 12 + 'px';
-        }
-      },
       follow: cycleCamera,
       abort: () => {
         if (replayIndex < 0 && run && (run.status === 'running' || run.status === 'impact')) {
@@ -2063,7 +2049,7 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight')}
         else paused = true;
         keys.clear();
         updateHud();
-        const busy = ['command-popover', 'notebook', 'rate-options'].some(
+        const busy = ['command-popover', 'notebook'].some(
           (id) => app.root.querySelector<HTMLElement>('#' + id)?.hidden === false,
         );
         // Defer: the same Escape press would otherwise cancel the modal it just opened.

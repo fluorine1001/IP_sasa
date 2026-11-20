@@ -51,7 +51,8 @@ const settings: Settings = {
     typeof saved.uiScale === 'number' && Number.isFinite(saved.uiScale)
       ? Math.max(0.85, Math.min(1.25, saved.uiScale))
       : 1,
-  grid: saved.grid === true,
+  // The coordinate grid gives "u" a size on screen; on unless turned off.
+  grid: saved.grid !== false,
   trails: saved.trails !== false,
   reducedMotion: saved.reducedMotion === true,
 };

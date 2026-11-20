@@ -59,7 +59,7 @@ test('칩은 놓은 시각에 놓이고, 가까운 비행 순간에는 카드에
   // Before any flight: the launch burn's end is estimated and shown.
   await expect(page.locator('.moment.launch-end')).toHaveCount(1);
   await page.locator('#rate').click();
-  await page.locator('[data-rate="4"]').click();
+  await page.locator('#rate-range').fill(String(Math.log2(4)));
   await page.locator('#launch').click();
   await expect(page.locator('#result')).toBeVisible({ timeout: 90000 });
   await page.getByRole('button', { name: '계획으로', exact: true }).click();

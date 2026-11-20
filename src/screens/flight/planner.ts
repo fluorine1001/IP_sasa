@@ -1632,11 +1632,16 @@ export function timelinePlanner(
       const disabled = !editable() || !canAddCommand(stage, get().plan, kind);
       if (b.disabled !== disabled) b.disabled = disabled;
       const left = limit === undefined ? undefined : Math.max(0, limit - used);
-      const title = names[kind] + (left === undefined ? '' : ` · ${used}회 예약 · 남은 ${left}회`);
+      const title =
+        names[kind] +
+        (left === undefined
+          ? ` · ${used}회 예약 · 제한 없음`
+          : ` · ${used}회 예약 · 남은 ${left}회`);
       if (b.title !== title) b.title = title;
       const count = b.querySelector('.tool-count');
       // Left of the total: what can still be placed, and out of how many.
-      const text = left === undefined ? '' : `${left}/${limit}`;
+      // A mission without a limit says so (∞) rather than leaving the slot blank.
+      const text = left === undefined ? '∞' : `${left}/${limit}`;
       if (count && count.textContent !== text) count.textContent = text;
     }
     for (const marker of track.querySelectorAll<HTMLElement>('[data-event]'))

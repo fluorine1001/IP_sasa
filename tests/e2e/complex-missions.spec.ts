@@ -19,7 +19,7 @@ for (const c of complexMissions())
     // Enter the creator's independently recorded test plan through the actual UI.
     await enterPlan(page, c.stage, c.witness);
     await page.locator('#rate').click();
-    await page.locator('[data-rate="8"]').click();
+    await page.locator('#rate-range').fill(String(Math.log2(8)));
     await page.locator('#launch').click();
     await expect(page.locator('#result')).toContainText('임무 완료', { timeout: 25000 });
     expect(errors).toEqual([]);

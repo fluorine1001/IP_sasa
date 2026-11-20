@@ -1,4 +1,4 @@
-import { landingBounds } from '../world/landing';
+import { landingBounds, lowestAfterPeak } from '../world/landing';
 import { plannedChanges } from '../world/plan-preview';
 import { execute } from '../world/engine';
 import { triggerReading } from '../world/heading';
@@ -865,22 +865,4 @@ function calibrate(stage: Stage, p: RoutePlan, want: Record<string, number>, ori
     } else c.altitude = best;
   }
   return p;
-}
-
-/** Height above the launch body at the lowest point after the flight's highest point. */
-export function lowestAfterPeak(stage: Stage, run: Run): number | undefined {
-  // The body it lands on: the launch body, else the heaviest one (a landing from orbit).
-  const body =
-    stage.bodies.find((b) => b.id === stage.launchBodyId) ??
-    [...stage.bodies].sort((a, b) => b.mu - a.mu)[0];
-  if (!body || !run.frames?.length) return undefined;
-  const heights = run.frames.map(
-    (f) => Math.hypot(f.position.x - body.position.x, f.position.y - body.position.y) - body.radius,
-  );
-  let peak = 0;
-  heights.forEach((h, i) => {
-    if (h > heights[peak]) peak = i;
-  });
-  if (peak >= heights.length - 1) return heights[peak];
-  return Math.min(...heights.slice(peak));
 }

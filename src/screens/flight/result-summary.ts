@@ -1,6 +1,6 @@
 import { goalMiss } from '../../world/goal-miss';
 import { nameOf } from '../../world/blackbox';
-import { landingBounds } from '../../world/landing';
+import { landingBounds, lowestAfterPeak } from '../../world/landing';
 import { objectiveGoals } from '../../world/goals';
 import { planChanges } from '../../world/plan-diff';
 import { escape } from '../../app/core';
@@ -91,6 +91,15 @@ export function resultSummary(
   const n = run.touchdownNormalSpeed,
     t = run.touchdownTangentialSpeed;
   let measure = '';
+  const landsSomewhere = objectiveGoals(stage).some((g) =>
+    /landing|착륙|정착|내려/.test(JSON.stringify(g.condition) + g.title),
+  );
+  if (run.status !== 'won' && n === undefined && landsSomewhere && run.reason !== '비행 중단') {
+    // It never came down: how low it got after its highest point, a fact to steer by.
+    const low = lowestAfterPeak(stage, run);
+    if (low !== undefined)
+      measure = `<div class="result-measure"><span>닿지 못함 · 가장 낮을 때</span><b>${low.toFixed(2)}<small> u 위</small></b></div>`;
+  }
   if (run.status !== 'won' && n !== undefined && t !== undefined) {
     const normalWorse = n / bounds.normal >= t / bounds.tangent;
     const value = normalWorse ? n : t,

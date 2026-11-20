@@ -1,7 +1,7 @@
 import { bodyPosition, surfaceVelocity } from './celestial';
 export { surfaceVelocity } from './celestial';
 import { dot, length, scale, sub, type Vec } from '../physics/vector';
-import type { Stage, Body } from './types';
+import type { Stage, Body, Run } from './types';
 import type { Condition, Expression } from './conditions';
 export const LANDING_EPSILON = 1e-8;
 export function landingSpeedCondition(stage: Stage, speed: number, actorId?: string): Condition {
@@ -77,4 +77,22 @@ export function landingReading(
       Number.isFinite(load) &&
       load <= 1 + LANDING_EPSILON,
   };
+}
+
+/** Height above the launch body at the lowest point after the flight's highest point. */
+export function lowestAfterPeak(stage: Stage, run: Run): number | undefined {
+  // The body it lands on: the launch body, else the heaviest one (a landing from orbit).
+  const body =
+    stage.bodies.find((b) => b.id === stage.launchBodyId) ??
+    [...stage.bodies].sort((a, b) => b.mu - a.mu)[0];
+  if (!body || !run.frames?.length) return undefined;
+  const heights = run.frames.map(
+    (f) => Math.hypot(f.position.x - body.position.x, f.position.y - body.position.y) - body.radius,
+  );
+  let peak = 0;
+  heights.forEach((h, i) => {
+    if (h > heights[peak]) peak = i;
+  });
+  if (peak >= heights.length - 1) return heights[peak];
+  return Math.min(...heights.slice(peak));
 }

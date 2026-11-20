@@ -175,7 +175,12 @@ export function resultSummary(
       : '';
 
   const share = medals.initial > 0 ? Math.min(1, medals.used / medals.initial) : 0;
-  const stats = `<dl class="result-stats">${options.attempt ? `<div><dt>시도</dt><dd>${options.attempt}번째</dd></div>` : ''}<div><dt>${stage.rocket ? '연료 사용' : '추진 사용'}</dt><dd>${Math.round(share * 100)}%</dd></div></dl>`;
+  // Fuel used only matters for the budget medal, so only on a success; the attempt count is
+  // already on the records button.
+  const stats =
+    run.status === 'won'
+      ? `<dl class="result-stats"><div><dt>${stage.rocket ? '연료 사용' : '추진 사용'}</dt><dd>${Math.round(share * 100)}%</dd></div></dl>`
+      : '';
 
   const changes = previous
     ? planChanges(previous, run.initialPlan ?? run.plan, (id) => nameOf(stage, id))
@@ -196,7 +201,7 @@ export function resultSummary(
   // A flight stopped by hand has nothing to analyse: stamp and actions only.
   if (run.status === 'aborted')
     return `<button id="result-close" aria-label="결과 닫기">×</button><div class="result-stamp ${seal.tone}">${escape(seal.text)}</div>${actions}`;
-  return `<button id="result-close" aria-label="결과 닫기">×</button><div class="result-stamp ${seal.tone}">${escape(seal.text)}</div>${cause ? `<p class="result-cause">${escape(cause)}</p>` : ''}${measure}${missBlock}${unfiredLine}<ul class="result-goals">${goalRows.map((g) => g.html).join('')}</ul>${medalRow}${probeTable(options.probes)}${stats}${change ? `<p class="result-change">${escape(change)}</p>` : ''}${actions}`;
+  return `<button id="result-close" aria-label="결과 닫기">×</button><div class="result-stamp ${seal.tone}">${escape(seal.text)}</div>${cause ? `<p class="result-cause">${escape(cause)}</p>` : ''}${measure}${missBlock}${unfiredLine}${goalRows.length > 1 || run.status !== 'won' ? `<ul class="result-goals">${goalRows.map((g) => g.html).join('')}</ul>` : ''}${medalRow}${probeTable(options.probes)}${stats}${change ? `<p class="result-change">${escape(change)}</p>` : ''}${actions}`;
 }
 
 /** 내 관측: the numbers the player chose to watch, this flight and the one before. */

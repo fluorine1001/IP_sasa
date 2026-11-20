@@ -194,6 +194,42 @@ function audit() {
         gap: [top, right, bottom, left].map((x) => Math.round(x)),
       });
   }
+  // Words cut off: a box shorter or narrower than its own text (overflow hidden), and labels
+  // drawn by CSS (::before/::after) whose line box is shorter than the type.
+  for (const el of document.querySelectorAll('body *')) {
+    const r = el.getBoundingClientRect();
+    // Visually hidden text (1px clip boxes for screen readers) is not on screen.
+    if (r.width < 4 || r.height < 4 || r.bottom < 0 || r.top > innerHeight) continue;
+    const cs = getComputedStyle(el);
+    if (cs.visibility === 'hidden' || el.closest('[hidden],dialog:not([open]),.sr-only')) continue;
+    const hides = /hidden|clip/.test(cs.overflow + cs.overflowX + cs.overflowY);
+    if (
+      hides &&
+      el.textContent.trim() &&
+      el.children.length === 0 &&
+      (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1) &&
+      !/ellipsis/.test(cs.textOverflow) &&
+      !(el instanceof HTMLInputElement)
+    )
+      issues.push({ kind: 'cut', path: name(el), text: el.textContent.trim().slice(0, 30) });
+    for (const pseudo of ['::before', '::after']) {
+      const ps = getComputedStyle(el, pseudo);
+      if (!ps.content || ps.content === 'none' || ps.content === 'normal' || ps.content === '""')
+        continue;
+      if (ps.display === 'none') continue;
+      const size = parseFloat(ps.fontSize),
+        lh = parseFloat(ps.lineHeight);
+      if (!/[\p{L}\p{N}]/u.test(ps.content.replace(/attr\(.*?\)/, 'x'))) continue;
+      if (size < 17.9 || (Number.isFinite(lh) && lh < size * 1.15))
+        issues.push({
+          kind: 'cut',
+          path: name(el) + pseudo,
+          text: ps.content.slice(0, 30),
+          size,
+          lineHeight: lh,
+        });
+    }
+  }
   const boxes = [
     ...document.querySelectorAll(
       'button, input, select, meter, progress, .meter, [class*="meter"], label.dv-field, .stage-card, section, details',
@@ -304,13 +340,6 @@ const screens = [
         .click()
         .catch(() => {});
       await p.locator('#notes').click();
-    },
-  ],
-  [
-    'programeditor',
-    async (p) => {
-      await openStage(p, 1);
-      await p.locator('#program-toggle').click();
     },
   ],
   [

@@ -97,7 +97,8 @@ export function preflightChecklist(stage: Stage, plan: RoutePlan) {
   const ready = errors.length === 0;
   return {
     ready,
-    html: `<header><b>발사 전 점검</b><span class="${ready ? 'ok' : 'bad'}">${ready ? '발사 가능' : '발사 불가'}</span></header><ul>${rows
+    // Ready needs no badge (the launch button is lit); a block says so in words.
+    html: `${ready ? '' : '<header><b>발사 불가</b></header>'}<ul>${rows
       .map(
         (r) =>
           `<li class="${r.tone}"><i aria-hidden="true">${r.tone === 'ok' ? '✓' : r.tone === 'warn' ? '!' : '✕'}</i><span>${escape(r.label)}</span>${r.value ? `<b>${escape(r.value)}</b>` : ''}</li>`,

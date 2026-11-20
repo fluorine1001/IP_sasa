@@ -329,24 +329,33 @@ function markerExplanation(stage: Stage, goal: Goal): string | undefined {
     .join('\n');
 }
 export function missionGoalsHtml(stage: Stage) {
-  return `<div class="goal-mode">${controlIcon('target')}<span>${stage.goalMode === 'all' ? '목표를 모두 달성' : '목표 중 하나 달성'}</span></div>${objectiveGoals(
-    stage,
-  )
-    .map(
-      (g) =>
-        `<article class="goal-explanation"><canvas class="goal-thumb" data-goal-thumb="${g.id}" aria-hidden="true"></canvas><div class="goal-text"><h3>${escape(g.title)}</h3><div class="goal-window">${controlIcon('clock')} ${g.startTime}초 ~ ${g.endTimeUnlimited ? '제한 없음' : g.endTime + '초'}${g.dependsOn.length ? ' · 선행 목표 완료 상태' : ''}</div>${goalGaugesHtml(stage, g)}<details class="criterion-words"><summary>조건 문장으로 보기</summary><ul class="criterion-list">${(
-          markerExplanation(stage, g) ?? goalExplanation(stage, g.condition)
-        )
-          .split('\n')
-          // Grouping words ("다음 순서대로", "다음 중 하나") head the lines below them.
-          .map((line) =>
-            /^다음 (순서대로|중 하나)$|^아래 상태를 .*계속 유지$|^아래 순간의 .*기록$/.test(line)
-              ? `<li class="criterion-group">${escape(line)}</li>`
-              : `<li><span aria-hidden="true">◇</span>${escape(line)}</li>`,
-          )
-          .join(
-            '',
-          )}</ul></details><button data-goal-focus="${g.id}">${controlIcon('follow')}<span>지도에서 보기</span></button></div></article>`,
-    )
-    .join('')}`;
+  const goals = objectiveGoals(stage);
+  const group = /^다음 (순서대로|중 하나)$|^아래 상태를 .*계속 유지$|^아래 순간의 .*기록$/;
+  // "All of / one of" only means something with more than one goal.
+  const mode =
+    goals.length > 1
+      ? `<div class="goal-mode">${controlIcon('target')}<span>${stage.goalMode === 'all' ? '목표를 모두 달성' : '목표 중 하나 달성'}</span></div>`
+      : '';
+  return (
+    mode +
+    goals
+      .map((g) => {
+        const lines = (markerExplanation(stage, g) ?? goalExplanation(stage, g.condition)).split(
+          '\n',
+        );
+        // The gauges already show plain conditions; the sentence version is kept only for an
+        // order or a choice the gauges cannot draw.
+        const words = lines.some((line) => /^다음 (순서대로|중 하나)$/.test(line))
+          ? `<details class="criterion-words"><summary>조건 순서 보기</summary><ul class="criterion-list">${lines
+              .map((line) =>
+                group.test(line)
+                  ? `<li class="criterion-group">${escape(line)}</li>`
+                  : `<li>${escape(line)}</li>`,
+              )
+              .join('')}</ul></details>`
+          : '';
+        return `<article class="goal-explanation"><canvas class="goal-thumb" data-goal-thumb="${g.id}" aria-hidden="true"></canvas><div class="goal-text"><h3>${escape(g.title)}</h3><div class="goal-window">${controlIcon('clock')} ${g.startTime}초 ~ ${g.endTimeUnlimited ? '제한 없음' : g.endTime + '초'}${g.dependsOn.length ? ' · 선행 목표 완료 상태' : ''}</div>${goalGaugesHtml(stage, g)}${words}<button data-goal-focus="${g.id}">${controlIcon('follow')}<span>지도에서 보기</span></button></div></article>`;
+      })
+      .join('')
+  );
 }

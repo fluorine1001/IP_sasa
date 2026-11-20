@@ -74,7 +74,7 @@ test('기록 선택은 점선만 표시하고 재생은 별도로 실행하며 �
   await page.screenshot({ path: 'test-results/screens/mission-control-archive.png' });
   await page.getByRole('button', { name: '1차 비행 다시보기', exact: true }).click();
   await expect(page.locator('#world')).toHaveAttribute('data-phase', 'replay');
-  await expect(page.locator('#replay-monitor')).toBeVisible();
+  await expect(page.locator('#timeline-mode')).toHaveText('다시보기');
   await expect(page.locator('#replay-exit')).toContainText('계획으로 돌아가기');
   await expect(page.locator('#pause')).toBeHidden();
   await page.screenshot({ path: 'test-results/screens/mission-control-replay.png' });

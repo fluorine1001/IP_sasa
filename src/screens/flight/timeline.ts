@@ -84,44 +84,25 @@ export function flightTimeline(
   let fingerprint = '',
     logFingerprint = '',
     logKey = '',
-    selectedTime = 2,
-    editorOpen = false;
+    selectedTime = 2;
   let viewDuration = Math.min(timelineDuration(stage), planningTimeLimit(stage));
   let phase: TimelineState['phase'] = 'plan';
   const viewports = new Map<string, number>();
   selectedTime = Math.min(selectedTime, viewDuration);
   root.innerHTML =
-    '<section id="flight-timeline" class="flight-timeline" aria-label="비행 타임라인"><div class="timeline-heading"><button id="program-toggle">비행 계획 편집</button><b id="timeline-mode"></b><span id="timeline-clock"></span><span id="timeline-confidence"><i class="record-key">기록</i><i class="estimate-key">추정</i></span><button id="replay-toggle" hidden>다시보기 일시정지</button><button id="replay-exit" hidden>다시보기 닫기</button></div><div id="timeline-track" class="timeline-track"><div id="timeline-ticks" class="timeline-ticks"></div><div id="timeline-moments" class="timeline-moments" aria-label="예약을 놓을 수 있는 비행 순간"></div><div id="timeline-drop" hidden></div><div class="timeline-rail"></div><div id="timeline-known" hidden></div><div id="timeline-estimated" hidden></div><div id="timeline-burns" class="timeline-burns" aria-hidden="true"></div><div id="timeline-fill"></div><div id="timeline-recorded-end" hidden></div><div id="timeline-markers"></div><div id="timeline-cursor"></div><input id="flight-scrub" aria-label="다시보기 시간 이동" type="range" min="0" max="' +
+    '<section id="flight-timeline" class="flight-timeline" aria-label="비행 타임라인"><div class="timeline-heading"><b id="timeline-mode"></b><span id="timeline-clock"></span><span id="timeline-confidence"><i class="record-key">기록</i><i class="estimate-key">추정</i></span><button id="replay-toggle" hidden>다시보기 일시정지</button><button id="replay-exit" hidden>다시보기 닫기</button></div><div id="timeline-track" class="timeline-track"><div id="timeline-ticks" class="timeline-ticks"></div><div id="timeline-moments" class="timeline-moments" aria-label="예약을 놓을 수 있는 비행 순간"></div><div id="timeline-drop" hidden></div><div class="timeline-rail"></div><div id="timeline-known" hidden></div><div id="timeline-estimated" hidden></div><div id="timeline-burns" class="timeline-burns" aria-hidden="true"></div><div id="timeline-fill"></div><div id="timeline-recorded-end" hidden></div><div id="timeline-markers"></div><div id="timeline-cursor"></div><input id="flight-scrub" aria-label="다시보기 시간 이동" type="range" min="0" max="' +
     timelineDuration(stage) +
     '" step="0.01" value="0"></div><div id="flight-log" class="flight-log" hidden></div><div id="timeline-palette"></div><button id="timeline-extend" hidden>시간선 늘리기 +</button><div class="timeline-caption"><span class="timeline-legend">' +
     (['ignite', 'stop', 'turn', 'separate'] as const)
       .map((k, i) => '<i>' + eventIcon(k) + ['출력', '끄기', '회전', '분리'][i] + '</i>')
       .join('') +
-    '</span><span id="timeline-explanation"></span></div></section><aside id="program-editor" class="program-editor panel" hidden aria-label="발사 전 비행 계획"><div class="program-title"><h2>비행 순서 설계</h2><button id="program-close">접기</button></div><p id="program-contract"></p><div id="launch-readout"></div><div id="program-fields"></div><div id="program-warnings"></div></aside><aside id="command-popover" role="dialog" aria-label="선택한 비행 조작" hidden></aside>';
+    '</span><span id="timeline-explanation"></span></div></section><aside id="command-popover" role="dialog" aria-label="선택한 비행 조작" hidden></aside>';
   // Toolbar controls may be mounted into the shared console; keep their node references.
   const nodes = new Map(
     [...root.querySelectorAll<HTMLElement>('[id]')].map((node) => [node.id, node]),
   );
   const el = (id: string) => nodes.get(id) ?? root.querySelector<HTMLElement>('#' + id)!;
   const editable = () => get().phase === 'plan';
-  function open() {
-    planner.close();
-    editorOpen = !editorOpen;
-    el('program-editor').hidden = !editorOpen;
-    refreshFields();
-  }
-  el('program-toggle').onclick = open;
-  el('program-close').onclick = open;
-  document.addEventListener(
-    'pointerdown',
-    (event) => {
-      if (!(event.target as HTMLElement).closest('#program-editor,#program-toggle')) {
-        editorOpen = false;
-        el('program-editor').hidden = true;
-      }
-    },
-    { signal },
-  );
   el('replay-toggle').onclick = toggleReplay;
   el('replay-exit').onclick = leaveReplay;
   const slider = el('flight-scrub') as HTMLInputElement;
@@ -147,271 +128,6 @@ export function flightTimeline(
     while (d < -180) d += 360;
     return Math.round(d * 100) / 100;
   }
-  function readout() {
-    el('launch-readout').innerHTML = propulsionReadout(stage, get().plan, true);
-    el('program-warnings').innerHTML = programWarnings(stage, get().plan)
-      .map((w) => '<p class="program-warning">⚠ ' + escape(w) + '</p>')
-      .join('');
-  }
-  // Set by hand (drag, or "−"/"+" by 0.1 s), never typed; the time itself is shown.
-  const timeInput = (id: string, t: number) =>
-    '<label>시각 <output>' +
-    t.toFixed(1) +
-    '초</output><input data-time="' +
-    id +
-    '" type="range" min="0" max="' +
-    (Number.isFinite(planningTimeLimit(stage)) ? planningTimeLimit(stage) : 600) +
-    '" step="0.01" data-nudge="0.1" value="' +
-    t +
-    '" aria-label="예약 시각"></label>';
-  function refreshFields() {
-    if (!editorOpen) return;
-    const state = get(),
-      plan = state.plan,
-      events = programEvents(plan).filter((e) => e.id !== 'launch' && !e.id.endsWith(':turn'));
-    const rows = events
-      .map((e) => {
-        const command = plan.engineCommands?.find((c) => c.id === e.id),
-          push = plan.impulses.find((c) => c.id === e.id);
-        const actorOptions =
-          '<option value="craft">본체</option>' +
-          (stage.rocket?.parts ?? [])
-            .map(
-              (p) =>
-                '<option value="' +
-                p.id +
-                '"' +
-                (command?.actorId === p.id ? ' selected' : '') +
-                '>' +
-                escape(p.name) +
-                '</option>',
-            )
-            .join('');
-        const controls = command
-          ? (command.separate || command.releasePayload
-              ? ''
-              : '<label>비행체 <select data-actor="' +
-                e.id +
-                '">' +
-                actorOptions +
-                '</select></label>') +
-            (command.throttle !== undefined && command.throttle > 0
-              ? '<label>엔진 출력 <output>' +
-                Math.round(command.throttle * 100) +
-                '%</output><input data-output="' +
-                e.id +
-                '" type="range" min="1" max="100" step="1" data-nudge="1" value="' +
-                Math.round(command.throttle * 100) +
-                '"></label>'
-              : '') +
-            (command.direction
-              ? '<label>방향 <input data-angle="' +
-                e.id +
-                '" type="range" step="0.01" min="-180" max="180" value="' +
-                degrees(command.direction) +
-                '"> °</label>'
-              : '')
-          : push
-            ? '<label>추진 세기 <input data-push="' +
-              e.id +
-              '" type="range" min="0" max="' +
-              stage.rules.maneuverBudget +
-              '" step="0.001" data-nudge-rel="0.02" value="' +
-              length(push.vector).toFixed(4) +
-              '"></label><label>방향 <input data-angle="' +
-              e.id +
-              '" type="range" step="0.01" min="-180" max="180" value="' +
-              degrees(push.vector) +
-              '"> °</label>'
-            : '';
-        return (
-          '<article class="program-command" data-command="' +
-          e.id +
-          '"><div class="command-name">' +
-          eventIcon(e.kind) +
-          '<b>' +
-          escape(e.label) +
-          '</b><button data-sound="remove" data-delete="' +
-          e.id +
-          '" aria-label="예약 삭제">×</button></div><div class="command-controls">' +
-          timeInput(e.id, e.time) +
-          controls +
-          '</div>' +
-          (command
-            ? '<button data-earlier="' +
-              e.id +
-              '" class="order-button">같은 시각에서 먼저 실행</button>'
-            : '') +
-          '</article>'
-        );
-      })
-      .join('');
-    el('program-fields').innerHTML =
-      '<fieldset ' +
-      (editable() ? '' : 'disabled') +
-      '><legend>0초 · 발사</legend><label>첫 ' +
-      (stage.rocket ? '엔진 출력' : '추진 세기') +
-      '<input id="program-launch-power" type="range" min="0" max="100" step="0.01" value="' +
-      launchFraction(stage, plan) * 100 +
-      '"><output id="program-launch-percent">' +
-      Math.round(launchFraction(stage, plan) * 100) +
-      '%</output></label>' +
-      (stage.rocket
-        ? '<p class="direction-key">초기 자세는 발사대가 고정합니다. 자세 변경은 회전 명령으로 예약합니다.</p>'
-        : '<label>발사 방향 <input id="program-launch-angle" type="range" min="-180" max="180" step="0.01" value="' +
-          degrees(plan.launch) +
-          '"> °</label>') +
-      rows +
-      '<div class="add-command">' +
-      timeInput('new', selectedTime) +
-      '<div class="add-actions">' +
-      [
-        'ignite',
-        'stop',
-        'turn',
-        'separate',
-        'push',
-        ...(stage.rocket?.payloads?.length ? ['deploy'] : []),
-      ]
-        .map(
-          (k) =>
-            '<button ' +
-            (canAddCommand(stage, plan, k as CommandKind) ? '' : 'disabled ') +
-            'data-sound="place" data-add="' +
-            k +
-            '">' +
-            eventIcon(k as ProgramEvent['kind']) +
-            commandNames[k as CommandKind] +
-            '</button>',
-        )
-        .join('') +
-      '</div></div></fieldset>';
-    readout();
-  }
-  addNudges(el('program-fields'), signal);
-  el('program-fields').addEventListener(
-    'input',
-    (e) => {
-      if (!editable()) return;
-      const target = e.target as HTMLInputElement,
-        p = get().plan,
-        value = Number(target.value);
-      if (!Number.isFinite(value)) return;
-      const command = p.engineCommands?.find(
-        (c) => c.id === (target.dataset.output ?? target.dataset.angle ?? target.dataset.actor),
-      );
-      const push = p.impulses.find((c) => c.id === (target.dataset.push ?? target.dataset.angle));
-      if (target.id === 'program-launch-power' || target.id === 'program-launch-angle') {
-        const power = el('program-launch-power') as HTMLInputElement,
-          angle = el('program-launch-angle') as HTMLInputElement;
-        p.launch = launchAt(stage, Number(angle?.value ?? 0), Number(power.value));
-        el('program-launch-percent').textContent = power.value + '%';
-      } else if (target.dataset.time) {
-        const time = Math.max(0, Math.min(planningTimeLimit(stage), value));
-        if (target.dataset.time === 'new') {
-          selectTime(time);
-          return;
-        } else {
-          const c = [...p.impulses, ...(p.engineCommands ?? []), ...(p.deployments ?? [])].find(
-            (c) => c.id === target.dataset.time,
-          );
-          if (c) c.time = time;
-          action?.('move');
-        }
-      } else if (target.dataset.output && command)
-        command.throttle = Math.max(0.01, Math.min(1, value / 100));
-      else if (target.dataset.angle && command) command.direction = heading(stage, value);
-      else if (target.dataset.angle && push)
-        push.vector = scale(heading(stage, value), length(push.vector));
-      else if (target.dataset.push && push)
-        push.vector = scale(
-          heading(stage, degrees(push.vector)),
-          Math.max(0, Math.min(stage.rules.maneuverBudget, value)),
-        );
-      const shown = target.closest('label')?.querySelector('output');
-      if (shown && target.dataset.time) shown.textContent = value.toFixed(1) + '초';
-      if (shown && target.dataset.output) shown.textContent = Math.round(value) + '%';
-      if (
-        target.id === 'program-launch-power' ||
-        target.dataset.output ||
-        target.dataset.angle ||
-        target.dataset.push
-      )
-        action?.('edit');
-      changed();
-      readout();
-      update();
-    },
-    { signal },
-  );
-  el('program-fields').addEventListener(
-    'change',
-    (e) => {
-      if (!editable()) return;
-      const target = e.target as HTMLSelectElement,
-        c = get().plan.engineCommands?.find((c) => c.id === target.dataset.actor);
-      if (c && target.dataset.actor) {
-        c.actorId = target.value;
-        changed();
-        update();
-      }
-    },
-    { signal },
-  );
-  el('program-fields').addEventListener(
-    'click',
-    (e) => {
-      if (!editable()) return;
-      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button');
-      if (!b) return;
-      const p = get().plan;
-      if (b.dataset.delete) {
-        p.impulses = p.impulses.filter((c) => c.id !== b.dataset.delete);
-        p.engineCommands = p.engineCommands?.filter((c) => c.id !== b.dataset.delete);
-        p.deployments = p.deployments?.filter((c) => c.id !== b.dataset.delete);
-        action?.('remove');
-      } else if (b.dataset.earlier && p.engineCommands) {
-        const index = p.engineCommands.findIndex((c) => c.id === b.dataset.earlier);
-        const earlier = p.engineCommands.findIndex((c) => c.time === p.engineCommands![index].time);
-        if (earlier >= 0 && earlier < index)
-          p.engineCommands.splice(earlier, 0, p.engineCommands.splice(index, 1)[0]);
-      } else if (b.dataset.add) {
-        if (!canAddCommand(stage, p, b.dataset.add as CommandKind)) return;
-        const id = crypto.randomUUID(),
-          time = selectedTime,
-          kind = b.dataset.add;
-        if (kind === 'push')
-          p.impulses.push({
-            id,
-            time,
-            vector: scale(heading(stage, 90), stage.rules.maneuverBudget * 0.1),
-          });
-        else
-          (p.engineCommands ??= []).push({
-            id,
-            time,
-            actorId: 'craft',
-            ...(kind === 'deploy'
-              ? {
-                  releasePayload: stage.rocket!.payloads!.find(
-                    (payload) =>
-                      !(p.engineCommands ?? []).some((c) => c.releasePayload === payload.id),
-                  )!.id,
-                }
-              : kind === 'separate'
-                ? { separate: true }
-                : kind === 'turn'
-                  ? { direction: heading(stage, 90) }
-                  : { throttle: kind === 'stop' ? 0 : 1 }),
-          });
-        action?.('reserve');
-      }
-      changed();
-      refreshFields();
-      update();
-    },
-    { signal },
-  );
   const track = el('timeline-track');
   el('timeline-extend').onclick = () => {
     viewDuration = Math.min(planningTimeLimit(stage), viewDuration * 2);
@@ -511,8 +227,6 @@ export function flightTimeline(
       el('timeline-ticks').innerHTML = timeTicks(duration, trackWidth);
 
       if (previousPhase !== state.phase && state.phase !== 'plan') {
-        editorOpen = false;
-        el('program-editor').hidden = true;
         planner.close();
       }
       const original = new Set(
@@ -708,7 +422,6 @@ export function flightTimeline(
           );
         })
         .join('');
-      if (editorOpen && !el('program-editor').contains(document.activeElement)) refreshFields();
     }
     const cursorTime = editable() ? selectedTime : state.time;
     const percent = Math.min(100, Math.max(0, (cursorTime / duration) * 100));
@@ -753,12 +466,6 @@ export function flightTimeline(
             ? '비행 중'
             : '계획';
     setControlButton(
-      el('program-toggle'),
-      'sliders',
-      state.phase === 'plan' ? '비행 계획' : '당시 계획',
-    );
-    el('program-toggle').className = 'console-button with-label plan-command';
-    setControlButton(
       el('replay-toggle'),
       state.playing ? 'pause' : 'play',
       state.playing ? '다시보기 일시정지' : '다시보기 재생',
@@ -770,7 +477,6 @@ export function flightTimeline(
       state.ended ? '계획으로 돌아가기' : '현재 비행으로',
     );
     el('replay-exit').className = 'console-button with-label replay-close';
-    el('program-contract').textContent = editable() ? '' : '발사했던 계획 · 수정 불가';
     slider.disabled = state.phase === 'flight';
     slider.max = String(duration);
     slider.value = String(cursorTime);
@@ -789,7 +495,8 @@ export function flightTimeline(
       known.innerHTML = '';
       known.title = text + ' — 이 구간의 상태는 기록에서 읽습니다';
     }
-    el('timeline-confidence').hidden = state.phase !== 'plan';
+    // The record/estimate key only means something once there is a record to tell apart.
+    el('timeline-confidence').hidden = state.phase !== 'plan' || known.hidden;
     const estimated = el('timeline-estimated');
     estimated.hidden = state.phase !== 'plan';
     const split = Math.min(100, Math.max(0, ((knownEnd ?? 0) / duration) * 100));
@@ -806,12 +513,8 @@ export function flightTimeline(
   update();
   return {
     update,
-    close: () => {
-      editorOpen = false;
-      el('program-editor').hidden = true;
-      planner.close();
-    },
-    refresh: refreshFields,
+    close: () => planner.close(),
+    refresh: () => {},
     selectedTime: () => selectedTime,
     /** Open a planned item's popover (e.g. the change a result points to). */
     openItem: (id: string) => planner.open(id),

@@ -34,14 +34,14 @@ test('직접 플레이 기록은 제작소 왕복·새로고침에도 유지되�
   await expect(page.locator('#audit')).toHaveAttribute('data-retained-test', 'yes');
   await page.locator('#test-stage').click();
   await expect(page.locator('#trial-count')).toHaveText('1');
-  await expect(page.locator('#replay-monitor')).toBeVisible();
+  await expect(page.locator('#timeline-mode')).toHaveText('다시보기');
   await page.reload();
   await page.locator('#test-stage').click();
   await expect(page.locator('#trial-count')).toHaveText('1');
   await page.locator('#notes').click();
   await expect(page.locator('[data-trial-replay]')).toHaveCount(1);
   await page.locator('[data-trial-replay]').click();
-  await expect(page.locator('#replay-monitor')).toBeVisible();
+  await expect(page.locator('#timeline-mode')).toHaveText('다시보기');
   await page.screenshot({ path: 'test-results/screens/workshop-manual-replay.png' });
   await page.getByRole('button', { name: '제작소로 돌아가기' }).click();
   await page.locator('#stage-properties').click();

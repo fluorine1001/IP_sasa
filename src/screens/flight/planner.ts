@@ -16,7 +16,7 @@ import { length, scale } from '../../physics/vector';
 import type { Stage, RoutePlan } from '../../world/types';
 import type { ProgramEvent } from '../../world/program';
 import type { TimelineState } from './timeline';
-import { engineBench, actorDiagram, directionDial, dialRotation, dialAngle } from './engine-bench';
+import { actorDiagram, directionDial, dialRotation, dialAngle } from './engine-bench';
 import { apsisNames, type Apsis, type Heading, type HeadingFrame } from '../../world/heading';
 import { burnEstimate } from './burn-panel';
 import { addDials, dial } from './dial';
@@ -685,8 +685,6 @@ export function timelinePlanner(
       // A separation keeps only its timing: its placed time, or the launch burn's end.
       if (!c?.separate) fields = '';
     } else {
-      if (id === 'launch' || kind === 'ignite' || kind === 'push')
-        fields = '<div id="selected-engine-bench">' + engineBench(stage, p, id) + '</div>' + fields;
       if (c && !c.separate && (!c.burn || (stage.rocket?.parts.length ?? 0) > 1)) {
         const ordered = [...(p.engineCommands ?? [])].sort((a, b) => a.time - b.time);
         const at = ordered.findIndex((other) => other.id === c.id);
@@ -857,8 +855,6 @@ export function timelinePlanner(
       if (aimBox && aim) aimBox.innerHTML = aim(selected, p);
       changed();
       update();
-      const bench = popup.querySelector('#selected-engine-bench');
-      if (bench) bench.innerHTML = engineBench(stage, p, selected);
       const pointer = popup.querySelector('.dial-pointer');
       if (pointer && (key === 'angle' || key === 'launch-angle'))
         pointer.setAttribute(
@@ -975,6 +971,16 @@ export function timelinePlanner(
       }
       if (!editable()) return;
       const p = get().plan;
+      if (button.dataset.segPick) {
+        const select = popup.querySelector<HTMLSelectElement>(
+          `select[data-pick="${button.dataset.segPick}"]`,
+        );
+        if (select && select.value !== button.dataset.value) {
+          select.value = button.dataset.value ?? '';
+          select.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        return;
+      }
       if (button.dataset.cut && editable()) {
         const p = get().plan,
           c = command(selected);
@@ -1240,7 +1246,7 @@ export function timelinePlanner(
         '발사',
         [
           ['', '바로'],
-          ['phase', '목표가 각도에 올 때'],
+          ['phase', '목표 각도에서'],
         ],
         hold ? 'phase' : '',
       ) +
@@ -1358,13 +1364,31 @@ export function timelinePlanner(
       current ?? '',
     );
   }
-  /** A labelled single choice (a native list: one visible answer, the rest on demand). */
+  /**
+   * A labelled single choice. Two or three short answers sit side by side as buttons (all
+   * visible, one click); a longer list stays a native list. Both drive the same select.
+   */
   function pick(
     kind: string,
     label: string,
     options: readonly (readonly [string, string, boolean?])[],
     current: string,
   ) {
+    if (options.length <= 3 && options.every(([, text]) => text.length <= 12))
+      return (
+        `<div class="pick"><span class="pick-label">${label}</span><div class="cut-mode" role="group" aria-label="${label}">` +
+        options
+          .map(
+            ([v, text, off]) =>
+              `<button type="button" data-seg-pick="${kind}" data-value="${v}" aria-pressed="${v === current}"${off ? ' disabled' : ''}>${escape(text)}</button>`,
+          )
+          .join('') +
+        `</div><select data-pick="${kind}" hidden aria-hidden="true">` +
+        options
+          .map(([v]) => `<option value="${v}"${v === current ? ' selected' : ''}></option>`)
+          .join('') +
+        '</select></div>'
+      );
     return (
       `<label class="pick"><span class="pick-label">${label}</span><select data-pick="${kind}" aria-label="${label}">` +
       options

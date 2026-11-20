@@ -761,7 +761,8 @@ function calibrate(stage: Stage, p: RoutePlan, want: Record<string, number>, ori
     // keeps its clock form: the comparison is then about the other cuts only.
     if (Math.abs(at(best) - goal) > 1e-5) {
       const old = original.engineCommands?.find((o) => o.id === c.id);
-      if (old) Object.assign(c, { altitude: undefined, phaseTarget: undefined, body: undefined }, old);
+      if (old)
+        Object.assign(c, { altitude: undefined, phaseTarget: undefined, body: undefined }, old);
     } else c.altitude = best;
   }
   return p;

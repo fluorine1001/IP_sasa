@@ -733,13 +733,14 @@
   }
   /* Playhead tag: a small pill, not a box. */
   body.game-ui .flight-deck #flight-timeline #timeline-cursor::before {
-    top: -20px;
+    top: -22px;
     left: 50%;
     transform: translateX(-50%);
-    padding: 0 7px;
+    padding: 0 10px;
     border: 0;
     border-radius: 999px;
-    line-height: 17px;
+    /* Taller than the type, so no glyph touches or leaves the pill. */
+    line-height: 25px;
   }
   body.game-ui .flight-deck #flight-timeline #timeline-cursor.flip::before {
     left: 50%;

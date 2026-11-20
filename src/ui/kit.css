@@ -31,7 +31,8 @@
     --k-lip: 0 3px 0 var(--k-ink);
     --k-drop: 0 4px 0 #0b0d1a, 0 14px 28px #0007;
     /* Worn paint: a faint hand-made grain over flat fields (no gloss, no gradients). */
-    --k-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .95 0 0 0 0 .85 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url%28%23n%29'/%3E%3C/svg%3E");
+    /* No paper grain: flat surfaces read cleaner and leave no tile artefacts. */
+    --k-grain: none;
     color: var(--k-text);
     font-family: var(--font);
     /* One weight in the face: no smeared fake bold anywhere. */
@@ -270,7 +271,7 @@
   body.game-ui {
     background-color: #121735;
     background-image:
-      var(--k-grain), radial-gradient(60% 50% at 80% 20%, #3b2b6e66, transparent 70%),
+      radial-gradient(60% 50% at 80% 20%, #3b2b6e66, transparent 70%),
       radial-gradient(50% 45% at 12% 85%, #1f4a6655, transparent 70%);
     background-attachment: fixed;
   }

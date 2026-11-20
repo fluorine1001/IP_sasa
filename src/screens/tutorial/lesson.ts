@@ -112,11 +112,11 @@ export function tutorialLesson(root: HTMLElement, steps: Instruction[], signal: 
     if (next.id === 'edit')
       selector = visible('[data-edit="output"], [data-edit="angle"]')
         ? '[data-edit="output"], [data-edit="angle"]'
-        : '#program-toggle';
+        : '#timeline-track';
     if (next.id === 'move')
       selector = visible('[data-edit="time"]') ? '[data-edit="time"]' : '#timeline-track';
     if (next.id === 'remove')
-      selector = visible('[data-remove]') ? '[data-remove]' : '#program-toggle';
+      selector = visible('[data-remove]') ? '[data-remove]' : '#timeline-track';
     if (next.id === 'launch' && view.phase === 'plan') {
       const missing = !view.planned.separation
         ? ['#separate', '아래 단 분리를 예약하세요', '상승 중 분리할 시각은 직접 정하세요.']
@@ -166,9 +166,9 @@ export function tutorialLesson(root: HTMLElement, steps: Instruction[], signal: 
       selector =
         view.phase === 'ended'
           ? '#launch'
-          : visible('#program-launch-power')
-            ? '#program-launch-power'
-            : '#program-toggle';
+          : visible('[data-edit="output"]')
+            ? '[data-edit="output"]'
+            : '#timeline-track';
     if (next.id === 'compare')
       selector = visible('#replay-time')
         ? '#replay-time'
@@ -219,7 +219,7 @@ export function tutorialLesson(root: HTMLElement, steps: Instruction[], signal: 
       x: innerWidth - panel.offsetWidth - 16,
       y: (deck?.top ?? innerHeight) - panel.offsetHeight - 20,
     };
-    for (const selector of ['#program-editor', '#notebook', '#command-popover']) {
+    for (const selector of ['#notebook', '#command-popover']) {
       const obstacle = visible(selector)?.getBoundingClientRect();
       if (
         obstacle &&
@@ -331,7 +331,7 @@ export function tutorialLesson(root: HTMLElement, steps: Instruction[], signal: 
     const shelf =
       innerWidth <= 650 &&
       !manuallyDragged &&
-      ['#program-editor', '#notebook', '#command-popover'].some((selector) => !!visible(selector));
+      ['#notebook', '#command-popover'].some((selector) => !!visible(selector));
     panel.classList.toggle('training-shelf', shelf);
     root.classList.toggle('training-stacked', shelf);
     if (shelf) {

@@ -734,10 +734,9 @@ ${training ? '<aside id="training-panel" aria-label="통합 훈련 안내"></asi
 ${controlButton('exit', 'back', '임무 나가기', 'mission-exit with-label')}
 <aside class="resources panel"><div id="mode"></div><div id="flight-readouts" class="flight-readouts"></div><div id="initial-output" class="initial-output"></div><label class="resource-row"><span id="fuel-label">연료</span><output id="fuel-value" class="meter-value"></output><meter id="fuel" min="0" max="${stage.rules.maneuverBudget}" value="${stage.rules.maneuverBudget}"></meter></label><label id="pad-reading" class="resource-row"><span>표면 중력</span><output id="pad-gravity-value" class="meter-value"></output><meter id="pad-gravity" min="0" max="1" aria-label="발사대 중력계"></meter></label></aside>
 <div id="flight-status" class="sr-only" role="status" aria-live="polite"></div>
-<div id="replay-monitor" hidden aria-hidden="true"><div class="monitor-noise"></div><div class="monitor-label">● REC <span id="monitor-time"></span></div></div>
 <footer class="flight-deck panel" aria-label="지상 관제석"><div class="dock-toolbar">
 <div class="dock-plan-tools"><div id="dock-plan"></div></div>
-<div class="dock-transport"><div id="dock-replay"></div>${controlButton('pause', 'pause', '시간 정지')}${controlButton('skip', 'skip', '끝까지 바로 비행 (E)')}<button id="rate" class="console-button rate-button" title="시간 배속">${speed}×</button>${controlButton('follow', 'follow', '로켓 따라가기')}${controlButton('vehicle', 'vehicle', '비행체 추적 전환')}</div>
+<div class="dock-transport"><div id="dock-replay"></div>${controlButton('pause', 'pause', '시간 정지')}${controlButton('skip', 'skip', '끝까지 바로 비행 (E)')}<button id="rate" class="console-button rate-button" title="시간 배속">${speed}×</button>${controlButton('follow', 'follow', '시점 · 본체')}</div>
 <div class="dock-flight-actions"><button id="notes" class="console-button with-label" aria-label="비행 기록" title="비행 기록">${controlIcon('records')}<span class="control-label">기록</span><span id="trial-count" class="count-badge">0</span><span class="sr-only"> · 관측 <span id="note-count">0</span>개</span></button>
 ${controlButton('abort', 'stop', '비행 종료', 'stop-flight')}
 <button id="launch" class="primary console-button with-label launch-command" aria-label="발사">${controlIcon('rocket')}<span class="control-label">발사</span></button></div></div>
@@ -919,7 +918,7 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight')}
   el('goal-close').onclick = () => goalDialog.close();
   app.root.insertAdjacentHTML(
     'beforeend',
-    `<dialog id="pause-menu" class="ui-dialog ui-panel pause-menu" aria-label="${t('pause.title')}"><h2 class="ui-h2">${t('pause.title')}</h2><div class="pause-actions"><button id="pause-resume" class="ui-btn primary lg">${t('pause.resume')}</button><button id="pause-briefing" class="ui-btn">${t('pause.briefing')}</button><button id="pause-exit" class="ui-btn">${t('pause.exit')}</button></div><label class="pause-row"><span>${t('settings.master')}</span><input id="pause-volume" type="range" min="0" max="1" step=".05" value="${app.settings.volume}"></label><label class="pause-row"><span>${t('settings.orbitTool')}</span><input id="pause-orbit" type="checkbox" ${app.settings.orbitTool ? 'checked' : ''}></label><h3 class="ui-h3">${t('pause.keys')}</h3><dl class="pause-keys"><dt><kbd>Space</kbd></dt><dd>발사 · 일시정지</dd><dt><kbd>R</kbd></dt><dd>다시 발사</dd><dt><kbd>E</kbd></dt><dd>끝까지 바로 비행</dd><dt><kbd>Ctrl</kbd> <kbd>Z</kbd></dt><dd>계획 되돌리기</dd><dt><kbd>C</kbd></dt><dd>로켓 따라가기</dd><dt><kbd>Tab</kbd></dt><dd>분리된 단 선택</dd><dt><kbd>1</kbd> <kbd>4</kbd></dt><dd>1배속 · 4배속</dd><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · 휠</dt><dd>지도 이동 · 확대</dd><dt><kbd>Esc</kbd></dt><dd>이 메뉴</dd></dl></dialog>`,
+    `<dialog id="pause-menu" class="ui-dialog ui-panel pause-menu" aria-label="${t('pause.title')}"><h2 class="ui-h2">${t('pause.title')}</h2><div class="pause-actions"><button id="pause-resume" class="ui-btn primary lg">${t('pause.resume')}</button><button id="pause-briefing" class="ui-btn">${t('pause.briefing')}</button><button id="pause-exit" class="ui-btn">${t('pause.exit')}</button></div><label class="pause-row"><span>${t('settings.master')}</span><input id="pause-volume" type="range" min="0" max="1" step=".05" value="${app.settings.volume}"></label><label class="pause-row"><span>${t('settings.orbitTool')}</span><input id="pause-orbit" type="checkbox" ${app.settings.orbitTool ? 'checked' : ''}></label><h3 class="ui-h3">${t('pause.keys')}</h3><dl class="pause-keys"><dt><kbd>Space</kbd></dt><dd>발사 · 일시정지</dd><dt><kbd>R</kbd></dt><dd>다시 발사</dd><dt><kbd>E</kbd></dt><dd>끝까지 바로 비행</dd><dt><kbd>Ctrl</kbd> <kbd>Z</kbd></dt><dd>계획 되돌리기</dd><dt><kbd>C</kbd></dt><dd>시점 바꾸기 (본체 → 분리체 → 자유)</dd><dt><kbd>1</kbd> <kbd>4</kbd></dt><dd>1배속 · 4배속</dd><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · 휠</dt><dd>지도 이동 · 확대</dd><dt><kbd>Esc</kbd></dt><dd>이 메뉴</dd></dl></dialog>`,
   );
   const pauseMenu = el('pause-menu') as HTMLDialogElement;
   function openPause() {
@@ -1081,7 +1080,6 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight')}
     aimHtml,
   );
   timelineApi = timeline;
-  el('dock-plan').append(el('program-toggle'));
   {
     const undo = document.createElement('div');
     undo.className = 'plan-history';
@@ -1465,18 +1463,33 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight')}
   function actor() {
     return (replayIndex >= 0 ? replayView : run)?.detached.find((a) => a.id === controlledId);
   }
-  function cycleVehicle() {
+  /** One camera control: body → each flying piece → free view → body. */
+  function cycleCamera() {
     const visible = replayIndex >= 0 ? replayView : run;
-    if (!visible) return;
+    if (!visible) {
+      following = !following;
+      return;
+    }
     const ids = [
         'craft',
         ...visible.detached.filter((a) => a.status === 'flying').map((a) => a.id),
       ],
       index = ids.indexOf(controlledId);
-    controlledId = ids[(index + 1) % ids.length];
-    if (ids.length > 1) lesson?.record('vehicle');
-    following = true;
-    toast(`추적 · ${actor()?.name ?? '주 로켓'}`);
+    if (!following) {
+      controlledId = 'craft';
+      following = true;
+    } else if (index + 1 < ids.length) {
+      controlledId = ids[index + 1];
+      lesson?.record('vehicle');
+    } else {
+      controlledId = 'craft';
+      following = false;
+    }
+  }
+  function cameraLabel() {
+    if (!following) return '시점 · 자유';
+    if (controlledId === 'craft') return '시점 · 본체';
+    return '시점 · ' + (actor()?.name ?? '분리체');
   }
   function updateHud() {
     canvas.dataset.phase = replayIndex >= 0 ? 'replay' : run ? 'flight' : 'plan';
@@ -1508,22 +1521,11 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight')}
       const button = app.root.querySelector<HTMLButtonElement>('#' + id);
       if (button) button.disabled = locked;
     }
-    el('initial-output').hidden = locked;
-    if (!locked) {
-      el('initial-output').innerHTML = propulsionReadout(stage, plan);
-    }
+    // The launch output lives on the timeline chip and its card; no second copy here.
+    el('initial-output').hidden = true;
     (el('pause') as HTMLButtonElement).disabled = !run && replayIndex < 0;
     (el('follow') as HTMLButtonElement).disabled = !run && replayIndex < 0;
-    const vehicleButton = app.root.querySelector<HTMLButtonElement>('#vehicle');
-    if (vehicleButton) {
-      vehicleButton.disabled = !run && replayIndex < 0;
-      const label =
-        controlledId === 'craft'
-          ? '본체 추적'
-          : '분리체 ' +
-            ((stage.rocket?.parts.findIndex((p) => p.id === controlledId) ?? 0) + 1) +
-            ' 추적';
-      setControl(app.root, 'vehicle', 'vehicle', label);
+    {
       const state = replayIndex >= 0 ? replayView : run;
       const index = state?.rocket?.partIndex ?? 0;
       const key = controlledId + ':' + index;
@@ -1551,13 +1553,7 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight')}
         '녹화된 비행 · ' + trials[replayIndex].number + '차 관측';
       el('mode').textContent =
         trials[replayIndex].number + '차 다시보기 · T+ ' + replayCursor.toFixed(1) + '초';
-      setControl(
-        app.root,
-        'follow',
-        'follow',
-        following ? '추적 중 · 시야 풀기' : '로켓 따라가기',
-        following,
-      );
+      setControl(app.root, 'follow', 'follow', cameraLabel(), following);
       setControl(
         app.root,
         'pause',
@@ -1565,9 +1561,6 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight')}
         replayPlaying ? '다시보기 일시정지' : '다시보기 재생',
       );
       el('pad-reading').hidden = true;
-      el('replay-monitor').hidden = false;
-      el('monitor-time').textContent =
-        trials[replayIndex].number + '차 · ' + replayCursor.toFixed(2) + '초';
       (el('pause') as HTMLButtonElement).hidden = true;
       (el('abort') as HTMLButtonElement).hidden = true;
       (el('launch') as HTMLButtonElement).disabled = true;
@@ -1631,13 +1624,7 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight')}
       el('hint').textContent =
         `${a?.name ?? '주 로켓'} · 남은 단 ${stage.rocket.parts.length - run.rocket.partIndex} · ${air.density > 0.01 ? '대기 중' : '진공'} · 공기힘 ${part && air.q > part.maxQ * 0.7 ? '주의!' : '안정'} · 엔진 ${(a?.throttle ?? run.rocket.throttle) > 0 ? '분사' : '꺼짐'}`;
     }
-    setControl(
-      app.root,
-      'follow',
-      'follow',
-      following ? '추적 중 · 시야 풀기' : '로켓 따라가기',
-      following,
-    );
+    setControl(app.root, 'follow', 'follow', cameraLabel(), following);
     el('goals').innerHTML = stage.goals
       .map((g) => {
         const p = run?.goals[g.id];
@@ -1691,7 +1678,6 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight')}
     launch.disabled = (!!run && !ended) || errors.length > 0;
     launch.title = errors[0] ?? '발사';
     (el('abort') as HTMLButtonElement).hidden = ended || !run;
-    el('replay-monitor').hidden = true;
     if (!stage.rocket || !run)
       // Screen-reader status only (visually hidden).
       el('hint').textContent = run
@@ -1893,7 +1879,7 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight')}
           popup.style.bottom = innerHeight - rect.top + 12 + 'px';
         }
       },
-      follow: () => (following = !following),
+      follow: cycleCamera,
       abort: () => {
         if (replayIndex < 0 && run && (run.status === 'running' || run.status === 'impact')) {
           run.status = 'aborted';
@@ -1901,7 +1887,6 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight')}
           finish();
         }
       },
-      vehicle: cycleVehicle,
       exit,
       notes: () => {
         if (replayIndex >= 0) leaveReplay();
@@ -2078,7 +2063,7 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight')}
         else paused = true;
         keys.clear();
         updateHud();
-        const busy = ['command-popover', 'program-editor', 'notebook', 'rate-options'].some(
+        const busy = ['command-popover', 'notebook', 'rate-options'].some(
           (id) => app.root.querySelector<HTMLElement>('#' + id)?.hidden === false,
         );
         // Defer: the same Escape press would otherwise cancel the modal it just opened.
@@ -2087,12 +2072,7 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight')}
           setTimeout(openPause, 0);
         }
       }
-      if (e.code === 'KeyC') following = !following;
-
-      if (e.code === 'Tab' && stage.rocket) {
-        e.preventDefault();
-        cycleVehicle();
-      }
+      if (e.code === 'KeyC') cycleCamera();
       if (e.code === 'Digit1') {
         setRate(1);
       }

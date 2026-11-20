@@ -72,6 +72,8 @@ async function edit(page: Page, key: string, n: number | string) {
 }
 /** Choose an answer in one of the editor's labelled choices (언제 · 방향 · 발사). */
 async function choose(page: Page, kind: string, value: string) {
+  const button = page.locator(`#command-popover [data-seg-pick="${kind}"][data-value="${value}"]`);
+  if (await button.count()) return button.click();
   const select = page.locator(`#command-popover select[data-pick="${kind}"]`);
   if (await select.count()) await select.selectOption(value);
 }

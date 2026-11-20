@@ -291,3 +291,28 @@
     max-height: calc(100dvh - var(--deck-offset, 240px) - 76px) !important;
   }
 }
+
+/* Only what the current phase can use: no speed or mode word while planning, no undo in flight. */
+@layer components {
+  body.game-ui .flight-deck[data-phase='plan'] :is(#rate, #timeline-mode) {
+    display: none;
+  }
+  body.game-ui .flight-deck:not([data-phase='plan']) .plan-history {
+    display: none;
+  }
+}
+
+/* The title menu is a plain stack of buttons over the sky, not a box of buttons. */
+@layer components {
+  body.game-ui .title-console.panel {
+    background: none;
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+  }
+}
+@layer components {
+  body.game-ui #command-popover .cut-mode > button {
+    white-space: nowrap;
+  }
+}

@@ -8,7 +8,14 @@ import { conditionKey } from '../../src/stages/mission-intent';
 import { metrics } from '../../src/world/metrics';
 import type { Condition, Expression } from '../../src/world/conditions';
 
-export type MissionCase = { id: string; stage: Stage; witness: RoutePlan; negative: RoutePlan[] };
+export type MissionCase = {
+  id: string;
+  stage: Stage;
+  witness: RoutePlan;
+  negative: RoutePlan[];
+  /** False: the witness needs finer values than the cards can set (engine test only). */
+  uiPrecise?: boolean;
+};
 const command = (
   id: string,
   time: number,

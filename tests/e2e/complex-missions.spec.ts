@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { complexMissions } from '../fixtures/complex-missions';
 import { enterPlan } from './helpers';
 
-for (const c of complexMissions().filter((x) => (x as { uiPrecise?: boolean }).uiPrecise !== false))
+for (const c of complexMissions().filter((x) => x.uiPrecise !== false))
   test(`${c.id}: 실제 게임의 계획 UI·프레임 진행에서도 같은 물리 목표를 달성한다`, async ({
     page,
   }) => {

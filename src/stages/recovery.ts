@@ -503,6 +503,8 @@ export type RecoveryCase = {
 };
 
 /** Human model v2 (see RecoveryCase.humanFlights). */
+/** What a player has learned across missions in this audit run (kinds of controls). */
+const experience: string[] = [];
 export function humanRecovery(
   stage: Stage,
   plan: RoutePlan,
@@ -581,16 +583,26 @@ export function humanRecovery(
   }
   const ofCause = (k: LaterKnob) => causeIds.has(k.key.slice(0, k.key.lastIndexOf('.')));
   const tried = new Set<string>();
-  for (const group of ['learned', 'cause', 'all'] as const) {
+  // Habit from other missions: the kind of control that fixed things before (the launch's
+  // own inputs, say) is tried before every control is probed.
+  const habit = (k: LaterKnob) => experience.some((x) => k.key.startsWith(x));
+  for (const group of ['learned', 'cause', 'habit', 'all'] as const) {
     if (group === 'learned' && !learned.length) continue;
     if (group === 'cause' && !causeIds.size) continue;
+    if (group === 'habit' && !experience.length) continue;
     const first = probe(
       plan,
       start,
       undefined,
       (k) =>
         !tried.has(k.key) &&
-        (group === 'learned' ? learned.includes(k.key) : group === 'cause' ? ofCause(k) : true),
+        (group === 'learned'
+          ? learned.includes(k.key)
+          : group === 'cause'
+            ? ofCause(k)
+            : group === 'habit'
+              ? habit(k)
+              : true),
       group === 'cause',
     );
     first.out.forEach((x) => tried.add(x.knob.key));
@@ -599,7 +611,11 @@ export function humanRecovery(
     if (group === 'learned')
       first.out.sort((a, b) => learned.indexOf(a.knob.key) - learned.indexOf(b.knob.key));
     // The evidence group is followed only where a probe moved the reading the right way.
-    if (group === 'cause' && !first.out.some((x) => better(x.seen.score, start.score))) continue;
+    if (
+      (group === 'cause' || group === 'habit') &&
+      !first.out.some((x) => better(x.seen.score, start.score))
+    )
+      continue;
     for (const { knob, seen } of first.out.slice(0, 2)) {
       if (spent >= cap) return {};
       const r = refine(plan, knob, start, seen);
@@ -676,6 +692,9 @@ export function recovery(
             );
           c.humanFlights = h.flights;
           if (h.by) learned.splice(0, learned.length, h.by, ...learned.filter((k) => k !== h.by));
+          // Carried to the next missions as a kind of control ("the launch's inputs").
+          if (h.by?.startsWith('launch.') && !experience.includes('launch.'))
+            experience.push('launch.');
         }
         for (const later of [...(options.early ? earlyAsKnobs(stage, p) : []), ...laterKnobs(p)]) {
           const s = steer(stage, p, later, start, options.budget ?? 10);

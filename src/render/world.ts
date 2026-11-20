@@ -17,9 +17,9 @@ import { hullSize, craftScale } from '../world/hull';
 import { physicalRadius } from '../world/contact';
 import { impactDirection } from '../world/impact';
 import { surfaceLaunch } from '../world/launch.ts';
-import { bodyPosition, objectPosition } from '../world/celestial.ts';
+import { bodyPosition, bodyVelocity, objectPosition } from '../world/celestial.ts';
 import { add, scale, length, type Vec } from '../physics/vector.ts';
-import type { RoutePlan, Run, Stage } from '../world/types.ts';
+import type { Body, RoutePlan, Run, Stage } from '../world/types.ts';
 import { toScreen, type Camera } from './camera.ts';
 export type DrawState = {
   stage: Stage;
@@ -374,6 +374,7 @@ export function drawWorld(canvas: HTMLCanvasElement, s: DrawState) {
       }
     }
   }
+  if (!foreground) paintRails(ctx, s.stage, t, screen, c.zoom, visible);
   for (const b of s.stage.bodies) {
     if (b.kind === 'barycenter' || !visible(b.id)) continue;
     const p = screen(bodyPosition(s.stage, b, t)),
@@ -875,7 +876,7 @@ function paintGrid(
   // Values on the axes (or along the nearest edge when an axis is off screen).
   const decimals = Math.max(0, -Math.floor(Math.log10(major) + 1e-9));
   const text = (v: number) => (Math.abs(v) < major / 1e6 ? '0' : v.toFixed(decimals));
-  ctx.font = canvasFont(13);
+  ctx.font = canvasFont(15);
   ctx.fillStyle = 'rgba(225, 232, 255, 0.62)';
   ctx.lineWidth = 3;
   ctx.strokeStyle = 'rgba(10, 14, 36, 0.8)';
@@ -892,6 +893,82 @@ function paintGrid(
     if (Math.abs(y) < major / 1e6) continue;
     ctx.strokeText(text(y), Math.max(ax, 40), sy(y) + 5);
     ctx.fillText(text(y), Math.max(ax, 40), sy(y) + 5);
+  }
+  ctx.restore();
+}
+
+/**
+ * Moons and satellites run on fixed rails, so their paths and speeds are facts, not
+ * forecasts: each moving thing gets its rail (a faint dashed circle about its parent, or a
+ * straight line ahead) and a small speed tag, read against its parent like every speed.
+ */
+function paintRails(
+  ctx: CanvasRenderingContext2D,
+  stage: DrawState['stage'],
+  t: number,
+  screen: (p: Vec) => Vec,
+  zoom: number,
+  visible: (id: string) => boolean,
+) {
+  type Mover = {
+    id: string;
+    name: string;
+    motion?: Body['motion'];
+    dynamic?: Body['dynamic'];
+    radius: number;
+  };
+  const movers: Mover[] = [
+    ...stage.bodies.filter((b) => b.kind !== 'barycenter' && (b.motion || b.dynamic)),
+    ...stage.objects.filter((o) => o.kind !== 'path' && !o.surface && (o.motion || o.dynamic)),
+  ];
+  ctx.save();
+  ctx.font = canvasFont(15);
+  ctx.textAlign = 'center';
+  for (const m of movers) {
+    if (!visible(m.id)) continue;
+    const asBody = {
+      position: { x: 0, y: 0 },
+      ...m,
+      kind: 'moon',
+      mu: 0,
+      color: '',
+      hiddenGravity: false,
+      estimateMu: 1,
+    } as unknown as Body;
+    const here = bodyPosition(stage, asBody, t);
+    let speed = 0;
+    ctx.strokeStyle = 'rgba(214, 222, 255, 0.32)';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([6, 8]);
+    ctx.beginPath();
+    if (m.motion) {
+      const parent = stage.bodies.find((b) => b.id === m.motion!.parentId);
+      if (!parent) continue;
+      const centre = screen(bodyPosition(stage, parent, t));
+      ctx.arc(centre.x, centre.y, m.motion.radius * zoom, 0, Math.PI * 2);
+      const v = bodyVelocity(stage, asBody, t),
+        pv = bodyVelocity(stage, parent, t);
+      speed = Math.hypot(v.x - pv.x, v.y - pv.y);
+    } else if (m.dynamic) {
+      const a = screen(here),
+        v = m.dynamic.velocity,
+        len = Math.hypot(v.x, v.y);
+      if (len > 0) {
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(a.x + (v.x / len) * 4000, a.y - (v.y / len) * 4000);
+      }
+      speed = len;
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+    const p = screen(here),
+      below = Math.max(10, m.radius * zoom) + 18;
+    const text = speed.toFixed(speed < 1 ? 3 : 2) + ' u/s';
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(10, 14, 36, 0.85)';
+    ctx.fillStyle = 'rgba(225, 232, 255, 0.85)';
+    ctx.strokeText(text, p.x, p.y + below);
+    ctx.fillText(text, p.x, p.y + below);
   }
   ctx.restore();
 }

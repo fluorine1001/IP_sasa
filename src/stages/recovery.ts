@@ -502,6 +502,16 @@ export type RecoveryCase = {
   humanFlights?: number;
 };
 
+/** The reservation a result screen points to, with its ignition / cut partner. */
+function causeSet(plan: RoutePlan, cause?: string) {
+  const ids = new Set<string>();
+  if (!cause) return ids;
+  ids.add(cause);
+  const c = plan.engineCommands?.find((x) => x.id === cause);
+  if (c?.ref) ids.add(c.ref);
+  for (const x of plan.engineCommands ?? []) if (x.ref === cause) ids.add(x.id);
+  return ids;
+}
 /** Human model v2 (see RecoveryCase.humanFlights). */
 export function humanRecovery(
   stage: Stage,
@@ -571,14 +581,7 @@ export function humanRecovery(
   // reservation the result screen points to (its own controls, and its ignition's for a cut);
   // then every control probed once.
   let best: { plan: RoutePlan; seen: Seen; key?: string } = { plan, seen: start };
-  const cause = start.cause;
-  const causeIds = new Set<string>();
-  if (cause) {
-    causeIds.add(cause);
-    const c = plan.engineCommands?.find((x) => x.id === cause);
-    if (c?.ref) causeIds.add(c.ref);
-    for (const x of plan.engineCommands ?? []) if (x.ref === cause) causeIds.add(x.id);
-  }
+  const causeIds = causeSet(plan, start.cause);
   const ofCause = (k: LaterKnob) => causeIds.has(k.key.slice(0, k.key.lastIndexOf('.')));
   const tried = new Set<string>();
   for (const group of ['learned', 'cause', 'all'] as const) {
@@ -610,7 +613,8 @@ export function humanRecovery(
     }
   }
   if (!best.key || spent >= cap) return {};
-  // Second control, from the closest state the first one reached.
+  // Second control, from the closest state the first one reached. (Probing the new result's
+  // pointed-to reservation first was measured 2026-11-20 and made mission 5 worse: 12 → 22.)
   const second = probe(best.plan, best.seen, best.key);
   if (second.won) return { flights: spent };
   for (const { knob, seen } of second.out.slice(0, 2)) {

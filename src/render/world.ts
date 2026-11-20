@@ -1008,7 +1008,8 @@ function paintRails(
     ctx.stroke();
     ctx.setLineDash([]);
     const p = screen(here),
-      below = Math.max(10, m.radius * zoom) + 18;
+      // Under the body's own name tag (r + 8 … r + 30), never on top of it.
+      below = m.radius * zoom + 48;
     const text = speed.toFixed(speed < 1 ? 3 : 2) + ' u/s';
     ctx.lineWidth = 3;
     ctx.strokeStyle = 'rgba(10, 14, 36, 0.85)';

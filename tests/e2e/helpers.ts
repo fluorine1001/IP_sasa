@@ -99,11 +99,7 @@ async function enterEventPlan(page: Page, stage: Stage, plan: RoutePlan) {
   if (plan.launchDv !== undefined) await edit(page, 'launch-dv', plan.launchDv);
   if (!stage.rocket && stage.rules.launchLimit > 0) {
     const a = Math.atan2(plan.launch.y, plan.launch.x) - (stage.launchAngle ?? 0);
-    await edit(
-      page,
-      'launch-angle',
-      Math.round((Math.atan2(Math.sin(a), Math.cos(a)) * 180) / Math.PI),
-    );
+    await edit(page, 'launch-angle', (Math.atan2(Math.sin(a), Math.cos(a)) * 180) / Math.PI);
   }
   if (plan.launchHold) {
     await choose(page, 'hold', 'phase');
@@ -221,69 +217,9 @@ export async function enterPlan(page: Page, stage: Stage, plan: RoutePlan) {
     !!plan.launchHold ||
     (plan.engineCommands ?? []).some((c) => c.burn || c.heading || (c as { at?: string }).at) ||
     plan.impulses.some((m) => m.at || m.heading);
-  if (eventPlan) return enterEventPlan(page, stage, plan);
-  await page.locator('#program-toggle').click();
-  if (stage.rules.launchLimit > 0)
-    await value(
-      page,
-      '#program-launch-power',
-      (Math.hypot(plan.launch.x, plan.launch.y) / stage.rules.launchLimit) * 100,
-    );
-  const degrees = (v: { x: number; y: number }) =>
-    (Math.atan2(
-      Math.sin(Math.atan2(v.y, v.x) - (stage.launchAngle ?? 0)),
-      Math.cos(Math.atan2(v.y, v.x) - (stage.launchAngle ?? 0)),
-    ) *
-      180) /
-    Math.PI;
-  if (!stage.rocket && stage.rules.launchLimit > 0)
-    await value(page, '#program-launch-angle', degrees(plan.launch));
-  for (const c of plan.engineCommands ?? []) {
-    await setRange(page, '[data-time="new"]', c.time);
-    const kind = c.releasePayload
-      ? 'deploy'
-      : c.separate
-        ? 'separate'
-        : c.throttle !== undefined
-          ? c.throttle > 0
-            ? 'ignite'
-            : 'stop'
-          : 'turn';
-    const row = await addRow(page, kind);
-    expect(Number(await row.locator('[data-time]').inputValue())).toBeCloseTo(c.time, 2);
-    if (c.throttle && c.throttle !== 1)
-      await row.locator('[data-output]').evaluate((e: HTMLInputElement, v) => {
-        e.value = String(v);
-        e.dispatchEvent(new Event('input', { bubbles: true }));
-      }, c.throttle * 100);
-    if (c.direction && c.throttle === undefined)
-      await row.locator('[data-angle]').evaluate((e: HTMLInputElement, n) => {
-        e.step = 'any';
-        e.value = String(n);
-        e.dispatchEvent(new Event('input', { bubbles: true }));
-      }, degrees(c.direction));
-    if (c.actorId !== 'craft') await row.locator('[data-actor]').selectOption(c.actorId);
-  }
-  for (const c of plan.impulses) {
-    await setRange(page, '[data-time="new"]', c.time);
-    const row = await addRow(page, 'push');
-    expect(Number(await row.locator('[data-time]').inputValue())).toBeCloseTo(c.time, 2);
-    await row.locator('[data-push]').evaluate(
-      (e: HTMLInputElement, v) => {
-        e.step = 'any';
-        e.value = String(v);
-        e.dispatchEvent(new Event('input', { bubbles: true }));
-      },
-      Math.hypot(c.vector.x, c.vector.y),
-    );
-    await row.locator('[data-angle]').evaluate((e: HTMLInputElement, n) => {
-      e.step = 'any';
-      e.value = String(n);
-      e.dispatchEvent(new Event('input', { bubbles: true }));
-    }, degrees(c.vector));
-  }
-  await page.locator('#program-close').click();
-  await expect(page.locator('#world')).toBeVisible();
+  void eventPlan;
+  // Every plan is entered the player's way: chips on the timeline, values on their cards.
+  return enterEventPlan(page, stage, plan);
 }
 
 export async function testAuthorPlan(page: Page) {

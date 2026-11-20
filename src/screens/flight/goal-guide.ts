@@ -343,10 +343,10 @@ export function missionGoalsHtml(stage: Stage) {
         const lines = (markerExplanation(stage, g) ?? goalExplanation(stage, g.condition)).split(
           '\n',
         );
-        // The gauges already show plain conditions; the sentence version is kept only for an
-        // order or a choice the gauges cannot draw.
-        const words = lines.some((line) => /^다음 (순서대로|중 하나)$/.test(line))
-          ? `<details class="criterion-words"><summary>조건 순서 보기</summary><ul class="criterion-list">${lines
+        // The gauges show plain thresholds; the sentence version also carries what they
+        // cannot draw (laps, order, "one of", references), so it stays, folded.
+        const words = lines.length
+          ? `<details class="criterion-words"><summary>조건 자세히</summary><ul class="criterion-list">${lines
               .map((line) =>
                 group.test(line)
                   ? `<li class="criterion-group">${escape(line)}</li>`

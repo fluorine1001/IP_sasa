@@ -45,7 +45,8 @@ test('단일 훈련에서 실제 편집·분리·재점화·재생·한 변수 �
   await expect(page.locator('[data-training-step="pause"]')).toHaveClass(/complete/);
   await page.locator('#pause').click();
   await expect(page.locator('.timeline-event.separate.executed')).toHaveCount(1);
-  await page.locator('#vehicle').click();
+  // One camera control: body → each flying piece → free.
+  await page.locator('#follow').click();
   // A full lap after separation flies about 31 s at 1x.
   await expect(page.locator('#result')).toContainText(/임무 완료|통합 훈련 완료/, {
     timeout: 45000,
@@ -62,12 +63,15 @@ test('단일 훈련에서 실제 편집·분리·재점화·재생·한 변수 �
   await page.locator('#notes').click();
   await page.locator('[data-trial-copy="0"]').click();
   // One change: the launch power.
-  await page.locator('#program-toggle').click();
-  await page.locator('#program-launch-power').evaluate((e: HTMLInputElement) => {
-    e.value = '90';
-    e.dispatchEvent(new Event('input', { bubbles: true }));
-  });
-  await page.locator('#program-close').click();
+  await page.locator('.timeline-event.fixed').first().click();
+  await page
+    .locator('#command-popover [data-edit="launch-power"]')
+    .first()
+    .evaluate((e: HTMLInputElement) => {
+      e.value = '90';
+      e.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  await page.locator('[data-close]').click();
   await page.locator('#launch').click();
   await page.waitForTimeout(1200);
   await page.locator('#abort').click();
@@ -135,13 +139,9 @@ for (const width of [1440, 390])
     await page.keyboard.press('Space');
     await expect(page.locator('#world')).toHaveAttribute('data-phase', 'plan');
     if (await page.locator('#mission-goals').isVisible()) await page.locator('#goal-close').click();
-    await page.locator('#program-toggle').click();
-    await expect(page.locator('#program-launch-power')).toBeEnabled();
-    await page.locator('#program-close').click();
     // Camera controls do nothing before launch, so the plan phase does not show them.
-    await expect(page.locator('#vehicle')).toBeHidden();
     await expect(page.locator('#follow')).toBeHidden();
-    for (const id of ['launch', 'program-toggle', 'notes']) {
+    for (const id of ['launch', 'notes']) {
       const rect = (await page.locator('#' + id).boundingBox())!;
       expect(rect.x).toBeGreaterThanOrEqual(0);
       expect(rect.x + rect.width).toBeLessThanOrEqual(width);

@@ -25,7 +25,7 @@ for (const width of [1440, 390]) {
     await expect(scrub).toHaveValue('0');
     await scrub.press('End');
     await expect(scrub).toHaveValue('18');
-    const precise = page.getByRole('slider', { name: '새 예약 시각', exact: true });
+    const precise = page.locator('#timeline-time');
     await precise.evaluate((e: HTMLInputElement) => {
       e.value = '6.17';
       e.dispatchEvent(new Event('input', { bubbles: true }));

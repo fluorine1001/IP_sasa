@@ -167,6 +167,9 @@ export function complexMissions(): MissionCase[] {
       stage: s,
       witness,
       negative: [{ ...witness, impulses: [] }],
+      // An exact analytic witness (0.006 u/s match): finer than the cards' half-degree and
+      // 0.01 s steps, so it is checked by the engine test, not entered through the UI.
+      uiPrecise: false,
     });
   }
   {

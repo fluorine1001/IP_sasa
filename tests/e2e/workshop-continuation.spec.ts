@@ -124,13 +124,8 @@ test('작은 화면에서 설명은 남고 계획·예약 팝업은 그 아래�
   await page.locator('#goal-details').click();
   await page.locator('#goal-close').click();
   await page.locator('#training-next').click();
-  await page.locator('#program-toggle').click();
-  await expect(page.locator('#training-panel')).toHaveClass(/training-shelf/);
-  const p = (await page.locator('#training-panel').boundingBox())!,
-    e = (await page.locator('#program-editor').boundingBox())!;
-  expect(e.y).toBeGreaterThanOrEqual(p.y + p.height + 8);
-  expect(e.height).toBeGreaterThan(150);
-  await page.locator('[data-add="ignite"]').click();
-  await expect(page.locator('.program-command')).toHaveCount(1);
+  await page.locator('[data-tool="ignite"]').click();
+  await expect(page.locator('#command-popover')).toBeVisible();
+  await expect(page.locator('.timeline-event:not(.fixed)')).toHaveCount(1);
   await page.screenshot({ path: 'test-results/screens/tutorial-stacked-390.png' });
 });

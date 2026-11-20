@@ -125,7 +125,7 @@ test('계획 버튼 경계에 마우스를 놓아도 버튼 위치가 반복 변
   await page.goto('/');
   await page.locator('#start').click();
   await page.locator('.stage-card').first().click();
-  const b = page.locator('#program-toggle'),
+  const b = page.locator('#launch'),
     r = (await b.boundingBox())!;
   await page.mouse.move(r.x + 1, r.y + r.height / 2);
   const positions = await b.evaluate(async (e) => {

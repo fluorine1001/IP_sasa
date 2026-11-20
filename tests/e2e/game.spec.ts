@@ -52,7 +52,9 @@ test('탐사 시작은 스테이지 목록을 열고 도움말과 설정은 독�
   await expect(page.locator('#training-panel')).toHaveCount(0);
   await page.locator('#back').click();
   await page.getByRole('button', { name: '설정', exact: true }).click();
+  await page.locator('[data-tab="audio"]').click();
   await page.locator('#volume').fill('0');
+  await page.locator('[data-tab="video"]').click();
   await page.locator('#grid').check();
   await page.locator('#back').click();
   await expect(page.locator('#stages')).toHaveCount(0);
@@ -88,7 +90,7 @@ test('표면에서 발사·정지·수동 비행 종료·기록 확인', async (
   );
   await page.mouse.up();
   await page.locator('#launch').click();
-  await expect(page.locator('#follow')).toHaveText('추적 중 · 시야 풀기');
+  await expect(page.locator('#follow')).toHaveText('시점 · 본체');
   await expect(page.locator('#gravity-buoy')).toHaveCount(0);
   if (!(await page.locator('#mode').textContent())!.includes('정지'))
     await page.locator('#pause').click();
@@ -114,9 +116,9 @@ test('발사 후 추적 카메라를 자유 시점으로 바꾸고 되돌릴 수
   await page.keyboard.down('KeyW');
   await page.waitForTimeout(150);
   await page.keyboard.up('KeyW');
-  await expect(page.locator('#follow')).toHaveText('로켓 따라가기');
+  await expect(page.locator('#follow')).toHaveText('시점 · 자유');
   await page.keyboard.press('KeyC');
-  await expect(page.locator('#follow')).toHaveText('추적 중 · 시야 풀기');
+  await expect(page.locator('#follow')).toHaveText('시점 · 본체');
   await page.locator('#abort').click();
 });
 
@@ -142,10 +144,9 @@ test('3단·대기권 기준 계획으로 완료하고 비행 중 수동 분리�
   await expect(page.locator('#result')).toContainText('임무 완료', { timeout: 18000 });
   await page.locator('#exit').click();
   await page.locator('#test-stage').click();
-  await page.locator('#program-toggle').click();
-  await page.locator('[data-add="separate"]').click();
-  await expect(page.locator('.program-command')).toHaveCount(1);
-  await page.locator('#program-close').click();
+  await page.locator('[data-tool="separate"]').click();
+  await expect(page.locator('.timeline-event.separate')).toHaveCount(1);
+  await page.locator('[data-close]').click();
   await page.locator('#launch').click();
   await page.locator('#pause').click();
   await expect(page.locator('#engine')).toBeDisabled();
@@ -309,7 +310,6 @@ test('일반 블록으로 정의한 표면 착륙과 움직이는 위성 만남�
   for (const order of [3, 5]) {
     await editor(page, order);
     await testAuthorPlan(page);
-    await page.locator('#rate').click();
     await page.locator('#rate-range').fill(String(Math.log2(4)));
     await page.locator('#launch').click();
     // Event-chained plans coast to their apsis: up to about a minute of flight time.
@@ -420,8 +420,10 @@ for (const interrupt of ['wheel', 'resize', 'pan'] as const)
       const saved = await page.evaluate(() =>
         JSON.parse(localStorage.getItem('orbit-editor-draft-v2')!),
       );
-      expect(saved.referencePlans[0].launch.x).toBeCloseTo(expected.x, 4);
-      expect(saved.referencePlans[0].launch.y).toBeCloseTo(expected.y, 4);
+      // Entered on the card (angles go in half degrees): the drag that was interrupted
+      // left it as entered.
+      expect(saved.referencePlans[0].launch.x).toBeCloseTo(expected.x, 2);
+      expect(saved.referencePlans[0].launch.y).toBeCloseTo(expected.y, 2);
     },
   );
 
@@ -446,9 +448,7 @@ test('반복 발사 후에도 환경과 기록을 유지하며 횟수 제한 없
 
 test('재시도는 같은 환경·실험 기록·조작을 보존하고 세기만 바꿀 수 있다', async ({ page }) => {
   await openGame(page);
-  await page.locator('#program-toggle').click();
-  await page.locator('#program-launch-power').fill('97.5');
-  await page.locator('#program-close').click();
+  await setLaunchPower(page, 97.5);
   const first = await page.locator('#pad-gravity').getAttribute('value');
   await page.locator('#launch').click();
   await page.waitForTimeout(200);
@@ -464,10 +464,7 @@ test('재시도는 같은 환경·실험 기록·조작을 보존하고 세기�
   await expect(page.locator('.trial-card')).toContainText('가장 높이 올라간 곳');
   await page.locator('[data-trial-copy="0"]').click();
   await expect(page.locator('#flight-status')).toContainText('실행 조작 복사됨');
-  await page.locator('#program-toggle').click();
-  await expect(page.locator('#program-launch-angle')).toHaveCount(0);
-  await page.locator('#program-launch-power').fill('100');
-  await page.locator('#program-close').click();
+  await setLaunchPower(page, 100);
   await page.locator('#launch').click();
   await page.waitForTimeout(200);
   await page.locator('#abort').click();
@@ -549,10 +546,11 @@ test('유한 연소의 실제 관측으로 낮음과 지나침을 구분하고 �
   await page.locator('.trial-readings > summary').first().click();
   const lowPeak = Number(await page.locator('[data-reading="peak"] b').first().textContent());
   await page.locator('#close-notes').click();
-  await page.locator('#program-toggle').click();
-  while (await page.locator('[data-delete]').count())
-    await page.locator('[data-delete]').first().click();
-  await page.locator('#program-close').click();
+  // Clear every reservation on the timeline (the launch stays).
+  while (await page.locator('.timeline-event:not(.fixed)').count()) {
+    await page.locator('.timeline-event:not(.fixed)').first().click();
+    await page.locator('[data-remove]').click();
+  }
   const high = { ...structuredClone(baseline.referencePlans[0]), engineCommands: [] };
   high.launchDv = 0.38;
   await enterPlan(page, baseline, high);
@@ -563,10 +561,10 @@ test('유한 연소의 실제 관측으로 낮음과 지나침을 구분하고 �
   const highPeak = Number(await page.locator('[data-reading="peak"] b').first().textContent());
   expect(highPeak).toBeGreaterThan(lowPeak);
   await page.locator('#close-notes').click();
-  await page.locator('#program-toggle').click();
-  while (await page.locator('[data-delete]').count())
-    await page.locator('[data-delete]').first().click();
-  await page.locator('#program-close').click();
+  while (await page.locator('.timeline-event:not(.fixed)').count()) {
+    await page.locator('.timeline-event:not(.fixed)').first().click();
+    await page.locator('[data-remove]').click();
+  }
   await enterPlan(page, baseline, baseline.referencePlans[0]);
   await page.locator('#launch').click();
   await expect(page.locator('#result')).toContainText('임무 완료', { timeout: 20000 });
@@ -575,3 +573,17 @@ test('유한 연소의 실제 관측으로 낮음과 지나침을 구분하고 �
   await expect(page.locator('.trial-card')).toHaveCount(3);
   expect(errors).toEqual([]);
 });
+
+/** The launch's first output, set on its card (the launch chip). */
+async function setLaunchPower(page: import('@playwright/test').Page, percent: number) {
+  await page.locator('.timeline-event.fixed').first().click();
+  await page
+    .locator('#command-popover [data-edit="launch-power"]')
+    .evaluate((e: HTMLInputElement, v) => {
+      e.step = 'any';
+      e.value = String(v);
+      e.dispatchEvent(new Event('input', { bubbles: true }));
+      e.dispatchEvent(new Event('change', { bubbles: true }));
+    }, percent);
+  await page.locator('[data-close]').click();
+}

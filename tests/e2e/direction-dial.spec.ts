@@ -15,7 +15,8 @@ test('회전 방향은 다이얼을 끌어 가리키고 −/+로 미세 조정�
   await page.mouse.move(rail.x + rail.width / 3, rail.y + rail.height / 2, { steps: 8 });
   await page.mouse.up();
   await expect(page.locator('#command-popover')).toBeVisible();
-  const dial = page.locator('#command-popover .dir-dial[data-dial-for="tilt"] svg');
+  // A new turn turns from where the nose points now: 0° is the current facing.
+  const dial = page.locator('#command-popover .dir-dial[data-dial-for="rotate"] svg');
   await expect(dial).toBeVisible();
   await expect(dial).toHaveAttribute('aria-valuenow', '0');
   // Point to the dial's left: a quarter turn counter-clockwise from the frame's direction.
@@ -27,7 +28,7 @@ test('회전 방향은 다이얼을 끌어 가리키고 −/+로 미세 조정�
   await page.mouse.down();
   await page.mouse.move(cx - 40 * scale, cy, { steps: 6 });
   await page.mouse.up();
-  const tilt = page.locator('#command-popover input[data-edit="tilt"]');
+  const tilt = page.locator('#command-popover input[data-edit="rotate"]');
   await expect(tilt).toHaveValue('90');
   await expect(page.locator('#command-popover .dial-linked output')).toHaveText('반시계 90°');
   await page.locator('#command-popover .dial-linked .nudge').first().click();
@@ -58,7 +59,6 @@ test('칩은 놓은 시각에 놓이고, 가까운 비행 순간에는 카드에
   await enterPlan(page, mission, { ...mission.referencePlans[0], engineCommands: [] });
   // Before any flight: the launch burn's end is estimated and shown.
   await expect(page.locator('.moment.launch-end')).toHaveCount(1);
-  await page.locator('#rate').click();
   await page.locator('#rate-range').fill(String(Math.log2(4)));
   await page.locator('#launch').click();
   await expect(page.locator('#result')).toBeVisible({ timeout: 90000 });

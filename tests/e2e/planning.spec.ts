@@ -9,10 +9,9 @@ test('시간선에 조작을 끌어 배치하고 각도 슬라이더·시각 이
   await page.locator('#start').click();
   await expect(page.locator('.stage-card').first()).toBeVisible();
   await page.locator('.stage-card').first().click();
-  // Hardware only, without derived figures (thrust/weight, acceleration).
-  await expect(page.locator('#initial-output')).toBeVisible();
-  await expect(page.locator('#initial-output')).not.toContainText(/추력 대 무게|추진 가속/);
-  await expect(page.locator('#initial-output')).not.toContainText(/부족|떠오를|성공|필요한 출력/);
+  // No derived figures (thrust/weight, acceleration) or verdicts in the side panel.
+  await expect(page.locator('.resources')).not.toContainText(/추력 대 무게|추진 가속/);
+  await expect(page.locator('.resources')).not.toContainText(/부족|떠오를|필요한 출력/);
   await expect(page.locator('#gravity-buoy')).toHaveCount(0);
   const rail = (await page.locator('#timeline-track').boundingBox())!,
     button = (await page.locator('[data-tool="turn"]').boundingBox())!;
@@ -22,7 +21,7 @@ test('시간선에 조작을 끌어 배치하고 각도 슬라이더·시각 이
   await page.mouse.up();
   await expect(page.locator('.timeline-event.turn')).toHaveCount(1);
   await expect(page.locator('#command-popover')).toBeVisible();
-  // New turns hold the direction of travel; a fixed map direction is one choice away.
+  // New turns turn from the current facing; a fixed map direction is one choice away.
   await page.locator('#command-popover select[data-pick="frame"]').selectOption('map');
   const angle = page.getByRole('slider', { name: '목표 방향', exact: true });
   await expect(angle).toHaveAttribute('min', '-180');
@@ -51,7 +50,8 @@ test('시간선에 조작을 끌어 배치하고 각도 슬라이더·시각 이
   await expect(page.locator('#command-popover [data-edit="output"]')).toHaveCount(0);
   await page.locator('#launch').click();
   await page.locator('#pause').click();
-  await expect(page.locator('#timeline-palette')).toBeHidden();
+  // The placing row stays in flight, read-only.
+  await expect(page.locator('[data-tool="turn"]')).toBeDisabled();
   await page.locator('.timeline-event.turn').click();
   await expect(page.getByRole('slider', { name: '목표 방향', exact: true })).toBeDisabled();
   expect(errors).toEqual([]);

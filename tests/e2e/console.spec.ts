@@ -18,24 +18,25 @@ test('관제 콘솔이 시야를 확보하며 창 크기에 따라 버튼·편�
         const rect = (await page.locator('.flight-deck').boundingBox())!;
         return rect.height;
       })
-      .toBeLessThan(size.width > 1000 ? 240 : 290);
+      // 18px type and a fixed deck height in every phase (two ruler rows, the placing row).
+      .toBeLessThan(size.width > 1000 ? 262 : 320);
     const dock = (await page.locator('.flight-deck').boundingBox())!;
     expect(dock.x).toBeGreaterThanOrEqual(0);
     expect(dock.x + dock.width).toBeLessThanOrEqual(size.width);
-    await page.locator('#program-toggle').click();
-    const editor = (await page.locator('#program-editor').boundingBox())!;
-    expect(editor.y).toBeGreaterThanOrEqual(0);
-    expect(editor.height).toBeGreaterThan(250);
-    expect(editor.y + editor.height).toBeLessThanOrEqual(dock.y);
-    await page.locator('#program-close').click();
+    // A reservation's card opens above the deck, on screen.
+    await page.locator('.timeline-event.fixed').first().click();
+    const card = (await page.locator('#command-popover').boundingBox())!;
+    expect(card.y).toBeGreaterThanOrEqual(0);
+    expect(card.x).toBeGreaterThanOrEqual(0);
+    expect(card.x + card.width).toBeLessThanOrEqual(size.width);
+    await page.locator('[data-close]').click();
   }
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.screenshot({ path: 'test-results/screens/mission-control-plan.png' });
-  await page.locator('#program-toggle').click();
-  await page.locator('[data-add="ignite"]').click();
-  await expect(page.locator('#program-editor')).toBeVisible();
-  await expect(page.locator('.program-command')).toHaveCount(1);
-  await page.locator('#program-close').click();
+  await page.locator('[data-tool="ignite"]').click();
+  await expect(page.locator('#command-popover')).toBeVisible();
+  await expect(page.locator('.timeline-event:not(.fixed)')).toHaveCount(1);
+  await page.locator('[data-close]').click();
   await page.locator('#exit').click();
   await expect(page.locator('.stage-card').first()).toBeVisible();
 });

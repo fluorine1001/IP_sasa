@@ -39,7 +39,7 @@ test('개발 에디터의 계획 길이·종류별 한도를 실제 타임라인
   await page.locator('[data-remove]').click();
   await expect(page.locator('[data-tool="turn"]')).toBeEnabled();
   // Placement is a hand control: it cannot go past the planning limit.
-  const placement = page.getByRole('slider', { name: '새 예약 시각' });
+  const placement = page.locator('#timeline-time');
   await placement.evaluate((e: HTMLInputElement) => {
     e.value = '999';
     e.dispatchEvent(new Event('input', { bubbles: true }));
@@ -111,7 +111,7 @@ test('두 무제한 옵션을 저장하고 시간선을 확장하며 표시 시�
   await page.locator('[data-tool="turn"]').click();
   await expect(page.locator('.timeline-event.turn')).toHaveAttribute('data-time', '1.5');
   await page.locator('[data-close]').click();
-  await page.getByRole('slider', { name: '새 예약 시각' }).evaluate((e: HTMLInputElement) => {
+  await page.locator('#timeline-time').evaluate((e: HTMLInputElement) => {
     e.step = 'any';
     e.value = '16.37';
     e.dispatchEvent(new Event('input', { bubbles: true }));

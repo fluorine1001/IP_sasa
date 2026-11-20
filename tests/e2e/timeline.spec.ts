@@ -18,30 +18,26 @@ test('발사 전 예약 편집·실시간 진행·비행 중 편집 잠금', asy
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await openReference(page);
-  await expect(page.locator('#initial-output')).toBeVisible();
-  await page.locator('#program-toggle').click();
-  await expect(page.locator('.program-command')).toHaveCount(
+  await expect(page.locator('.timeline-event:not(.fixed)')).toHaveCount(
     powered.referencePlans[0].engineCommands.length,
   );
-  await expect(page.locator('#launch-readout .hardware-deck')).toBeVisible();
-  await page.locator('#program-launch-power').evaluate((e: HTMLInputElement) => {
-    e.value = '10';
-    e.dispatchEvent(new Event('input', { bubbles: true }));
-  });
-  await expect(page.locator('#program-warnings')).not.toContainText('떠나지 못합니다');
-  await page.locator('#program-launch-power').evaluate((e: HTMLInputElement) => {
-    e.value = '100';
-    e.dispatchEvent(new Event('input', { bubbles: true }));
-  });
+  await page.locator('.timeline-event.fixed').first().click();
+  for (const v of ['10', '100'])
+    await page
+      .locator('#command-popover [data-edit="launch-power"]')
+      .first()
+      .evaluate((e: HTMLInputElement, value) => {
+        e.value = value;
+        e.dispatchEvent(new Event('input', { bubbles: true }));
+      }, v);
+  await page.locator('[data-close]').click();
   await page.locator('#launch').click();
   await expect(page.locator('#world')).toHaveAttribute('data-phase', 'flight');
   await expect(page.locator('#gravity-buoy')).toHaveCount(0);
   await expect(page.locator('#engine')).toBeDisabled();
   await expect(page.locator('#separate')).toBeDisabled();
-  await page.locator('#program-toggle').click();
-  await expect(page.locator('#program-launch-power')).toBeDisabled();
-  await expect(page.locator('[data-add="ignite"]')).toBeDisabled();
-  await page.locator('#program-close').click();
+  // In flight the placing row stays, read-only.
+  await expect(page.locator('[data-tool="ignite"]')).toBeDisabled();
   await expect(page.locator('.timeline-event.separate.executed')).toHaveCount(1, { timeout: 8000 });
   await expect(page.locator('#result')).toContainText('임무 완료', { timeout: 18000 });
   expect(errors).toEqual([]);
@@ -53,10 +49,17 @@ test('다시보기는 해당 시도 계획·단 분리·카메라를 복원하�
   await page.locator('#launch').click();
   await expect(page.locator('#result')).toContainText('임무 완료', { timeout: 18000 });
   await page.locator('#replay-exit').click();
-  await page.locator('#program-toggle').click();
-  const first = page.locator('#program-fields input[data-time]').first();
-  await first.fill('10');
-  await page.locator('#program-close').click();
+  await page.locator('.timeline-event.separate').first().click();
+  await page
+    .locator('#command-popover [data-edit="time"]')
+    .first()
+    .evaluate((e: HTMLInputElement) => {
+      e.step = 'any';
+      e.value = '10';
+      e.dispatchEvent(new Event('input', { bubbles: true }));
+      e.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+  await page.locator('[data-close]').click();
   await expect(page.locator('.timeline-event.separate[data-time="10"]')).toHaveCount(1);
   await page.locator('#notes').click();
   await page.locator('[data-trial-replay="0"]').click();
@@ -93,12 +96,12 @@ test('다시보기의 카메라도 수동 이동과 로켓 추적 복귀를 지�
     e.dispatchEvent(new Event('input', { bubbles: true }));
   });
   await expect(page.locator('#timeline-clock')).toContainText('3.00');
-  await expect(page.locator('#follow')).toHaveText('추적 중 · 시야 풀기');
+  await expect(page.locator('#follow')).toHaveText('시점 · 본체');
   await page.keyboard.down('KeyW');
-  await expect(page.locator('#follow')).toHaveText('로켓 따라가기');
+  await expect(page.locator('#follow')).toHaveText('시점 · 자유');
   await page.keyboard.up('KeyW');
   await page.keyboard.press('KeyC');
-  await expect(page.locator('#follow')).toHaveText('추적 중 · 시야 풀기');
+  await expect(page.locator('#follow')).toHaveText('시점 · 본체');
 });
 test('비행 종료 전 미실행 예약도 당시 진행 바에 남고 다시보기에서 비행을 추가하지 않는다', async ({
   page,
@@ -116,8 +119,7 @@ test('비행 종료 전 미실행 예약도 당시 진행 바에 남고 다시�
     'aria-label',
     /예약했지만 실행 안 됨/,
   );
-  await page.locator('#program-toggle').click();
-  await expect(page.locator('#program-launch-power')).toBeDisabled();
+  await expect(page.locator('[data-tool="ignite"]')).toBeDisabled();
   await page.locator('#replay-exit').click();
   await expect(page.locator('#result')).toContainText('비행 중단');
 });

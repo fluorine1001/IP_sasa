@@ -40,13 +40,8 @@ test('배속 선택은 외부 클릭으로 닫히며 다른 임무·튜토리얼
   await page.goto('/');
   await page.locator('#start').click();
   await page.locator('.stage-card').first().click();
-  await page.locator('#rate').click();
-  await expect(page.locator('#rate-options')).toBeVisible();
   await page.locator('#rate-range').fill(String(Math.log2(0.5)));
-  await expect(page.locator('#rate')).toHaveText('0.5×');
-  await page.locator('#rate').click();
-  await page.mouse.click(600, 350);
-  await expect(page.locator('#rate-options')).toBeHidden();
+  await expect(page.locator('#rate-value')).toHaveText('0.5×');
   await page.locator('#engine').click();
   await expect(page.locator('#command-popover')).toBeVisible();
   // This check only opens the editor; do not leave an extra ignition in the plan.
@@ -61,15 +56,14 @@ test('배속 선택은 외부 클릭으로 닫히며 다른 임무·튜토리얼
   await page.locator('#abort').click();
   await expect(page.locator('#world')).toHaveAttribute('data-phase', 'replay');
   await expect(page.locator('#flight-scrub')).toBeEnabled();
-  await expect(page.locator('#rate')).toHaveText('0.5×');
+  await expect(page.locator('#rate-value')).toHaveText('0.5×');
   await page.locator('#replay-exit').click();
   await expect(page.locator('#launch')).toBeVisible();
   await page.locator('#exit').click();
   await page.locator('#back').click();
   await page.locator('#tutorials').click();
   await page.locator('.tutorial-card').click();
-  await expect(page.locator('#rate')).toHaveText('0.5×');
-  await page.locator('#rate').click();
+  await expect(page.locator('#rate-value')).toHaveText('0.5×');
   await expect(page.locator('#rate-range')).toBeVisible();
 });
 
@@ -87,14 +81,14 @@ test('실습 목록은 완료하지 않은 앞 단계를 뛰어넘지 못하고 
   await expect(page.locator('[data-training-group="1"]')).toBeEnabled();
   await page.locator('[data-training-group="1"]').click();
   await page.locator('.training-checklist > summary').click();
-  await page.locator('#program-toggle').click();
+  // A reservation's card does not hide under the training panel.
+  await page.locator('[data-tool="ignite"]').click();
   await expect
     .poll(async () => {
       const p = (await page.locator('#training-panel').boundingBox())!,
-        e = (await page.locator('#program-editor').boundingBox())!;
-      return p.x + p.width <= e.x - 8;
+        e = (await page.locator('#command-popover').boundingBox())!;
+      return p.x + p.width <= e.x + 1 || e.x + e.width <= p.x + 1 || e.y + e.height <= p.y + 1;
     })
     .toBe(true);
-  await page.locator('[data-add="ignite"]').click();
-  await expect(page.locator('.program-command')).toHaveCount(1);
+  await expect(page.locator('.timeline-event:not(.fixed)')).toHaveCount(1);
 });

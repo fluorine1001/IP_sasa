@@ -52,7 +52,7 @@ test('단일 HTML은 서버·네트워크 없이 플레이·예약·비행·다�
   );
   await page.locator('.stage-card').first().click();
   await page.locator('#goal-close').click();
-  await page.getByRole('slider', { name: '새 예약 시각' }).evaluate((e: HTMLInputElement) => {
+  await page.locator('#timeline-time').evaluate((e: HTMLInputElement) => {
     e.value = '4.23';
     e.dispatchEvent(new Event('input', { bubbles: true }));
   });

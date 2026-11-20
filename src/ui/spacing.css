@@ -632,3 +632,9 @@
     );
   }
 }
+/* Phones: before launch the empty instruments would cover the goals; they appear at launch. */
+@media (max-width: 700px) {
+  body.game-ui .resources #flight-readouts:has(.speed-tile.idle) {
+    display: none;
+  }
+}

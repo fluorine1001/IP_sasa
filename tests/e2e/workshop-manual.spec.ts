@@ -24,7 +24,6 @@ test('직접 플레이 기록은 제작소 왕복·새로고침에도 유지되�
   await page.keyboard.press('Delete');
   expect(await page.evaluate(() => localStorage.getItem('orbit-editor-draft-v2'))).toBe(before);
   await enterPlan(page, mission.stage, mission.witness);
-  await page.locator('#rate').click();
   await page.locator('#rate-range').fill(String(Math.log2(8)));
   await page.locator('#launch').click();
   await expect(page.locator('#result')).toContainText('임무 완료', { timeout: 20000 });

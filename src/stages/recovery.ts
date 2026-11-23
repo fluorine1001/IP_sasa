@@ -197,6 +197,14 @@ export function shownScore(stage: Stage, run: Run): [number, number] {
     );
     if (miss) near = 1 + miss.gap;
   }
+  // A landing goal with no gauge reading: the result screen still prints how it went. A hard
+  // touchdown shows how far over the speed limits it came (closer), a flight that never came
+  // down shows how low it got after its peak (farther).
+  if (next && !Number.isFinite(near) && run.frames?.length && run.status !== 'won') {
+    const f = shownSigned(stage, run);
+    if (f['land-down'] !== undefined) near = 1 + Math.max(0, f['land-down'], f['land-side'] ?? 0);
+    else if (f['land-gap'] !== undefined) near = 2 + Math.max(0, f['land-gap']);
+  }
   return [done * 100 + steps, Number.isFinite(near) ? near : Infinity];
 }
 /**
@@ -265,6 +273,19 @@ function flown(stage: Stage, plan: RoutePlan): Seen {
     signed: shownSigned(stage, r),
     cause: last?.id ?? miss?.cause,
   };
+}
+/** Two result screens that read the same (no shown fact moved). */
+function same(a: Seen, b: Seen) {
+  if (a.score[0] !== b.score[0] || Math.abs(a.score[1] - b.score[1]) > 1e-6) return false;
+  const keys = new Set([...Object.keys(a.signed), ...Object.keys(b.signed)]);
+  for (const k of keys)
+    if (
+      Math.abs((a.signed[k] ?? NaN) - (b.signed[k] ?? NaN)) > 1e-3 ||
+      !(k in a.signed) ||
+      !(k in b.signed)
+    )
+      return false;
+  return true;
 }
 const GIVE_UP = Symbol('give up');
 const better = (a: [number, number], b: [number, number]) =>
@@ -556,6 +577,8 @@ export function humanRecovery(
         const seen = flown(stage, q);
         if (seen.won) return { won: true as const, out };
         out.push({ knob, seen });
+        // Nothing on the screen changed: the other way is not worth a flight either.
+        if (both && same(seen, from)) break;
       }
     }
     // Most responsive first. With a signed fact on the screen, what moved the fact that is
@@ -584,8 +607,77 @@ export function humanRecovery(
   const causeIds = causeSet(plan, start.cause);
   const ofCause = (k: LaterKnob) => causeIds.has(k.key.slice(0, k.key.lastIndexOf('.')));
   const tried = new Set<string>();
+  // The main fact on the screen (furthest off), for judging whether a nudge "did something".
+  const mainFact = Object.keys(start.signed).sort(
+    (x, y) => Math.abs(start.signed[y]) - Math.abs(start.signed[x]),
+  )[0];
+  // How strongly a nudge moved what the screen shows (share of the main fact's size).
+  const response = (q: Seen) => {
+    if (q.score[0] !== start.score[0]) return Infinity;
+    if (mainFact && q.signed[mainFact] !== undefined) {
+      const was = start.signed[mainFact];
+      return Math.abs(q.signed[mainFact] - was) / Math.max(Math.abs(was), 1e-3);
+    }
+    const a = start.score[1],
+      b = q.score[1];
+    if (Number.isFinite(a) !== Number.isFinite(b)) return Infinity;
+    return Number.isFinite(a) ? Math.abs(b - a) / Math.max(Math.abs(a), 1e-9) : 0;
+  };
+  const lazyAll = !(typeof process !== 'undefined' && process.env?.EAGER_ALL);
   for (const group of ['learned', 'cause', 'all'] as const) {
     if (group === 'learned' && !learned.length) continue;
+    // Every other control, in timeline order, one nudge each: the first one that visibly moves
+    // what the screen shows is followed right away (a person does not test all of them first).
+    if (group === 'all' && lazyAll) {
+      const followed: string[] = [];
+      const probed: { knob: LaterKnob; seen: Seen; sign: number }[] = [];
+      const follow = (knob: LaterKnob, seen: Seen, sign: number) => {
+        const r = refine(plan, knob, start, sign === 1 ? seen : undefined);
+        spent += r.flights;
+        followed.push(`${knob.label} ${r.flights}${r.won ? ' won' : ''}`);
+        if (better(r.best.seen.score, best.seen.score)) best = { ...r.best, key: knob.key };
+        return r.won;
+      };
+      const done = (by?: string) => {
+        log?.push(`lazy all: ${followed.join(', ')} → spent ${spent}`);
+        return { flights: spent, by };
+      };
+      // "0.62초 늦음" points a person at the clock first: the launch window and reservation
+      // times are tried before the rest when the main fact is a timing one.
+      const timing = mainFact === 'late';
+      const isClock = (k: LaterKnob) => / 창$| 시각$/.test(k.label);
+      const order = knobsOf(plan).sort((a, b) =>
+        timing ? Number(isClock(b)) - Number(isClock(a)) : 0,
+      );
+      for (const knob of order) {
+        if (tried.has(knob.key)) continue;
+        tried.add(knob.key);
+        const sign = knob.value + knob.step <= knob.max ? 1 : -1;
+        const q = structuredClone(plan);
+        knob.set(q, knob.value + sign * knob.step);
+        spent++;
+        const seen = flown(stage, q);
+        if (seen.won) return done(knob.key);
+        probed.push({ knob, seen, sign });
+        // A nudge that clearly moves the main reading is followed at once (a clock control
+        // for a timing miss already when it moves it a little).
+        if (response(seen) < (timing && isClock(knob) ? 0.05 : 0.3)) continue;
+        if (spent >= cap) return {};
+        if (follow(knob, seen, sign)) return done(knob.key);
+        if (followed.length >= 2) break;
+      }
+      // Nothing obvious: follow what moved it most, as after testing every control.
+      if (followed.length < 2)
+        for (const x of probed
+          .filter((x) => !followed.some((f) => f.startsWith(x.knob.label + ' ')))
+          .sort((a, b) => response(b.seen) - response(a.seen))
+          .slice(0, 2 - followed.length)) {
+          if (spent >= cap || response(x.seen) <= 1e-9) break;
+          if (follow(x.knob, x.seen, x.sign)) return done(x.knob.key);
+        }
+      log?.push(`lazy all: ${followed.join(', ')} → spent ${spent}`);
+      continue;
+    }
     if (group === 'cause' && !causeIds.size) continue;
     const first = probe(
       plan,

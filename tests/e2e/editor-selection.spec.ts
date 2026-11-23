@@ -36,8 +36,20 @@ test('겹친 천체는 반복 클릭으로 순환하고 선택한 천체만 지�
     .poll(() =>
       page.locator('#editor-world').evaluate((element) => {
         const c = element as HTMLCanvasElement;
-        const pixel = c.getContext('2d')!.getImageData(c.width / 2, c.height / 2, 1, 1).data;
-        return pixel[0] - pixel[2];
+        // The redder of a few points near the middle: a crater mark may sit on the centre.
+        const g = c.getContext('2d')!;
+        let best = -255;
+        for (const [dx, dy] of [
+          [0, 0],
+          [12, -12],
+          [-12, 12],
+          [12, 12],
+          [-12, -12],
+        ]) {
+          const pixel = g.getImageData(c.width / 2 + dx, c.height / 2 + dy, 1, 1).data;
+          best = Math.max(best, pixel[0] - pixel[2]);
+        }
+        return best;
       }),
     )
     .toBeGreaterThan(100);

@@ -177,12 +177,12 @@
         },
         {
           "id": "brake",
-          "time": 0,
+          "time": 0.01,
           "actorId": "craft",
           "throttle": 0,
-          "at": "after",
-          "ref": "brakeb",
-          "delay": 0.35
+          "at": "speed",
+          "altitude": 0.008627,
+          "body": "aa587a6b-93c2-5f46-8330-60b157fb59e2"
         }
       ]
     }

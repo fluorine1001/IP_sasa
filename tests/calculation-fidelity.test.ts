@@ -50,7 +50,15 @@ for (const stage of stages)
       );
       let checked = 0;
       for (const entry of entries) {
-        const cut = plan.engineCommands?.find((c) => c.ref === entry.change.id && c.throttle === 0);
+        // Its cut: tied to the light by `ref`, or (a speed / orbit-height cut) the next one.
+        const cut =
+          plan.engineCommands?.find((c) => c.ref === entry.change.id && c.throttle === 0) ??
+          plan.engineCommands?.find(
+            (c) =>
+              c.throttle === 0 &&
+              c.at !== 'after' &&
+              c.time > (plan.engineCommands?.find((x) => x.id === entry.change.id)?.time ?? 0),
+          );
         const done = run.firedAt?.[cut?.id ?? entry.change.id];
         if (done === undefined) continue;
         const actual = at(done)!;

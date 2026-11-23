@@ -329,17 +329,15 @@ function finiteBurn(
     void pos;
     return length(sub(vel, ref));
   };
-  let lastSpeed = b.untilSpeed ? speedNow(p, v, t) : 0;
+  const lastSpeed = b.untilSpeed ? speedNow(p, v, t) : 0;
   const orbitNow = (pos: Vec, vel: Vec, time: number) =>
     watched(
       b.untilOrbit!.at,
       triggerReading(worldAt(time), pos, vel, time, undefined, b.untilOrbit!.body ?? body.id),
     ) ?? 0;
-  let lastOrbit = b.untilOrbit ? orbitNow(p, v, t) : 0;
-  while (t < end - 1e-10) {
-    if ((b.untilSpeed || b.untilOrbit) && remainingFuel <= 1e-12) break;
-    if (calculationBoundary(worldAt(t), p, t, body.id, s.halfHull)) return undefined;
-    const dt = Math.min(end - t, nextPhysicsBoundary(t) - t);
+  const lastOrbit = b.untilOrbit ? orbitNow(p, v, t) : 0;
+  // One burn step of length dt from the current state (the turn, the fuel, the coast).
+  const advance = (dt: number) => {
     const base = sub(p, scale(direction, s.halfHull ?? 0));
     const target =
       turned ??
@@ -368,19 +366,32 @@ function finiteBurn(
     p = add(bodyPosition(afterWorld, afterBody, t + dt), r);
     v = add(bodyVelocity(afterWorld, afterBody, t + dt), rv);
     t += dt;
+  };
+  const watch = b.untilSpeed
+    ? { now: speedNow, goal: b.untilSpeed.value }
+    : b.untilOrbit
+      ? { now: orbitNow, goal: b.untilOrbit.value }
+      : undefined;
+  let last = b.untilSpeed ? lastSpeed : lastOrbit;
+  while (t < end - 1e-10) {
+    if (watch && remainingFuel <= 1e-12) break;
     if (calculationBoundary(worldAt(t), p, t, body.id, s.halfHull)) return undefined;
-    if (b.untilSpeed) {
-      const now = speedNow(p, v, t),
-        goal = b.untilSpeed.value;
-      if ((lastSpeed - goal) * (now - goal) <= 0 && lastSpeed !== now) break;
-      lastSpeed = now;
+    const dt = Math.min(end - t, nextPhysicsBoundary(t) - t);
+    const saved = { p, v, t, m, direction, remainingFuel, fuel: fuel ? [...fuel] : undefined };
+    advance(dt);
+    if (calculationBoundary(worldAt(t), p, t, body.id, s.halfHull)) return undefined;
+    if (!watch) continue;
+    const now = watch.now(p, v, t);
+    if ((last - watch.goal) * (now - watch.goal) <= 0 && last !== now) {
+      // The cut falls inside this step: redo it only up to the crossing (as the engine
+      // does with its sub-step crossing), so a fast burn does not overshoot by a step.
+      const share = Math.min(1, Math.max(0, (last - watch.goal) / (last - now)));
+      ({ p, v, t, m, direction, remainingFuel } = saved);
+      if (fuel && saved.fuel) fuel.splice(0, fuel.length, ...saved.fuel);
+      if (share > 1e-9) advance(dt * share);
+      break;
     }
-    if (b.untilOrbit) {
-      const now = orbitNow(p, v, t),
-        goal = b.untilOrbit.value;
-      if ((lastOrbit - goal) * (now - goal) <= 0 && lastOrbit !== now) break;
-      lastOrbit = now;
-    }
+    last = now;
   }
   return {
     ...s,

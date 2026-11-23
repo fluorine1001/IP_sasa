@@ -574,62 +574,56 @@
   }
 }
 
-/* Scrolling panels show it: a visible bar, and a fade with an arrow at an edge with more. */
+/* Scrolling panels show it: the game draws its own rail (scroll-cues.ts) because native
+   bars hide themselves on Windows/macOS and the riveted panels own ::before/::after. */
 @layer components {
-  body.game-ui *,
-  body.game-ui dialog {
-    scrollbar-width: auto !important;
-    scrollbar-color: var(--k-accent) color-mix(in srgb, var(--k-ink) 70%, transparent) !important;
+  body.game-ui [data-scrolls] {
+    scrollbar-width: none !important;
+    /* Room for the rail, so it never sits on a value. */
+    padding-right: max(18px, var(--scroll-pad, 0px));
   }
-  body.game-ui ::-webkit-scrollbar {
-    width: 14px;
-    height: 14px;
+  body.game-ui [data-scrolls]::-webkit-scrollbar {
+    display: none;
   }
-  body.game-ui ::-webkit-scrollbar-track {
-    background: color-mix(in srgb, var(--k-ink) 70%, transparent);
+  .scroll-rail {
+    position: fixed;
+    z-index: 900;
+    width: 10px;
     border-radius: 999px;
+    background: color-mix(in srgb, #15181c 80%, transparent);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+    cursor: pointer;
   }
-  body.game-ui ::-webkit-scrollbar-thumb {
-    background: var(--k-accent);
-    border: 3px solid var(--k-ink);
-    border-radius: 999px;
-    min-height: 40px;
-  }
-  body.game-ui [data-more-below]::after,
-  body.game-ui [data-more-above]::before {
-    content: '▼';
-    position: sticky;
-    display: block;
-    left: 0;
-    right: 0;
-    height: 40px;
-    margin-top: -40px;
-    pointer-events: none;
-    text-align: center;
-    line-height: 52px;
-    font-size: var(--fs-1);
-    color: var(--k-accent);
-    z-index: 5;
-  }
-  body.game-ui [data-more-below]::after {
-    bottom: 0;
-    background: linear-gradient(
-      to bottom,
-      transparent,
-      color-mix(in srgb, var(--k-ink) 85%, transparent)
-    );
-  }
-  body.game-ui [data-more-above]::before {
-    content: '▲';
+  .scroll-thumb {
+    position: absolute;
+    left: 1px;
+    right: 1px;
     top: 0;
-    margin-top: 0;
-    margin-bottom: -40px;
-    line-height: 28px;
-    background: linear-gradient(
-      to top,
-      transparent,
-      color-mix(in srgb, var(--k-ink) 85%, transparent)
-    );
+    border-radius: 999px;
+    background: #ffbe3d;
+    box-shadow: 0 0 0 1px #15181c;
+    cursor: grab;
+    touch-action: none;
+  }
+  .scroll-thumb:active {
+    cursor: grabbing;
+  }
+  /* The edge with more content fades into the panel's own dark steel, under the rail. */
+  .scroll-more {
+    position: fixed;
+    z-index: 899;
+    pointer-events: none;
+  }
+  .scroll-more.down {
+    background: linear-gradient(to bottom, transparent, rgb(21 24 28 / 0.78));
+    border-radius: 0 0 4px 4px;
+  }
+  .scroll-more.up {
+    background: linear-gradient(to top, transparent, rgb(21 24 28 / 0.78));
+    border-radius: 4px 4px 0 0;
+  }
+  .scroll-more[hidden] {
+    display: none;
   }
 }
 /* Phones: before launch the empty instruments would cover the goals; they appear at launch. */

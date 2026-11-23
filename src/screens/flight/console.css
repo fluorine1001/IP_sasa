@@ -106,8 +106,9 @@
   .console-button:disabled {
     opacity: 0.32;
   }
-  .console-button:not(.with-label):hover:after,
-  .console-button:not(.with-label):focus-visible:after {
+  /* Hover only: after a click the button keeps focus, and the game's own key shortcuts turn
+     that into :focus-visible, which left a stray "발사" tag floating over the panels. */
+  .console-button:not(.with-label):hover:after {
     content: attr(data-tip);
     position: absolute;
     bottom: calc(100% + 9px);

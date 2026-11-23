@@ -94,7 +94,7 @@ import { uid } from '../../stages/factory.ts';
 import type { FlightSession } from './session';
 import { unchainPlan } from '../../stages/unchain';
 import { chainTime } from '../../world/chain';
-import { estimatedEvents, eventsFromFrames, type FlightEvent } from '../../world/flight-events';
+import { eventsFromFrames, type FlightEvent } from '../../world/flight-events';
 export function playScreen(app: App, args: PlayArgs, session?: FlightSession): Screen {
   const stage = structuredClone(args.stage);
   app.root.dataset.training = String(!!args.tutorial && !!stage.tutorial);
@@ -294,17 +294,9 @@ export function playScreen(app: App, args: PlayArgs, session?: FlightSession): S
     if (eventsMemo.key === key) return eventsMemo.value;
     let value: FlightEvent[] = [];
     try {
+      // Only what a flight recorded: a forecast of the rocket's own apsides would hand the
+      // player the answer the flight is there to show (2026-11-20, user).
       if (last) value = eventsFromFrames(stage, last.frames, last.firedAt?.launch);
-      else {
-        const s0 = launchState(plan);
-        const c = s0 ? conicOf(stage, s0.position, s0.velocity, s0.time) : undefined;
-        value = estimatedEvents(
-          stage.rocket ? chainTime(plan, 'launch') : undefined,
-          c ?? undefined,
-          s0?.time ?? 0,
-          Number.isFinite(planningTimeLimit(stage)) ? planningTimeLimit(stage) : 120,
-        );
-      }
     } catch {
       value = [];
     }

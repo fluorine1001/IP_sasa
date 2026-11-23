@@ -371,13 +371,17 @@ export function flightTimeline(
       // Their words sit in a row of their own under the ruler; a word that would run into the
       // one before it is left out (its line and tooltip stay).
       const trackPx = el('timeline-track').clientWidth || 1000;
+      // Only the first mark of each kind carries its word; repeats (every lap's apsis) stay
+      // thin lines with a tooltip, so a long flight does not fill the row with words.
       let wordEnd = -Infinity;
+      const named = new Set<string>();
       el('timeline-moments').innerHTML = moments
         .filter((m) => m.time <= duration)
         .map((m) => {
           const word = m.label.replace(/ 최근접$/, ' 근접');
           const x = (m.time / duration) * trackPx,
-            fits = x > wordEnd + 6;
+            fits = !named.has(m.label) && x > wordEnd + 6;
+          if (fits) named.add(m.label);
           if (fits) wordEnd = x + textWidth(word) + 18;
           return `<i class="moment ${m.kind}${m.estimate ? ' estimate' : ''}${!m.estimate && m.time > (state.known ?? Infinity) + 1e-9 ? ' stale' : ''}" data-moment="${moments.indexOf(m)}" style="left:${(m.time / duration) * 100}%" title="${escape(m.label)} · ${m.time.toFixed(1)}초${m.estimate ? ' (추정)' : ''}">${fits ? `<span>${escape(word)}</span>` : ''}</i>`;
         })

@@ -194,7 +194,10 @@ async function enterEventPlan(page: Page, stage: Stage, plan: RoutePlan) {
           },
         ] as const,
       );
-      await expect(page.locator('#command-popover .when-row')).toBeVisible();
+      // A cut by speed / orbit height shows its cut-mode row instead of a moment row.
+      await expect(
+        page.locator('#command-popover .when-row, #command-popover [data-cut]').first(),
+      ).toBeVisible();
     } else if (await page.locator('#command-popover [data-edit="time"]').count())
       await edit(page, 'time', c.time);
     const heading = c.burn?.heading ?? c.heading;

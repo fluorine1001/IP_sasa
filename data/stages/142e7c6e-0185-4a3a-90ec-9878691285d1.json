@@ -153,12 +153,12 @@
         },
         {
           "id": "c1",
-          "time": 0.5,
+          "time": 25.26,
           "actorId": "craft",
           "throttle": 0,
-          "at": "after",
-          "ref": "c1b",
-          "delay": 0.36
+          "at": "speed",
+          "altitude": 0.020892,
+          "phaseTarget": "917e4015-cde1-4de5-bd48-e983c45aab1c"
         }
       ]
     }

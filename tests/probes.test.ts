@@ -33,6 +33,14 @@ describe('the player’s own probes', () => {
 describe('comparing two plans names every control by its timeline name', () => {
   it('a burn length and a trigger distance', () => {
     const a = structuredClone(stage.referencePlans[0]);
+    // The reference cuts by speed; compare the clock-length form of the same cut.
+    Object.assign(a.engineCommands!.find((c) => c.id === 'c1')!, {
+      at: 'after',
+      ref: 'c1b',
+      delay: 0.36,
+      altitude: undefined,
+      phaseTarget: undefined,
+    });
     const b = structuredClone(a);
     b.engineCommands!.find((c) => c.id === 'c1')!.delay = 0.4;
     b.engineCommands!.find((c) => c.id === 'c1b')!.altitude = 0.5;

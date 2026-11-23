@@ -36,7 +36,7 @@
       "motion": {
         "parentId": "f7382d0e-4101-49fb-9df0-e6171174f5e4",
         "radius": 3.4,
-        "phase": 0.495589
+        "phase": 6.223055
       }
     }
   ],
@@ -46,11 +46,11 @@
       "kind": "gate",
       "name": "에너지 획득 뒤 이탈 항로",
       "position": {
-        "x": -0.287,
-        "y": 4.1831
+        "x": 2.3406,
+        "y": 3.4293
       },
       "radius": 0.15,
-      "angle": 2.1924,
+      "angle": 1.4209,
       "sensor": "gravity"
     }
   ],
@@ -284,12 +284,12 @@
     {
       "impulses": [],
       "launch": {
-        "x": 0.54723,
-        "y": 1.50351
+        "x": 1.13137,
+        "y": 1.13137
       },
       "launchHold": {
         "at": "phase",
-        "atAngle": 63,
+        "atAngle": 31,
         "phaseTarget": "1ef1cdd6-ab67-4e61-addc-e26bf10ff7e7"
       }
     }

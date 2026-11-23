@@ -41,7 +41,7 @@ import { goalMiss } from '../../world/goal-miss';
 import { loadReadout } from './load-readout';
 import { altitude, brakingHtml, orbitHtml, telemetryHtml, telemetryIdle } from './telemetry';
 import { tutorialLesson } from '../tutorial/lesson';
-import { chapterOf } from '../../stages/chapters';
+import { chapterOf, missionNumber } from '../../stages/chapters';
 import { t } from '../../i18n';
 import { briefingHtml, markBriefed, shouldAutoBrief, stageTable } from './briefing';
 import { HANDLE_BASE, handleTip, type BurnHandle } from '../../render/burn-handle';
@@ -822,7 +822,7 @@ ${controlButton('exit', 'back', '임무 나가기', 'mission-exit with-label')}
 ${controlButton('abort', 'stop', '비행 종료', 'stop-flight with-label')}
 <button id="launch" class="primary console-button with-label launch-command" aria-label="발사">${controlIcon('rocket')}<span class="control-label">발사</span></button></div></div>
 <div id="timeline-host"></div><div class="dock-status"><span id="dock-phase"></span><span id="hint" class="sr-only"></span><span id="dock-clock"></span></div>
-</footer><section id="notebook" class="overlay panel" hidden aria-label="비행 기록"></section><section id="result" class="result panel" hidden aria-live="polite"></section><div id="callout" class="callout" hidden aria-hidden="true"></div><dialog id="mission-goals" class="mission-goals briefing ui-doc ui-dialog" aria-label="임무 브리핑">${briefingHtml(stage, training ? '비행 실습' : args.onReturn ? '제작 시험' : `${chapterOf(stage).title} · 임무 ${String(stage.order).padStart(2, '0')}`)}</dialog>`;
+</footer><section id="notebook" class="overlay panel" hidden aria-label="비행 기록"></section><section id="result" class="result panel" hidden aria-live="polite"></section><div id="callout" class="callout" hidden aria-hidden="true"></div><dialog id="mission-goals" class="mission-goals briefing ui-doc ui-dialog" aria-label="임무 브리핑">${briefingHtml(stage, training ? '비행 실습' : args.onReturn ? '제작 시험' : `${chapterOf(stage).title} · 임무 ${String(missionNumber(stage)).padStart(2, '0')}`)}</dialog>`;
 
   const canvas = app.root.querySelector<HTMLCanvasElement>('#world')!,
     el = (id: string) => app.root.querySelector<HTMLElement>(`#${id}`)!;

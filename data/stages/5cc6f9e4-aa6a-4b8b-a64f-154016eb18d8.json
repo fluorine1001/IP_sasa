@@ -1,0 +1,371 @@
+{
+  "version": 2,
+  "id": "5cc6f9e4-aa6a-4b8b-a64f-154016eb18d8",
+  "order": 21,
+  "title": "큰 위성 곁을 스치며",
+  "description": "달보다 두 배 무거운 위성 곁을 추진 없이 지나 에너지를 얻고 표시된 출구로 나가세요.",
+  "theme": "frontier",
+  "bodies": [
+    {
+      "id": "f7382d0e-4101-49fb-9df0-e6171174f5e4",
+      "name": "지구",
+      "kind": "planet",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "radius": 0.8,
+      "mu": 1.05,
+      "color": "#699c90",
+      "hiddenGravity": false,
+      "estimateMu": 1
+    },
+    {
+      "id": "1ef1cdd6-ab67-4e61-addc-e26bf10ff7e7",
+      "name": "큰 위성",
+      "kind": "moon",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "radius": 0.15,
+      "mu": 0.07,
+      "color": "#c9b99a",
+      "hiddenGravity": false,
+      "estimateMu": 1,
+      "motion": {
+        "parentId": "f7382d0e-4101-49fb-9df0-e6171174f5e4",
+        "radius": 3.4,
+        "phase": 6.223055
+      }
+    }
+  ],
+  "objects": [
+    {
+      "id": "69c90d42-dbfb-4a66-8341-1489f9230939",
+      "kind": "gate",
+      "name": "에너지 획득 뒤 이탈 항로",
+      "position": {
+        "x": 2.296,
+        "y": 3.5324
+      },
+      "radius": 0.15,
+      "angle": 1.5177,
+      "sensor": "gravity"
+    }
+  ],
+  "goals": [
+    {
+      "id": "18a4e868-7909-4562-a4b2-b6c5b607d466",
+      "title": "큰 위성을 돌아 추진 없이 에너지 얻기",
+      "position": {
+        "x": 3,
+        "y": 0
+      },
+      "startTime": 0,
+      "endTime": 65,
+      "dependsOn": [],
+      "condition": {
+        "kind": "sequence",
+        "children": [
+          {
+            "kind": "all",
+            "children": [
+              {
+                "kind": "capture",
+                "key": "entry_energy",
+                "value": {
+                  "kind": "metric",
+                  "metric": "energy",
+                  "targetId": "f7382d0e-4101-49fb-9df0-e6171174f5e4"
+                },
+                "when": {
+                  "kind": "all",
+                  "children": [
+                    {
+                      "kind": "compare",
+                      "left": {
+                        "kind": "metric",
+                        "metric": "distance",
+                        "targetId": "1ef1cdd6-ab67-4e61-addc-e26bf10ff7e7"
+                      },
+                      "operator": "lt",
+                      "right": {
+                        "kind": "constant",
+                        "value": 0.7
+                      }
+                    },
+                    {
+                      "kind": "compare",
+                      "left": {
+                        "kind": "metric",
+                        "metric": "radialSpeed",
+                        "targetId": "1ef1cdd6-ab67-4e61-addc-e26bf10ff7e7"
+                      },
+                      "operator": "lt",
+                      "right": {
+                        "kind": "constant",
+                        "value": 0
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "kind": "capture",
+                "key": "entry_budget",
+                "value": {
+                  "kind": "metric",
+                  "metric": "thrustUsed",
+                  "targetId": ""
+                },
+                "when": {
+                  "kind": "all",
+                  "children": [
+                    {
+                      "kind": "compare",
+                      "left": {
+                        "kind": "metric",
+                        "metric": "distance",
+                        "targetId": "1ef1cdd6-ab67-4e61-addc-e26bf10ff7e7"
+                      },
+                      "operator": "lt",
+                      "right": {
+                        "kind": "constant",
+                        "value": 0.7
+                      }
+                    },
+                    {
+                      "kind": "compare",
+                      "left": {
+                        "kind": "metric",
+                        "metric": "radialSpeed",
+                        "targetId": "1ef1cdd6-ab67-4e61-addc-e26bf10ff7e7"
+                      },
+                      "operator": "lt",
+                      "right": {
+                        "kind": "constant",
+                        "value": 0
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "kind": "all",
+            "children": [
+              {
+                "kind": "compare",
+                "left": {
+                  "kind": "metric",
+                  "metric": "distance",
+                  "targetId": "1ef1cdd6-ab67-4e61-addc-e26bf10ff7e7"
+                },
+                "operator": "gte",
+                "right": {
+                  "kind": "constant",
+                  "value": 0.7
+                }
+              },
+              {
+                "kind": "compare",
+                "left": {
+                  "kind": "metric",
+                  "metric": "radialSpeed",
+                  "targetId": "1ef1cdd6-ab67-4e61-addc-e26bf10ff7e7"
+                },
+                "operator": "gt",
+                "right": {
+                  "kind": "constant",
+                  "value": 0
+                }
+              },
+              {
+                "kind": "compare",
+                "left": {
+                  "kind": "calculate",
+                  "operation": "subtract",
+                  "args": [
+                    {
+                      "kind": "metric",
+                      "metric": "energy",
+                      "targetId": "f7382d0e-4101-49fb-9df0-e6171174f5e4"
+                    },
+                    {
+                      "kind": "recorded",
+                      "key": "entry_energy"
+                    }
+                  ]
+                },
+                "operator": "gt",
+                "right": {
+                  "kind": "constant",
+                  "value": 0.001
+                }
+              },
+              {
+                "kind": "compare",
+                "left": {
+                  "kind": "calculate",
+                  "operation": "subtract",
+                  "args": [
+                    {
+                      "kind": "metric",
+                      "metric": "thrustUsed",
+                      "targetId": ""
+                    },
+                    {
+                      "kind": "recorded",
+                      "key": "entry_budget"
+                    }
+                  ]
+                },
+                "operator": "lte",
+                "right": {
+                  "kind": "constant",
+                  "value": 0.000001
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "display": {
+        "targetId": "1ef1cdd6-ab67-4e61-addc-e26bf10ff7e7",
+        "min": 0.7,
+        "max": 0.7
+      }
+    },
+    {
+      "id": "db02f539-1d4d-4cb2-a814-1de996be7ca7",
+      "title": "표시된 이탈 항로 지나기",
+      "position": {
+        "x": 3,
+        "y": 0
+      },
+      "startTime": 0,
+      "endTime": 65,
+      "dependsOn": ["18a4e868-7909-4562-a4b2-b6c5b607d466"],
+      "condition": {
+        "kind": "event",
+        "event": "gate",
+        "targetId": "69c90d42-dbfb-4a66-8341-1489f9230939"
+      }
+    }
+  ],
+  "goalMode": "all",
+  "spawn": {
+    "position": {
+      "x": 0.805,
+      "y": 0
+    },
+    "velocity": {
+      "x": 0,
+      "y": 0
+    }
+  },
+  "rules": {
+    "launchLimit": 1.8,
+    "maneuverBudget": 0.12,
+    "maxTime": 65,
+    "worldRadius": 24,
+    "sensorSlots": 4,
+    "attempts": 5,
+    "craftScale": 0.341
+  },
+  "camera": {
+    "x": 0,
+    "y": 0.8,
+    "zoom": 85
+  },
+  "referencePlans": [
+    {
+      "impulses": [],
+      "launch": {
+        "x": 1.13137,
+        "y": 1.13137
+      },
+      "launchHold": {
+        "at": "phase",
+        "atAngle": 32,
+        "phaseTarget": "1ef1cdd6-ab67-4e61-addc-e26bf10ff7e7"
+      }
+    }
+  ],
+  "audit": {
+    "samples": 256,
+    "maxPassRate": 0.01,
+    "seed": 31415
+  },
+  "published": true,
+  "launchBodyId": "f7382d0e-4101-49fb-9df0-e6171174f5e4",
+  "launchAngle": 0,
+  "learning": {
+    "briefing": "이 위성은 달보다 두 배 무겁게 당겨서, 같은 거리를 지나도 길이 훨씬 크게 꺾이고 더 많은 에너지를 얻습니다. 위성의 뒤쪽을 지나면 빨라지고 앞쪽을 지나면 느려집니다. 발사 창으로 위성을 지나는 거리를, 발사 세기와 방향으로 도착 시각을 하나씩 바꿔 비교하세요.",
+    "instruments": [
+      {
+        "id": "approach",
+        "label": "큰 위성에 가장 가까웠던 거리",
+        "value": {
+          "kind": "metric",
+          "metric": "distance",
+          "targetId": "1ef1cdd6-ab67-4e61-addc-e26bf10ff7e7"
+        },
+        "when": {
+          "kind": "compare",
+          "left": {
+            "kind": "metric",
+            "metric": "time",
+            "targetId": ""
+          },
+          "operator": "gte",
+          "right": {
+            "kind": "constant",
+            "value": 0
+          }
+        },
+        "summary": "min",
+        "range": {
+          "min": 0.2,
+          "max": 0.7,
+          "below": "큰 위성에 너무 가까움",
+          "inside": "큰 위성의 영향이 큰 곳",
+          "above": "큰 위성을 멀리 지나감"
+        }
+      },
+      {
+        "id": "exit",
+        "label": "탈출 게이트에 가장 가까웠던 간격",
+        "value": {
+          "kind": "metric",
+          "metric": "distance",
+          "targetId": "69c90d42-dbfb-4a66-8341-1489f9230939"
+        },
+        "when": {
+          "kind": "compare",
+          "left": {
+            "kind": "metric",
+            "metric": "time",
+            "targetId": ""
+          },
+          "operator": "gte",
+          "right": {
+            "kind": "constant",
+            "value": 0
+          }
+        },
+        "summary": "min",
+        "range": {
+          "min": 0,
+          "max": 0.09,
+          "below": "관측 확인",
+          "inside": "게이트 근처에 도달",
+          "above": "게이트를 비껴감"
+        }
+      }
+    ],
+    "cues": []
+  }
+}

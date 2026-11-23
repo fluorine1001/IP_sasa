@@ -20,6 +20,8 @@ try {
     .split(',')
     .map(Number);
   const out = process.argv.find((s) => s.startsWith('--out='))?.slice(6);
+  // --dir=…: audit draft stages from another folder (stage authoring).
+  const dir = process.argv.find((s) => s.startsWith('--dir='))?.slice(6) ?? 'data/stages';
   const reports = [];
   const median = (xs) => xs.sort((a, b) => a - b)[Math.floor(xs.length / 2)];
   // Human model v2 per mission: broken cases recovered (every probe paid for), median flights.
@@ -35,8 +37,8 @@ try {
       (pass ? ' [합격]' : ' [미달]')
     );
   };
-  for (const file of (await readdir('data/stages')).sort()) {
-    const s = parseStage(JSON.parse(await readFile('data/stages/' + file, 'utf8')));
+  for (const file of (await readdir(dir)).filter((f) => f.endsWith('.json')).sort()) {
+    const s = parseStage(JSON.parse(await readFile(dir + '/' + file, 'utf8')));
     if (
       s.track === 'tutorial' ||
       s.published === false ||

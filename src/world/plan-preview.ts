@@ -384,11 +384,24 @@ function finiteBurn(
     const now = watch.now(p, v, t);
     if ((last - watch.goal) * (now - watch.goal) <= 0 && last !== now) {
       // The cut falls inside this step: redo it only up to the crossing (as the engine
-      // does with its sub-step crossing), so a fast burn does not overshoot by a step.
-      const share = Math.min(1, Math.max(0, (last - watch.goal) / (last - now)));
-      ({ p, v, t, m, direction, remainingFuel } = saved);
-      if (fuel && saved.fuel) fuel.splice(0, fuel.length, ...saved.fuel);
-      if (share > 1e-9) advance(dt * share);
+      // does with its sub-step crossing), so a fast burn does not overshoot by a step. The
+      // reading is not linear in time (a "match" burn turns as the relative speed shrinks),
+      // so the crossing is found by halving.
+      const side = Math.sign(last - watch.goal);
+      let lo = 0,
+        hi = 1;
+      const redo = (share: number) => {
+        ({ p, v, t, m, direction, remainingFuel } = saved);
+        if (fuel && saved.fuel) fuel.splice(0, fuel.length, ...saved.fuel);
+        if (share > 1e-9) advance(dt * share);
+        return watch.now(p, v, t);
+      };
+      for (let i = 0; i < 12; i++) {
+        const mid = (lo + hi) / 2;
+        if (Math.sign(redo(mid) - watch.goal) === side) lo = mid;
+        else hi = mid;
+      }
+      redo(hi);
       break;
     }
     last = now;

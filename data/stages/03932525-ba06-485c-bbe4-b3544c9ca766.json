@@ -1,0 +1,184 @@
+{
+  "version": 2,
+  "id": "03932525-ba06-485c-bbe4-b3544c9ca766",
+  "order": 22,
+  "title": "처음 올라가기",
+  "description": "로켓을 곧게 올려 표시된 높이 띠에 3초 동안 머무르세요.",
+  "theme": "frontier",
+  "bodies": [
+    {
+      "id": "ffe05052-9a08-42d7-9aa3-c856825202f3",
+      "name": "지구",
+      "kind": "planet",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "radius": 0.8,
+      "mu": 0.12,
+      "color": "#699c90",
+      "hiddenGravity": false,
+      "estimateMu": 0.12
+    }
+  ],
+  "objects": [],
+  "goals": [
+    {
+      "id": "8ea46fda-c257-4709-bf48-12f69916339d",
+      "title": "높이 띠 안에서 3초 머무르기",
+      "position": {
+        "x": 3,
+        "y": 0
+      },
+      "startTime": 0,
+      "endTime": 30,
+      "dependsOn": [],
+      "condition": {
+        "kind": "hold",
+        "duration": 3,
+        "child": {
+          "kind": "all",
+          "children": [
+            {
+              "kind": "compare",
+              "left": {
+                "kind": "metric",
+                "metric": "altitude",
+                "targetId": "ffe05052-9a08-42d7-9aa3-c856825202f3"
+              },
+              "operator": "gte",
+              "right": {
+                "kind": "constant",
+                "value": 1
+              }
+            },
+            {
+              "kind": "compare",
+              "left": {
+                "kind": "metric",
+                "metric": "altitude",
+                "targetId": "ffe05052-9a08-42d7-9aa3-c856825202f3"
+              },
+              "operator": "lte",
+              "right": {
+                "kind": "constant",
+                "value": 1.6
+              }
+            }
+          ]
+        }
+      },
+      "display": {
+        "targetId": "ffe05052-9a08-42d7-9aa3-c856825202f3",
+        "min": 1.8,
+        "max": 2.4000000000000004
+      }
+    }
+  ],
+  "goalMode": "all",
+  "spawn": {
+    "position": {
+      "x": 0.805,
+      "y": 0
+    },
+    "velocity": {
+      "x": 0,
+      "y": 0
+    }
+  },
+  "rules": {
+    "launchLimit": 1,
+    "maneuverBudget": 0,
+    "maxTime": 30,
+    "worldRadius": 24,
+    "sensorSlots": 4,
+    "attempts": 8,
+    "commandLimits": {
+      "ignite": 1,
+      "stop": 1,
+      "turn": 1,
+      "separate": 0,
+      "push": 0
+    },
+    "timelineDuration": 20
+  },
+  "camera": {
+    "x": 0,
+    "y": 0,
+    "zoom": 85
+  },
+  "referencePlans": [
+    {
+      "impulses": [],
+      "launch": {
+        "x": 1,
+        "y": 0
+      },
+      "launchDv": 0.46,
+      "engineCommands": []
+    }
+  ],
+  "audit": {
+    "samples": 256,
+    "maxPassRate": 0.01,
+    "seed": 31415
+  },
+  "published": true,
+  "launchBodyId": "ffe05052-9a08-42d7-9aa3-c856825202f3",
+  "launchAngle": 0,
+  "learning": {
+    "briefing": "위로 던진 공처럼, 로켓도 엔진을 끄면 점점 느려지다 가장 높은 곳에서 잠깐 멈추고 다시 떨어집니다. 발사 연소를 길게 할수록 더 높이 올라갑니다. 가장 높은 곳이 표시된 띠 안에 오도록 발사 연소만 바꿔 보세요.",
+    "instruments": [
+      {
+        "id": "peak",
+        "label": "가장 높이 올라간 곳",
+        "value": {
+          "kind": "metric",
+          "metric": "altitude",
+          "targetId": "ffe05052-9a08-42d7-9aa3-c856825202f3"
+        },
+        "when": {
+          "kind": "compare",
+          "left": {
+            "kind": "metric",
+            "metric": "time",
+            "targetId": "ffe05052-9a08-42d7-9aa3-c856825202f3"
+          },
+          "operator": "gte",
+          "right": {
+            "kind": "constant",
+            "value": 0
+          }
+        },
+        "summary": "max",
+        "range": {
+          "min": 1,
+          "max": 1.6,
+          "below": "띠까지 못 올라감",
+          "inside": "띠 안에 도달",
+          "above": "띠보다 높이 올라감"
+        }
+      }
+    ],
+    "cues": []
+  },
+  "rocket": {
+    "payloadMass": 0.3,
+    "parts": [
+      {
+        "id": "00566d0b-441d-4e67-8020-0d2f7fa92c40",
+        "name": "비행·제동 엔진",
+        "dryMass": 0.3,
+        "fuelMass": 1.4,
+        "thrust": 1.2,
+        "exhaustSpeed": 3,
+        "area": 0.01,
+        "maxQ": 1,
+        "maxHeat": 2,
+        "ignitionLimit": 4,
+        "turnRate": 3.141592653589793,
+        "maxLandingSpeed": 0.16
+      }
+    ]
+  }
+}

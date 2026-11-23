@@ -2,8 +2,8 @@
   "version": 2,
   "launchAngle": 0,
   "id": "1e0d4c42-347c-45b3-887b-4dee0562498b",
-  "title": "궤도 위의 동행",
-  "description": "공전하는 정거장과 만나 상대 운동이 거의 없는 상태를 유지하세요.",
+  "title": "앞선 정거장 따라잡기",
+  "description": "같은 궤도에서 앞서가는 정거장을 따라잡아 곁에서 함께 도세요.",
   "order": 10,
   "theme": "frontier",
   "bodies": [
@@ -38,7 +38,7 @@
       "motion": {
         "parentId": "733bacf8-69b0-5ac7-8a14-7b90e537a487",
         "radius": 2.4,
-        "phase": -1
+        "phase": 1.0471975511965976
       }
     }
   ],
@@ -86,7 +86,7 @@
         "y": 0
       },
       "startTime": 0,
-      "endTime": 120,
+      "endTime": 140,
       "dependsOn": [],
       "display": {
         "targetId": "a3d5fadc-89c0-5395-8bc5-4577127d3bc8",
@@ -107,19 +107,19 @@
   "spawn": {
     "placed": true,
     "position": {
-      "x": 2,
+      "x": 2.4,
       "y": 0
     },
     "velocity": {
       "x": 0,
-      "y": 0
+      "y": 0.18257418583505536
     }
   },
   "rules": {
     "launchLimit": 1,
     "maneuverBudget": 0,
-    "maxTime": 120,
-    "timelineDuration": 120,
+    "maxTime": 140,
+    "timelineDuration": 140,
     "commandLimits": {
       "ignite": 4,
       "stop": 4,
@@ -140,41 +140,59 @@
     {
       "impulses": [],
       "launch": {
-        "x": 1,
+        "x": 0,
         "y": 0
       },
-      "launchDv": 0.131,
       "engineCommands": [
         {
-          "id": "c1a",
-          "time": 0.69,
+          "id": "p0",
+          "time": 0,
+          "actorId": "craft",
+          "heading": {
+            "frame": "retrograde",
+            "angle": 0
+          }
+        },
+        {
+          "id": "p1b",
+          "time": 0.5,
+          "actorId": "craft",
+          "throttle": 1
+        },
+        {
+          "id": "p1",
+          "time": 0.51,
+          "actorId": "craft",
+          "throttle": 0,
+          "at": "after",
+          "ref": "p1b",
+          "delay": 0.128
+        },
+        {
+          "id": "p2",
+          "time": 10,
           "actorId": "craft",
           "heading": {
             "frame": "match",
             "angle": 0,
             "targetId": "a3d5fadc-89c0-5395-8bc5-4577127d3bc8"
-          },
-          "at": "after",
-          "ref": "launch",
-          "delay": 0
+          }
         },
         {
-          "id": "c1b",
-          "time": 0.3,
+          "id": "p3b",
+          "time": 20,
           "actorId": "craft",
           "throttle": 1,
-          "at": "near",
-          "altitude": 0.27,
-          "phaseTarget": "a3d5fadc-89c0-5395-8bc5-4577127d3bc8"
+          "at": "apoapsis"
         },
         {
-          "id": "c1",
-          "time": 1,
+          "id": "p3",
+          "time": 20.01,
           "actorId": "craft",
           "throttle": 0,
-          "at": "after",
-          "ref": "c1b",
-          "delay": 0.378
+          "at": "speed",
+          "altitude": 0.004,
+          "phaseTarget": "a3d5fadc-89c0-5395-8bc5-4577127d3bc8"
         }
       ]
     }
@@ -198,10 +216,15 @@
         "turnRate": 3.141592653589793,
         "dryMass": 0.3,
         "fuelMass": 0.2,
-        "thrust": 0.25,
+        "thrust": 0.06,
         "exhaustSpeed": 1.2,
         "ignitionLimit": 4
       }
     ]
+  },
+  "learning": {
+    "instruments": [],
+    "cues": [],
+    "briefing": "앞선 정거장을 쫓아 앞으로 밀면 궤도가 커져 한 바퀴가 더 오래 걸리고 오히려 뒤처집니다. 진행 반대로 잠깐 엔진을 켜 낮고 짧은 궤도로 들어가면, 한 바퀴 뒤 처음 자리로 돌아올 때 정거장에 더 가까워집니다. 그때 정거장과 속도를 맞추세요. 첫 감속의 길이를 바꾸며 한 바퀴 뒤 얼마나 앞서거나 뒤지는지 비교하세요."
   }
 }

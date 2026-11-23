@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openMission, ATMOSPHERE_MISSION } from './helpers';
 test('시간선에 조작을 끌어 배치하고 각도 슬라이더·시각 이동으로 계획을 설계한다', async ({
   page,
 }) => {
@@ -8,7 +9,7 @@ test('시간선에 조작을 끌어 배치하고 각도 슬라이더·시각 이
   await expect(page.locator('#stages')).toHaveCount(0);
   await page.locator('#start').click();
   await expect(page.locator('.stage-card').first()).toBeVisible();
-  await page.locator('.stage-card').first().click();
+  await openMission(page, ATMOSPHERE_MISSION);
   // No derived figures (thrust/weight, acceleration) or verdicts in the side panel.
   await expect(page.locator('.resources')).not.toContainText(/추력 대 무게|추진 가속/);
   await expect(page.locator('.resources')).not.toContainText(/부족|떠오를|필요한 출력/);
@@ -61,7 +62,7 @@ test('배치 도중 시간선 밖에서 놓으면 예약하지 않고 회전값�
 }) => {
   await page.goto('/');
   await page.locator('#start').click();
-  await page.locator('.stage-card').first().click();
+  await openMission(page, ATMOSPHERE_MISSION);
   const turn = (await page.locator('[data-tool="turn"]').boundingBox())!;
   await page.mouse.move(turn.x + 10, turn.y + 10);
   await page.mouse.down();

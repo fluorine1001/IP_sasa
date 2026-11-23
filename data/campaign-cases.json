@@ -11,8 +11,8 @@
     "id": "1e0d4c42-347c-45b3-887b-4dee0562498b",
     "case": "moving-rendezvous",
     "published": true,
-    "title": "궤도 위의 동행",
-    "description": "공전하는 정거장과 만나 상대 운동이 거의 없는 상태를 유지하세요.",
+    "title": "앞선 정거장 따라잡기",
+    "description": "같은 궤도에서 앞서가는 정거장을 따라잡아 곁에서 함께 도세요.",
     "goals": ["정거장 곁에서 상대속력을 낮추고 동행"]
   },
   {

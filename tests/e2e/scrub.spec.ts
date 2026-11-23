@@ -1,11 +1,12 @@
 import { test, expect } from '@playwright/test';
+import { openMission, ATMOSPHERE_MISSION } from './helpers';
 
 for (const width of [1440, 390]) {
   test(`예약 바 클릭·드래그·키보드·정확한 시각 입력 (${width}px)`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/');
     await page.locator('#start').click();
-    await page.locator('.stage-card').first().click();
+    await openMission(page, ATMOSPHERE_MISSION);
     const scrub = page.getByRole('slider', { name: '예약 시각 선택', exact: true });
     await expect(scrub).toBeEnabled();
     const track = (await page.locator('#timeline-track').boundingBox())!;

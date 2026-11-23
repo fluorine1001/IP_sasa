@@ -232,3 +232,16 @@ export async function testAuthorPlan(page: Page) {
   await page.locator('#test-stage').click();
   await enterPlan(page, stage, stage.referencePlans[0]);
 }
+
+/** Open a campaign mission from the mission list, switching to its chapter first. */
+export async function openMission(page: Page, id: string) {
+  const card = page.locator(`[data-stage="${id}"]`);
+  if (!(await card.isVisible()))
+    for (const chapter of await page.locator('[data-chapter]').all()) {
+      await chapter.click();
+      if (await card.isVisible()) break;
+    }
+  await card.click();
+}
+/** The 3-stage atmosphere mission most console tests were written against. */
+export const ATMOSPHERE_MISSION = '8bd96b65-4665-436c-b0da-e691771ac9e0';

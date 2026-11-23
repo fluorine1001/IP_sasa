@@ -20,25 +20,25 @@
     ]
   },
   "launchAngle": 0,
-  "id": "25a45313-185d-4dfa-ab2f-df6e68c46404",
-  "title": "무거운 행성에 내리기",
-  "description": "강하게 끌어당기는 행성에 착륙선을 부드럽게 정착시키세요.",
-  "order": 16,
+  "id": "574342ee-254b-4d13-b91d-dfacceb34a25",
+  "title": "궤도에서 내려오기",
+  "description": "행성을 도는 착륙선의 옆 속도를 없애고 표면에 부드럽게 내려앉으세요.",
+  "order": 23,
   "theme": "frontier",
   "bodies": [
     {
       "id": "aa587a6b-93c2-5f46-8330-60b157fb59e2",
-      "name": "행성 브로",
+      "name": "행성 아라",
       "kind": "planet",
       "position": {
         "x": 0,
         "y": 0
       },
       "radius": 0.6,
-      "mu": 0.17,
-      "color": "#a3725a",
+      "mu": 0.08,
+      "color": "#65978b",
       "hiddenGravity": false,
-      "estimateMu": 0.17
+      "estimateMu": 0.08
     }
   ],
   "objects": [],
@@ -75,7 +75,7 @@
               "operator": "lte",
               "right": {
                 "kind": "constant",
-                "value": 0.11
+                "value": 0.1
               }
             },
             {
@@ -99,7 +99,7 @@
         "y": 0
       },
       "startTime": 0,
-      "endTime": 12,
+      "endTime": 20,
       "dependsOn": [],
       "display": {
         "targetId": "aa587a6b-93c2-5f46-8330-60b157fb59e2",
@@ -109,7 +109,7 @@
       "outcome": {
         "kind": "recovery",
         "targetId": "aa587a6b-93c2-5f46-8330-60b157fb59e2",
-        "speed": 0.11,
+        "speed": 0.1,
         "duration": 0.2,
         "tilt": 0.15,
         "actorId": "craft"
@@ -120,19 +120,19 @@
   "spawn": {
     "placed": true,
     "position": {
-      "x": 1.4,
+      "x": 0.95,
       "y": 0
     },
     "velocity": {
-      "x": -0.05,
-      "y": 0
+      "x": 0,
+      "y": 0.2901905000440047
     }
   },
   "rules": {
     "launchLimit": 1.1,
     "maneuverBudget": 0.1,
-    "maxTime": 12,
-    "timelineDuration": 12,
+    "maxTime": 20,
+    "timelineDuration": 20,
     "commandLimits": {
       "ignite": 6,
       "stop": 6,
@@ -159,8 +159,32 @@
       },
       "engineCommands": [
         {
-          "id": "brakea",
+          "id": "d0",
           "time": 0,
+          "actorId": "craft",
+          "heading": {
+            "frame": "retrograde",
+            "angle": 0
+          }
+        },
+        {
+          "id": "d1b",
+          "time": 0.3,
+          "actorId": "craft",
+          "throttle": 1
+        },
+        {
+          "id": "d1",
+          "time": 0.31,
+          "actorId": "craft",
+          "throttle": 0,
+          "at": "speed",
+          "altitude": 0.02,
+          "body": "aa587a6b-93c2-5f46-8330-60b157fb59e2"
+        },
+        {
+          "id": "d2",
+          "time": 1.6,
           "actorId": "craft",
           "heading": {
             "frame": "outward",
@@ -168,20 +192,20 @@
           }
         },
         {
-          "id": "brakeb",
-          "time": 0,
+          "id": "d3b",
+          "time": 1.7,
           "actorId": "craft",
           "throttle": 1,
           "at": "altitude",
-          "altitude": 0.13
+          "altitude": 0.03
         },
         {
-          "id": "brake",
-          "time": 0.01,
+          "id": "d3",
+          "time": 1.71,
           "actorId": "craft",
           "throttle": 0,
           "at": "speed",
-          "altitude": 0.01,
+          "altitude": 0.045,
           "body": "aa587a6b-93c2-5f46-8330-60b157fb59e2"
         }
       ]
@@ -191,12 +215,12 @@
     "samples": 16,
     "maxPassRate": 0.01,
     "seed": 31415,
-    "timeLimit": 12
+    "timeLimit": 20
   },
   "published": true,
   "learning": {
     "instruments": [],
     "cues": [],
-    "briefing": "이 행성은 아라보다 두 배 넘게 세게 당깁니다. 엔진의 힘이 무게를 겨우 이기므로 감속에 오래 걸립니다. 더 높은 곳에서 엔진을 켜야 하지만, 너무 높으면 연료가 모자랍니다. 켜는 높이와 끄는 속력을 하나씩 바꿔 비교하세요."
+    "briefing": "궤도를 도는 것은 옆으로 아주 빠르게 움직이며 계속 떨어지는 것입니다. 진행 반대 방향으로 엔진을 켜 옆 속도를 거의 없애면 곧장 떨어지기 시작합니다. 떨어지는 동안 기체를 똑바로 세우고, 표면 가까이에서 다시 엔진을 켜 부드럽게 내려앉으세요. 옆 속도를 남기는 정도, 다시 켜는 높이, 끄는 속력을 하나씩 바꿔 비교하세요."
   }
 }

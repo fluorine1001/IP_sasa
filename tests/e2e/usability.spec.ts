@@ -1,4 +1,4 @@
-import { setRange } from './helpers';
+import { setRange, openMission, ATMOSPHERE_MISSION } from './helpers';
 import { test, expect } from '@playwright/test';
 test('전체 화면은 설정·화면에서 켜고 끄며 단추 이름도 바뀐다', async ({ page }) => {
   await page.goto('/');
@@ -101,7 +101,7 @@ test('패널 본문을 끌어 발사 패널 위에 놓고 최소화·복원할 �
 test('예약 삭제는 표식 위 팝업에 있고 출력·방향은 그림으로 편집한다', async ({ page }) => {
   await page.goto('/');
   await page.locator('#start').click();
-  await page.locator('.stage-card').first().click();
+  await openMission(page, ATMOSPHERE_MISSION);
   await page.locator('#separate').click();
   const popup = (await page.locator('#command-popover').boundingBox())!;
   const marker = (await page.locator('.timeline-event.separate').boundingBox())!;
@@ -127,7 +127,7 @@ test('예약 삭제는 표식 위 팝업에 있고 출력·방향은 그림으�
 test('계획 버튼 경계에 마우스를 놓아도 버튼 위치가 반복 변하지 않는다', async ({ page }) => {
   await page.goto('/');
   await page.locator('#start').click();
-  await page.locator('.stage-card').first().click();
+  await openMission(page, ATMOSPHERE_MISSION);
   const b = page.locator('#launch'),
     r = (await b.boundingBox())!;
   await page.mouse.move(r.x + 1, r.y + r.height / 2);

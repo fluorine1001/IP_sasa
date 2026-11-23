@@ -1,0 +1,236 @@
+{
+  "version": 2,
+  "rocket": {
+    "payloadMass": 0.3,
+    "parts": [
+      {
+        "id": "9654ca54-3c91-5b10-8a35-0ae1dc09b0eb",
+        "name": "탐사선",
+        "dryMass": 0.3,
+        "fuelMass": 0.08,
+        "thrust": 0.05,
+        "exhaustSpeed": 1.5,
+        "area": 1.5,
+        "maxQ": 3,
+        "maxHeat": 3,
+        "ignitionLimit": 4,
+        "turnRate": 3.141592653589793,
+        "maxLandingSpeed": 0.12
+      }
+    ]
+  },
+  "launchAngle": 0,
+  "id": "2dec0cdf-026a-487f-a00e-cfc24d7a34ba",
+  "title": "대기로 붙잡히기",
+  "description": "너무 빠르게 다가오는 탐사선을 엔진 제동 없이 대기에 스쳐 궤도에 붙잡히게 하세요.",
+  "order": 25,
+  "theme": "frontier",
+  "bodies": [
+    {
+      "id": "aa587a6b-93c2-5f46-8330-60b157fb59e2",
+      "name": "행성 네바",
+      "kind": "planet",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "radius": 1,
+      "mu": 0.12,
+      "color": "#6f8fb0",
+      "hiddenGravity": false,
+      "estimateMu": 0.12,
+      "atmosphere": {
+        "height": 0.6,
+        "density": 1.2,
+        "scaleHeight": 0.15
+      }
+    }
+  ],
+  "objects": [],
+  "goals": [
+    {
+      "id": "ae920d73-2de2-5ea7-8735-41bfdecef778",
+      "title": "대기를 스친 뒤 알맞은 크기의 궤도에 붙잡히기",
+      "condition": {
+        "kind": "hold",
+        "duration": 1,
+        "child": {
+          "kind": "all",
+          "children": [
+            {
+              "kind": "compare",
+              "left": {
+                "kind": "metric",
+                "metric": "energy",
+                "targetId": "aa587a6b-93c2-5f46-8330-60b157fb59e2"
+              },
+              "operator": "lt",
+              "right": {
+                "kind": "constant",
+                "value": -0.022
+              }
+            },
+            {
+              "kind": "compare",
+              "left": {
+                "kind": "metric",
+                "metric": "energy",
+                "targetId": "aa587a6b-93c2-5f46-8330-60b157fb59e2"
+              },
+              "operator": "gt",
+              "right": {
+                "kind": "constant",
+                "value": -0.04
+              }
+            },
+            {
+              "kind": "compare",
+              "left": {
+                "kind": "metric",
+                "metric": "distance",
+                "targetId": "aa587a6b-93c2-5f46-8330-60b157fb59e2"
+              },
+              "operator": "gte",
+              "right": {
+                "kind": "constant",
+                "value": 1.7
+              }
+            },
+            {
+              "kind": "compare",
+              "left": {
+                "kind": "metric",
+                "metric": "radialSpeed",
+                "targetId": "aa587a6b-93c2-5f46-8330-60b157fb59e2"
+              },
+              "operator": "gt",
+              "right": {
+                "kind": "constant",
+                "value": 0
+              }
+            }
+          ]
+        }
+      },
+      "position": {
+        "x": 3,
+        "y": 0
+      },
+      "startTime": 0,
+      "endTime": 60,
+      "dependsOn": []
+    }
+  ],
+  "goalMode": "all",
+  "spawn": {
+    "placed": true,
+    "position": {
+      "x": 6,
+      "y": 0
+    },
+    "velocity": {
+      "x": -0.25,
+      "y": 0.12
+    }
+  },
+  "rules": {
+    "launchLimit": 0,
+    "maneuverBudget": 0,
+    "maxTime": 60,
+    "timelineDuration": 30,
+    "commandLimits": {
+      "ignite": 1,
+      "stop": 1,
+      "turn": 1,
+      "separate": 0,
+      "deploy": 0,
+      "push": 0
+    },
+    "worldRadius": 64,
+    "sensorSlots": 0,
+    "attempts": 3
+  },
+  "camera": {
+    "x": 1.5,
+    "y": 0,
+    "zoom": 70
+  },
+  "referencePlans": [
+    {
+      "impulses": [],
+      "launch": {
+        "x": 0,
+        "y": 0
+      },
+      "engineCommands": [
+        {
+          "id": "a0",
+          "time": 0,
+          "actorId": "craft",
+          "heading": {
+            "frame": "outward",
+            "angle": -90
+          }
+        },
+        {
+          "id": "a1b",
+          "time": 0.6,
+          "actorId": "craft",
+          "throttle": 1
+        },
+        {
+          "id": "a1",
+          "time": 0.61,
+          "actorId": "craft",
+          "throttle": 0,
+          "at": "after",
+          "ref": "a1b",
+          "delay": 0.255
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "samples": 256,
+    "maxPassRate": 0.01,
+    "seed": 31415,
+    "timeLimit": 60
+  },
+  "published": true,
+  "learning": {
+    "instruments": [
+      {
+        "id": "low",
+        "label": "가장 낮게 내려간 높이",
+        "value": {
+          "kind": "metric",
+          "metric": "altitude",
+          "targetId": "aa587a6b-93c2-5f46-8330-60b157fb59e2"
+        },
+        "when": {
+          "kind": "compare",
+          "left": {
+            "kind": "metric",
+            "metric": "time",
+            "targetId": ""
+          },
+          "operator": "gte",
+          "right": {
+            "kind": "constant",
+            "value": 0
+          }
+        },
+        "summary": "min",
+        "range": {
+          "min": 0.2,
+          "max": 0.45,
+          "below": "너무 깊이(타거나 추락)",
+          "inside": "알맞게 스침",
+          "above": "너무 얕게(그냥 지나감)"
+        }
+      }
+    ],
+    "cues": [],
+    "briefing": "이 탐사선은 너무 빨라서 그대로는 행성을 지나쳐 버리고, 제동할 연료도 없습니다. 대기 윗부분을 스치면 공기 저항이 속도를 덜어 줍니다. 너무 얕으면 그냥 지나가고, 너무 깊으면 타거나 떨어집니다. 처음의 짧은 분사 하나로 지나가는 높이를 바꿔 가며, 가장 낮게 내려간 높이를 비교하세요."
+  }
+}

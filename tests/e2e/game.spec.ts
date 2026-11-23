@@ -1,4 +1,10 @@
-import { testAuthorPlan, enterPlan, removeFixtureStageFiles } from './helpers';
+import {
+  testAuthorPlan,
+  enterPlan,
+  removeFixtureStageFiles,
+  openMission,
+  ATMOSPHERE_MISSION,
+} from './helpers';
 import { toScreen, zoomAt } from '../../src/render/camera';
 import { test, expect, type Page } from '@playwright/test';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -333,9 +339,7 @@ test('종료는 재도전 화면에 머무르며 다른 스테이지에는 비�
   await expect(page.locator('.trial-card')).toHaveCount(1);
   await page.locator('#close-notes').click();
   await page.locator('#exit').click();
-  await page
-    .locator('[data-stage="' + stages.find((s) => s.title === '지구에서 달에 내려놓기')!.id + '"]')
-    .click();
+  await openMission(page, stages.find((s) => s.title === '지구에서 달에 내려놓기')!.id);
   await expect(page.locator('.mission-panel h2')).toHaveText(
     stages.find((s) => s.title === '지구에서 달에 내려놓기')!.title,
   );

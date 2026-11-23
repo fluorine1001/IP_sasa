@@ -1,0 +1,199 @@
+{
+  "version": 2,
+  "id": "42d65089-0828-4728-b762-91fc136eadf4",
+  "order": 24,
+  "title": "달을 돌아 돌아오기",
+  "description": "엔진 없이 달의 중력만으로 방향을 돌려 지구 가까이로 되돌아오세요.",
+  "theme": "frontier",
+  "bodies": [
+    {
+      "id": "f7382d0e-4101-49fb-9df0-e6171174f5e4",
+      "name": "지구",
+      "kind": "planet",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "radius": 0.8,
+      "mu": 1.05,
+      "color": "#699c90",
+      "hiddenGravity": false,
+      "estimateMu": 1
+    },
+    {
+      "id": "1ef1cdd6-ab67-4e61-addc-e26bf10ff7e7",
+      "name": "달",
+      "kind": "moon",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "radius": 0.15,
+      "mu": 0.035,
+      "color": "#b6bcb2",
+      "hiddenGravity": false,
+      "estimateMu": 1,
+      "motion": {
+        "parentId": "f7382d0e-4101-49fb-9df0-e6171174f5e4",
+        "radius": 3.4,
+        "phase": 6.223055
+      }
+    }
+  ],
+  "objects": [],
+  "goals": [
+    {
+      "id": "18a4e868-7909-4562-a4b2-b6c5b607d466",
+      "title": "달 가까이(0.6 u 안)를 지나기",
+      "position": {
+        "x": 3,
+        "y": 0
+      },
+      "startTime": 0,
+      "endTime": 60,
+      "dependsOn": [],
+      "condition": {
+        "kind": "compare",
+        "left": {
+          "kind": "metric",
+          "metric": "distance",
+          "targetId": "1ef1cdd6-ab67-4e61-addc-e26bf10ff7e7"
+        },
+        "operator": "lte",
+        "right": {
+          "kind": "constant",
+          "value": 0.6
+        }
+      }
+    },
+    {
+      "id": "db02f539-1d4d-4cb2-a814-1de996be7ca7",
+      "title": "그 뒤 지구 대기 가까이(지구 위 0.3 u 안)로 돌아오기",
+      "position": {
+        "x": 3,
+        "y": 0
+      },
+      "startTime": 0,
+      "endTime": 60,
+      "dependsOn": ["18a4e868-7909-4562-a4b2-b6c5b607d466"],
+      "condition": {
+        "kind": "all",
+        "children": [
+          {
+            "kind": "compare",
+            "left": {
+              "kind": "metric",
+              "metric": "distance",
+              "targetId": "f7382d0e-4101-49fb-9df0-e6171174f5e4"
+            },
+            "operator": "lte",
+            "right": {
+              "kind": "constant",
+              "value": 1.1
+            }
+          },
+          {
+            "kind": "compare",
+            "left": {
+              "kind": "metric",
+              "metric": "radialSpeed",
+              "targetId": "f7382d0e-4101-49fb-9df0-e6171174f5e4"
+            },
+            "operator": "lt",
+            "right": {
+              "kind": "constant",
+              "value": 0
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "goalMode": "all",
+  "spawn": {
+    "position": {
+      "x": 0.805,
+      "y": 0
+    },
+    "velocity": {
+      "x": 0,
+      "y": 0
+    }
+  },
+  "rules": {
+    "launchLimit": 1.8,
+    "maneuverBudget": 0,
+    "maxTime": 60,
+    "worldRadius": 24,
+    "sensorSlots": 4,
+    "attempts": 5,
+    "craftScale": 0.341,
+    "timelineDuration": 60,
+    "commandLimits": {
+      "push": 0
+    }
+  },
+  "camera": {
+    "x": 0,
+    "y": 0.8,
+    "zoom": 85
+  },
+  "referencePlans": [
+    {
+      "impulses": [],
+      "launch": {
+        "x": 1.03379,
+        "y": 1.03379
+      },
+      "launchHold": {
+        "at": "phase",
+        "atAngle": 0,
+        "phaseTarget": "1ef1cdd6-ab67-4e61-addc-e26bf10ff7e7"
+      }
+    }
+  ],
+  "audit": {
+    "samples": 256,
+    "maxPassRate": 0.02,
+    "seed": 31415
+  },
+  "published": true,
+  "launchBodyId": "f7382d0e-4101-49fb-9df0-e6171174f5e4",
+  "launchAngle": 0,
+  "learning": {
+    "instruments": [
+      {
+        "id": "moon",
+        "label": "달에 가장 가까웠던 거리",
+        "value": {
+          "kind": "metric",
+          "metric": "distance",
+          "targetId": "1ef1cdd6-ab67-4e61-addc-e26bf10ff7e7"
+        },
+        "when": {
+          "kind": "compare",
+          "left": {
+            "kind": "metric",
+            "metric": "time",
+            "targetId": ""
+          },
+          "operator": "gte",
+          "right": {
+            "kind": "constant",
+            "value": 0
+          }
+        },
+        "summary": "min",
+        "range": {
+          "min": 0.2,
+          "max": 0.6,
+          "below": "너무 가까움",
+          "inside": "달이 길을 꺾을 거리",
+          "above": "멀리 지나감"
+        }
+      }
+    ],
+    "cues": [],
+    "briefing": "고장 난 아폴로 13호는 엔진을 거의 쓰지 않고 달 뒤를 돌아 지구로 돌아왔습니다. 달의 뒤편, 곧 지구에서 볼 때 달 너머를 알맞은 거리로 지나면 달이 길을 반대로 꺾어 줍니다. 발사 창으로 달을 지나는 쪽과 거리를, 발사 세기로 도착 시각을 하나씩 바꿔 비교하세요."
+  }
+}

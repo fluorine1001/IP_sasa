@@ -36,7 +36,7 @@
       "motion": {
         "parentId": "2be2629e-ada7-43da-8cb7-db47a6a08fcc",
         "radius": 4,
-        "phase": 1.6792303607289567
+        "phase": 5.137576244240321
       }
     }
   ],
@@ -132,10 +132,16 @@
         "x": 1,
         "y": 0
       },
+      "launchDv": 1.512,
+      "launchHold": {
+        "at": "phase",
+        "atAngle": -54,
+        "phaseTarget": "d8c96f5a-3681-4963-b530-0bb4835bde8d"
+      },
       "engineCommands": [
         {
           "id": "c0",
-          "time": 0.43,
+          "time": 2.03,
           "actorId": "craft",
           "separate": true,
           "at": "after",
@@ -143,57 +149,8 @@
           "delay": 0
         },
         {
-          "id": "c1a",
-          "time": 0.44,
-          "actorId": "craft",
-          "heading": {
-            "frame": "outward",
-            "angle": 96
-          }
-        },
-        {
-          "id": "c1b",
-          "time": 0.44,
-          "actorId": "craft",
-          "throttle": 1,
-          "at": "apoapsis"
-        },
-        {
-          "id": "c1",
-          "time": 0.5,
-          "actorId": "craft",
-          "throttle": 0,
-          "at": "after",
-          "ref": "c1b",
-          "delay": 0.243
-        },
-        {
-          "id": "c2a",
-          "time": 7.883,
-          "actorId": "craft",
-          "heading": {
-            "frame": "outward",
-            "angle": 16
-          }
-        },
-        {
-          "id": "c2b",
-          "time": 18.873,
-          "actorId": "craft",
-          "throttle": 1
-        },
-        {
-          "id": "c2",
-          "time": 1,
-          "actorId": "craft",
-          "throttle": 0,
-          "at": "after",
-          "ref": "c2b",
-          "delay": 0.032
-        },
-        {
           "id": "c3a",
-          "time": 18.915,
+          "time": 3.66,
           "actorId": "craft",
           "heading": {
             "frame": "match",
@@ -203,24 +160,23 @@
         },
         {
           "id": "c3b",
-          "time": 18.915,
+          "time": 3.7600000000000002,
           "actorId": "craft",
           "throttle": 1,
           "at": "near",
           "phaseTarget": "d8c96f5a-3681-4963-b530-0bb4835bde8d",
-          "altitude": 0.05
+          "altitude": 0.2
         },
         {
           "id": "c3",
-          "time": 1,
+          "time": 3.8600000000000003,
           "actorId": "craft",
           "throttle": 0,
-          "at": "after",
-          "ref": "c3b",
-          "delay": 0.058
+          "at": "speed",
+          "altitude": 0.01,
+          "phaseTarget": "d8c96f5a-3681-4963-b530-0bb4835bde8d"
         }
-      ],
-      "launchDv": 1.491
+      ]
     }
   ],
   "audit": {
@@ -232,15 +188,15 @@
   "launchBodyId": "2be2629e-ada7-43da-8cb7-db47a6a08fcc",
   "launchAngle": 0,
   "learning": {
-    "briefing": "1단으로 우편 위성이 도는 높이까지 올라가고, 다 쓴 1단은 버리세요. 위성 곁에서 2단을 켜 엇갈리는 속도를 맞춰야 함께 움직일 수 있습니다. 상승 방향과 2단 점화 시각을 하나씩 바꿔 비교하세요.",
+    "briefing": "1단으로 우편 위성이 도는 높이까지 곧장 올라가고, 다 쓴 1단은 버리세요. 위성이 알맞은 각도에 왔을 때 발사하면 꼭대기 근처에서 만납니다. 위성 곁에서 2단을 켜 엇갈리는 속도를 맞추세요. 발사 연소(얼마나 높이)와 발사 창(언제 만나는지)을 하나씩 바꿔 비교하세요.",
     "instruments": [
       {
         "id": "approach",
-        "label": "정거장과 가장 가까웠던 간격",
+        "label": "위성과 가장 가까웠던 간격",
         "value": {
           "kind": "metric",
           "metric": "distance",
-          "targetId": "2be2629e-ada7-43da-8cb7-db47a6a08fcc"
+          "targetId": "d8c96f5a-3681-4963-b530-0bb4835bde8d"
         },
         "when": {
           "kind": "compare",
@@ -270,14 +226,14 @@
         "value": {
           "kind": "metric",
           "metric": "speed",
-          "targetId": "2be2629e-ada7-43da-8cb7-db47a6a08fcc"
+          "targetId": "d8c96f5a-3681-4963-b530-0bb4835bde8d"
         },
         "when": {
           "kind": "compare",
           "left": {
             "kind": "metric",
             "metric": "distance",
-            "targetId": "2be2629e-ada7-43da-8cb7-db47a6a08fcc"
+            "targetId": "d8c96f5a-3681-4963-b530-0bb4835bde8d"
           },
           "operator": "lte",
           "right": {

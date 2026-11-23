@@ -1781,6 +1781,8 @@ export function timelinePlanner(
   // Test hook (dev server only): put a reservation on a moment directly, as dropping its
   // chip on a timeline mark does once a flight has shown that mark.
   if (import.meta.env.DEV)
+    (window as unknown as { __plan?: unknown }).__plan = () => structuredClone(get().plan);
+  if (import.meta.env.DEV)
     (window as unknown as { __setMoment?: unknown }).__setMoment = (
       id: string,
       time: number,

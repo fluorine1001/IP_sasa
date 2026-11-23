@@ -736,17 +736,12 @@
   body.game-ui .flight-deck #flight-timeline #timeline-cursor::before {
     top: -22px;
     left: 50%;
-    transform: translateX(-50%);
+    transform: translateX(calc(-50% + var(--tag-shift, 0px)));
     padding: 0 10px;
     border: 0;
     border-radius: 999px;
     /* Taller than the type, so no glyph touches or leaves the pill. */
     line-height: 25px;
-  }
-  body.game-ui .flight-deck #flight-timeline #timeline-cursor.flip::before {
-    left: 50%;
-    right: auto;
-    border-radius: 999px;
   }
   /* Placing row: quiet tool buttons; counts as small dim numbers. */
   body.game-ui .flight-deck #timeline-palette {

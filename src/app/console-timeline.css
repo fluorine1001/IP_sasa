@@ -318,11 +318,6 @@
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
   }
-  body.game-ui .flight-deck #flight-timeline #timeline-cursor.flip::before {
-    left: auto;
-    right: -1px;
-    border-radius: 6px 0 0 6px;
-  }
   body.game-ui .flight-deck #flight-timeline #timeline-cursor::after {
     display: none;
   }

@@ -819,7 +819,7 @@ ${controlButton('exit', 'back', '임무 나가기', 'mission-exit with-label')}
 <div class="dock-plan-tools"><div id="dock-plan"></div></div>
 <div class="dock-transport"><div id="dock-replay"></div>${controlButton('pause', 'pause', '시간 정지')}${controlButton('skip', 'skip', '끝까지 바로 비행 (E)')}<label id="rate" class="rate-inline" title="재생 속도 (끌어서 연속 조절, 1·4 키)"><span class="rate-name">배속</span><input id="rate-range" type="range" min="${Math.log2(RATE_MIN)}" max="${Math.log2(RATE_MAX)}" step="0.01" value="${positionOf(speed)}" aria-label="재생 속도"><output id="rate-value">${rateText(speed)}</output></label>${controlButton('follow', 'follow', '시점 · 본체')}</div>
 <div class="dock-flight-actions"><button id="notes" class="console-button with-label" aria-label="비행 기록" title="비행 기록">${controlIcon('records')}<span class="control-label">기록</span><span id="trial-count" class="count-badge">0</span><span class="sr-only"> · 관측 <span id="note-count">0</span>개</span></button>
-${controlButton('abort', 'stop', '비행 종료', 'stop-flight')}
+${controlButton('abort', 'stop', '비행 종료', 'stop-flight with-label')}
 <button id="launch" class="primary console-button with-label launch-command" aria-label="발사">${controlIcon('rocket')}<span class="control-label">발사</span></button></div></div>
 <div id="timeline-host"></div><div class="dock-status"><span id="dock-phase"></span><span id="hint" class="sr-only"></span><span id="dock-clock"></span></div>
 </footer><section id="notebook" class="overlay panel" hidden aria-label="비행 기록"></section><section id="result" class="result panel" hidden aria-live="polite"></section><div id="callout" class="callout" hidden aria-hidden="true"></div><dialog id="mission-goals" class="mission-goals briefing ui-doc ui-dialog" aria-label="임무 브리핑">${briefingHtml(stage, training ? '비행 실습' : args.onReturn ? '제작 시험' : `${chapterOf(stage).title} · 임무 ${String(stage.order).padStart(2, '0')}`)}</dialog>`;
@@ -1731,7 +1731,9 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight')}
     const warnings = programWarnings(stage, plan);
     const errors = warnings.filter((w) => !w.includes('마지막 추진단까지 버립니다'));
     const check = preflightChecklist(stage, plan);
-    el('preflight').hidden = !!run || replayIndex >= 0;
+    // Out of planning the check list keeps its room (invisible), so the panel does not
+    // shrink at launch and grow back in planning.
+    el('preflight').classList.toggle('held', !!run || replayIndex >= 0);
     if (!run && replayIndex < 0) el('preflight').innerHTML = check.html;
     for (const event of app.root.querySelectorAll<HTMLButtonElement>(
       '#timeline-markers [data-time]',

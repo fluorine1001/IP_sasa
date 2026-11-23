@@ -431,20 +431,29 @@ export function flightTimeline(
     const percent = Math.min(100, Math.max(0, (cursorTime / duration) * 100));
     el('timeline-fill').style.width = percent + '%';
     el('timeline-cursor').style.left = percent + '%';
-    el('timeline-cursor').dataset.label =
-      (editable() ? '' : 'T+ ') + cursorTime.toFixed(editable() ? 2 : 1) + '초';
-    el('timeline-cursor').classList.toggle('flip', percent > 88);
+    const cursorLabel = (editable() ? '' : 'T+ ') + cursorTime.toFixed(editable() ? 2 : 1) + '초';
+    el('timeline-cursor').dataset.label = cursorLabel;
+    // The tag is a pill centred on the playhead, slid inward at either end of the track so
+    // it is never cut off by the panel edge ("T+ 65.0초" at the end of a replay).
+    const tagHalf = (textWidth(cursorLabel) + 24) / 2;
+    {
+      const trackW = el('timeline-ticks').getBoundingClientRect().width || 1000;
+      const x = (percent / 100) * trackW;
+      const shift = Math.max(0, tagHalf - x) - Math.max(0, x + tagHalf - trackW);
+      el('timeline-cursor').style.setProperty('--tag-shift', shift.toFixed(1) + 'px');
+    }
     // A ruler number under the playhead's tag is hidden rather than overlapped.
     {
       const track = el('timeline-ticks').getBoundingClientRect();
-      const at = track.left + (percent / 100) * track.width;
+      const shift = parseFloat(el('timeline-cursor').style.getPropertyValue('--tag-shift')) || 0;
+      const at = track.left + (percent / 100) * track.width + shift;
       el('timeline-ticks')
         .querySelectorAll<HTMLElement>('i')
         .forEach((tick) => {
           const r = tick.getBoundingClientRect();
           // The tag is a pill centred on the playhead.
-          const tagL = at - 38,
-            tagR = at + 38;
+          const tagL = at - tagHalf,
+            tagR = at + tagHalf;
           tick.style.visibility = r.right > tagL && r.left < tagR ? 'hidden' : '';
         });
     }

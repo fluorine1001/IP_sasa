@@ -145,7 +145,7 @@
     padding: 4px 10px;
   }
   .result .result-goals {
-    padding-left: 20px;
+    padding-left: 0;
     margin: 8px 0;
     font-size: var(--fs-1);
   }

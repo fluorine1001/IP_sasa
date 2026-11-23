@@ -82,7 +82,7 @@ export function resultSummary(
       : '';
     return {
       done: !!progress?.complete,
-      html: `<li class="${progress?.complete ? 'done' : 'open'}"><span class="goal-check" aria-hidden="true">${progress?.complete ? '✓' : ''}</span><span>${escape(g.title)}${progress?.complete ? '' : goalGaugesHtml(stage, g, progress, 'best')}</span></li>`,
+      html: `<li class="${progress?.complete ? 'done' : 'open'}"><span class="goal-check" aria-hidden="true">${progress?.complete ? '✓' : ''}</span><span>${escape(g.title)}</span>${progress?.complete ? '' : `<div class="result-goal-gauges">${goalGaugesHtml(stage, g, progress, 'best')}</div>`}</li>`,
     };
   });
 

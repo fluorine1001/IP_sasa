@@ -638,3 +638,26 @@
     display: none;
   }
 }
+
+@layer components {
+  /* Result goal list: a goal's gauges take the full row under its title (not squeezed
+     beside the check box, which wrapped "0.0 / 1.0 초" and "≤ 0.200 u"). */
+  body.game-ui .result .result-goals .result-goal-gauges {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+  /* The old "small = a line of its own" rule for result goals must not reach a gauge's
+     unit ("초", "u"): it stays on the value's line. */
+  body.game-ui .result .result-goals .goal-gauges small {
+    display: inline;
+    padding: 0;
+    margin-left: 3px;
+    font-size: inherit;
+  }
+}
+
+@layer components {
+  body.game-ui #preflight.held {
+    visibility: hidden;
+  }
+}

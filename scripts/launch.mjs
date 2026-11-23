@@ -228,33 +228,42 @@ async function devServer(mode, noOpen) {
 export const psQuote = (text) => "'" + String(text).replace(/'/g, "''") + "'";
 
 /**
- * Windows only, first launch: put "아폴로" (or "아폴로 제작소") on the desktop so the
- * next start is one double-click without opening the project folder again.
- * Best effort: any failure leaves the launch itself untouched.
+ * Windows: keep "아폴로" (or "아폴로 제작소") on the desktop, pointing at THIS folder's
+ * launcher, with the game's own icon. Made on the first launch; an existing one is pointed
+ * here again and given the icon (an older shortcut may start another checkout or show the
+ * plain console icon). Best effort: any failure leaves the launch itself untouched.
  */
 async function desktopShortcut(mode) {
   if (process.platform !== 'win32' || process.env.CI || !['app', 'editor'].includes(mode)) return;
   const name = mode === 'editor' ? '아폴로 제작소' : '아폴로';
+  const target = path.join(root, (mode === 'app' ? 'play' : mode) + '.cmd');
+  const icon = path.join(root, 'desktop', mode === 'editor' ? 'icon-editor.ico' : 'icon.ico');
   const script =
     "$d = [Environment]::GetFolderPath('Desktop'); " +
     `$p = Join-Path $d ${psQuote(name + '.lnk')}; ` +
-    'if (-not (Test-Path -LiteralPath $p)) { ' +
+    '$new = -not (Test-Path -LiteralPath $p); ' +
     '$s = (New-Object -ComObject WScript.Shell).CreateShortcut($p); ' +
-    `$s.TargetPath = ${psQuote(path.join(root, (mode === 'app' ? 'play' : mode) + '.cmd'))}; ` +
+    `$moved = $s.TargetPath -ne ${psQuote(target)}; ` +
+    `$s.TargetPath = ${psQuote(target)}; ` +
     `$s.WorkingDirectory = ${psQuote(root)}; ` +
+    `$s.IconLocation = ${psQuote(icon + ',0')}; ` +
+    `$s.Description = ${psQuote(name)}; ` +
     // Minimised: the launcher console only flashes while it starts the app window.
     '$s.WindowStyle = 7; ' +
-    '$s.Save(); Write-Output created }';
+    '$s.Save(); if ($new) { Write-Output created } elseif ($moved) { Write-Output moved }';
   await new Promise((resolve) =>
     execFile(
       'powershell.exe',
       ['-NoProfile', '-NonInteractive', '-Command', script],
       { timeout: 15000, windowsHide: true },
       (error, stdout) => {
-        if (!error && String(stdout).includes('created'))
+        const out = String(stdout);
+        if (!error && out.includes('created'))
           console.log(
             `바탕화면에 '${name}' 바로가기를 만들었습니다. 다음부터는 그것을 더블클릭하세요.`,
           );
+        else if (!error && out.includes('moved'))
+          console.log(`바탕화면의 '${name}' 바로가기가 이 폴더를 열도록 고쳤습니다.`);
         resolve();
       },
     ),

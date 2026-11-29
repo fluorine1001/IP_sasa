@@ -9,7 +9,12 @@
  * (no arrow badge: the user found the ▼ tab ugly, 2026-11-23).
  * Any element qualifies by its computed style, so a new scrolling panel needs no list.
  */
-type Rail = { rail: HTMLDivElement; thumb: HTMLDivElement; down: HTMLDivElement; up: HTMLDivElement };
+type Rail = {
+  rail: HTMLDivElement;
+  thumb: HTMLDivElement;
+  down: HTMLDivElement;
+  up: HTMLDivElement;
+};
 
 const MIN_THUMB = 32;
 

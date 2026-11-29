@@ -56,6 +56,9 @@ export type Impulse = {
   /** Relative push: resolved in the orbit frame at its time; `vector` is then ignored. */
   heading?: import('./heading').Heading;
   magnitude?: number;
+  /** Relative to where the nose points as it fires (degrees, + counter-clockwise; 0 = straight
+   * ahead along the nose, the default). Used with `magnitude`; `heading`/`vector` ignored. */
+  rotate?: number;
   /** Fire at the next apsis or on coming down to `altitude`, after `time`. */
   at?: import('./heading').Apsis;
   altitude?: number;
@@ -293,6 +296,8 @@ export type Run = {
   lastTrail: number;
   plan: RoutePlan;
   attitude?: Vec;
+  /** A cold-gas craft has pushed: its nose stays the way it last pushed. */
+  pushedAttitude?: boolean;
   rocket?: RocketState;
   detached: Detached[];
   bodies?: Record<string, import('./dynamics.ts').BodyState>;

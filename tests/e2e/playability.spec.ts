@@ -2,6 +2,10 @@ import { test, expect } from '@playwright/test';
 import { blankStage } from '../../src/stages/factory';
 import { DEFAULT_G } from '../../src/world/gravity-units';
 import { removeFixtureStageFiles } from './helpers';
+import { readdirSync, readFileSync } from 'node:fs';
+const shipped = readdirSync('data/stages')
+  .map((f) => JSON.parse(readFileSync('data/stages/' + f, 'utf8')))
+  .filter((s) => s.track !== 'tutorial' && s.published !== false).length;
 
 test('챕터는 UUID 완료 기록을 유지하고 새 제작자 챕터·천체 없는 임무도 표시한다', async ({
   page,
@@ -35,8 +39,9 @@ test('챕터는 UUID 완료 기록을 유지하고 새 제작자 챕터·천체 
   );
   await page.goto('/');
   await page.locator('#start').click();
-  await expect(page.locator('[data-chapter]')).toHaveCount(2);
-  await expect(page.locator('.campaign-total')).toContainText('1 / 3');
+  // The shipped campaign stays; the server adds the workshop missions it does not have.
+  await expect(page.locator('[data-chapter="author-world"]')).toHaveCount(1);
+  await expect(page.locator('.campaign-total')).toContainText(`1 / ${shipped + 3}`);
   await expect(page.locator(`[data-stage="${a.id}"]`)).toHaveClass(/completed/);
   await page.locator('[data-chapter="author-world"]').click();
   await expect(page.locator('.chapter-missions:not([hidden]) .stage-card')).toHaveCount(2);

@@ -163,7 +163,11 @@ async function enterEventPlan(page: Page, stage: Stage, plan: RoutePlan) {
     } else if (item.kind === 'push' && c.heading) {
       await choose(page, 'frame', c.heading.frame);
       if (c.heading.targetId) await edit(page, 'match-target', c.heading.targetId);
-    }
+    } else if (item.kind === 'push' && c.rotate === undefined) {
+      // A fixed map direction (pushes default to the nose now).
+      await choose(page, 'frame', 'map');
+      await edit(page, 'angle', (Math.atan2(c.vector.y, c.vector.x) * 180) / Math.PI);
+    } else if (item.kind === 'push' && c.rotate) await edit(page, 'rotate', c.rotate);
     if (tool === 'turn' && c.direction) {
       await choose(page, 'frame', 'map');
       await edit(page, 'angle', (Math.atan2(c.direction.y, c.direction.x) * 180) / Math.PI);
@@ -198,8 +202,16 @@ async function enterEventPlan(page: Page, stage: Stage, plan: RoutePlan) {
       await expect(
         page.locator('#command-popover .when-row, #command-popover [data-cut]').first(),
       ).toBeVisible();
-    } else if (await page.locator('#command-popover [data-edit="time"]').count())
-      await edit(page, 'time', c.time);
+    } else if (await page.locator('#command-popover [data-time-readout]').count())
+      // Time is moved on the timeline; tests place it directly as a drag would.
+      await page.evaluate(
+        ([id, time]) =>
+          (window as unknown as { __setTime: (id: string, time: number) => void }).__setTime(
+            id as string,
+            time as number,
+          ),
+        [await selectedId(page), c.time] as const,
+      );
     const heading = c.burn?.heading ?? c.heading;
     if (heading && heading.frame !== 'map') await edit(page, 'tilt', heading.angle);
     if (c.burn) await edit(page, 'dv', c.burn.dv);
@@ -233,6 +245,18 @@ export async function testAuthorPlan(page: Page) {
   await enterPlan(page, stage, stage.referencePlans[0]);
 }
 
+/** Move the selected reservation in time, as dragging its chip on the timeline does. */
+export async function moveSelectedTo(page: Page, time: number) {
+  const id = (await page.locator('#command-popover').getAttribute('data-id')) ?? '';
+  await page.evaluate(
+    ([id, time]) =>
+      (window as unknown as { __setTime: (id: string, time: number) => void }).__setTime(
+        id as string,
+        time as number,
+      ),
+    [id, time] as const,
+  );
+}
 /** Open a campaign mission from the mission list, switching to its chapter first. */
 export async function openMission(page: Page, id: string) {
   const card = page.locator(`[data-stage="${id}"]`);

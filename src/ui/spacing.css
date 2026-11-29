@@ -655,3 +655,23 @@
     visibility: hidden;
   }
 }
+
+@layer components {
+  /* A reservation's time on its card: read-only (it is moved on the timeline). */
+  body.game-ui #command-popover .when-time {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 10px;
+    margin: 4px 0 8px;
+    font-size: var(--fs-1);
+    color: var(--k-dim);
+  }
+  body.game-ui #command-popover .when-time b {
+    color: var(--c-text);
+    font-variant-numeric: tabular-nums;
+  }
+  body.game-ui #command-popover .when-time span {
+    font-size: var(--fs-1);
+  }
+}

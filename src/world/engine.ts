@@ -210,6 +210,19 @@ function integrate(
 }
 /** The push a cold-gas command gives now: fixed on the map, or relative to the orbit. */
 export function impulseVector(run: Run, stage: Stage, m: Impulse): Vec {
+  // The default push: along the nose (turned by `rotate` degrees from it).
+  if (m.rotate !== undefined && m.magnitude !== undefined) {
+    const nose = run.attitude ?? (length(run.velocity) > 1e-9 ? run.velocity : { x: 1, y: 0 });
+    const a = (m.rotate * Math.PI) / 180,
+      n = Math.max(length(nose), 1e-12);
+    return scale(
+      {
+        x: (nose.x * Math.cos(a) - nose.y * Math.sin(a)) / n,
+        y: (nose.x * Math.sin(a) + nose.y * Math.cos(a)) / n,
+      },
+      m.magnitude,
+    );
+  }
   if (!m.heading || m.magnitude === undefined) return m.vector;
   return scale(resolveHeading(stage, run.position, run.velocity, run.time, m.heading), m.magnitude);
 }
@@ -510,6 +523,14 @@ export function impulse(run: Run, stage: Stage, vector: Vec, id: string): boolea
   // The record keeps the moment just before an instant change as well as just after.
   if (run.frames) captureFrame(run, true, true);
   run.velocity = add(run.velocity, vector);
+  // Thrust acts along the nose (2026-11-23, user): a cold-gas craft turns to face the way it
+  // is pushed and keeps that attitude until the next push.
+  // (The pad's launch push is the launch rail's, not the craft's jets: it leaves upright.)
+  const size = length(vector);
+  if (!run.rocket && size > 1e-12 && id !== 'launch' && !id.startsWith('launch:')) {
+    run.attitude = scale(vector, 1 / size);
+    run.pushedAttitude = true;
+  }
   return true;
 }
 function observe(stage: Stage, run: Run, objects: WorldObject[], before: Vec): void {
@@ -930,9 +951,10 @@ export function tick(
       let collisionBodyId: string | undefined;
       let landedSafely = false;
       let contactTime = Infinity;
-      // Compact cold-gas craft hold local vertical attitude; translational jets need not rotate the hull.
-      // Powered multi-stage vehicles use the player's planned engine attitude instead.
-      if (!run.rocket && !run.landed) {
+      // A cold-gas craft that has not pushed yet holds the local vertical; after a push it
+      // keeps facing the way it pushed (thrust is along the nose). Powered vehicles use the
+      // player's planned engine attitude.
+      if (!run.rocket && !run.landed && !run.pushedAttitude) {
         const nearest = stage.bodies
           .filter((b) => b.kind !== 'barycenter')
           .sort(

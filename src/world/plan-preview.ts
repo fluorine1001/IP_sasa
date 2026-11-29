@@ -48,7 +48,7 @@ export function recordedPreviewState(stage: Stage, run: Run): PreviewState {
     position: craftCenter(stage, run),
     velocity: run.velocity,
     time: run.time,
-    direction: run.rocket?.direction,
+    direction: run.rocket?.direction ?? run.attitude,
     mass: run.rocket ? rocketMass(stage, run) : undefined,
     fuel: run.rocket?.fuel,
     partIndex: run.rocket?.partIndex,
@@ -210,8 +210,9 @@ export function plannedChanges(plan: RoutePlan, stage?: Stage): PlannedChange[] 
     id: m.id,
     time: m.time,
     dv: m.magnitude ?? length(m.vector),
-    heading: m.heading,
-    vector: m.heading ? undefined : m.vector,
+    heading: m.rotate !== undefined ? undefined : m.heading,
+    vector: m.heading || m.rotate !== undefined ? undefined : m.vector,
+    rotate: m.rotate,
     at: m.at,
     trigger: triggerOf(m),
     label: `추진 ${i + 1}`,
@@ -266,12 +267,30 @@ export function applyChange(
   if (!body || calculationBoundary(stage, s.position, s.time, body.id, s.halfHull))
     return undefined;
   if (change.burn && change.burn.seconds > 0) return finiteBurn(stage, s, change, change.burn);
+  // A push along the nose (turned `rotate` degrees from it): the nose the record or the last
+  // push left; with neither known, the local vertical the craft holds before its first push.
+  const nose = () => {
+    const n = s.direction ?? sub(s.position, bodyPosition(stage, body, s.time));
+    const a = ((change.rotate ?? 0) * Math.PI) / 180,
+      l = Math.max(length(n), 1e-12);
+    return {
+      x: (n.x * Math.cos(a) - n.y * Math.sin(a)) / l,
+      y: (n.x * Math.sin(a) + n.y * Math.cos(a)) / l,
+    };
+  };
   const direction = change.vector
     ? scale(change.vector, 1 / Math.max(length(change.vector), 1e-12))
-    : change.heading
-      ? resolveHeading(stage, s.position, s.velocity, s.time, change.heading)
-      : { x: 0, y: 0 };
-  return { ...s, velocity: add(s.velocity, scale(direction, change.dv)) };
+    : change.rotate !== undefined
+      ? nose()
+      : change.heading
+        ? resolveHeading(stage, s.position, s.velocity, s.time, change.heading)
+        : { x: 0, y: 0 };
+  // The craft then faces the way it pushed.
+  return {
+    ...s,
+    velocity: add(s.velocity, scale(direction, change.dv)),
+    direction: length(direction) > 1e-9 && !s.mass ? direction : s.direction,
+  };
 }
 
 /**

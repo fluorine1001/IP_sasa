@@ -1,4 +1,4 @@
-import { testAuthorPlan } from './helpers';
+import { testAuthorPlan, moveSelectedTo } from './helpers';
 import { test, expect } from '@playwright/test';
 import { readdirSync, readFileSync } from 'node:fs';
 const stages = readdirSync('data/stages')
@@ -50,15 +50,7 @@ test('다시보기는 해당 시도 계획·단 분리·카메라를 복원하�
   await expect(page.locator('#result')).toContainText('임무 완료', { timeout: 18000 });
   await page.locator('#replay-exit').click();
   await page.locator('.timeline-event.separate').first().click();
-  await page
-    .locator('#command-popover [data-edit="time"]')
-    .first()
-    .evaluate((e: HTMLInputElement) => {
-      e.step = 'any';
-      e.value = '10';
-      e.dispatchEvent(new Event('input', { bubbles: true }));
-      e.dispatchEvent(new Event('change', { bubbles: true }));
-    });
+  await moveSelectedTo(page, 10);
   await page.locator('[data-close]').click();
   await expect(page.locator('.timeline-event.separate[data-time="10"]')).toHaveCount(1);
   await page.locator('#notes').click();

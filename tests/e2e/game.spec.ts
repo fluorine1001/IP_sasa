@@ -351,7 +351,7 @@ test('종료는 재도전 화면에 머무르며 다른 스테이지에는 비�
   await expect(page.locator('.trial-card')).toHaveCount(0);
   await page.locator('#close-notes').click();
   await page.locator('#exit').click();
-  await page.locator('[data-stage="' + baseline.id + '"]').click();
+  await openMission(page, baseline.id);
   await expect(page.locator('#note-count')).toHaveText('1');
   await expect(page.locator('#inventory')).toHaveCount(0);
 });

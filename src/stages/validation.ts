@@ -453,6 +453,11 @@ export function issues(stage: Stage, allowIncomplete = false): string[] {
             (!validHeading(burn.heading) ||
               !Number.isFinite(burn.magnitude) ||
               burn.magnitude! < 0)) ||
+          (burn.rotate !== undefined &&
+            (!Number.isFinite(burn.rotate) ||
+              Math.abs(burn.rotate) > 180 ||
+              !Number.isFinite(burn.magnitude) ||
+              burn.magnitude! < 0)) ||
           burn.time < 0 ||
           burn.time > missionTimeLimit(stage)
         )

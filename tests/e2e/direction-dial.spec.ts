@@ -73,15 +73,15 @@ test('칩은 놓은 시각에 놓이고, 가까운 비행 순간에는 카드에
   await page.mouse.down();
   await page.mouse.move(mark.x + 3, rail.y + rail.height / 2, { steps: 10 });
   await page.mouse.up();
-  await expect(page.locator('#command-popover [data-edit="time"]')).toHaveCount(1);
+  await expect(page.locator('#command-popover [data-time-readout]')).toHaveCount(1);
   await expect(page.locator('#command-popover .when-row')).toHaveCount(0);
   // Matching is the card's explicit choice.
   await page.locator('#command-popover [data-match]').filter({ hasText: '원점' }).click();
   await expect(page.locator('#command-popover .when-row')).toContainText('원점에 맞춤');
-  await expect(page.locator('#command-popover [data-edit="time"]')).toHaveCount(0);
+  await expect(page.locator('#command-popover [data-time-readout]')).toHaveCount(0);
   await page.locator('#command-popover [data-detach]').click();
   await expect(page.locator('#command-popover .when-row')).toHaveCount(0);
-  await expect(page.locator('#command-popover [data-edit="time"]')).toHaveCount(1);
+  await expect(page.locator('#command-popover [data-time-readout]')).toHaveCount(1);
 });
 
 // MECO on target orbit: a cut can end its burn when the orbit's far (or near) end reaches a

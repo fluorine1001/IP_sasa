@@ -87,7 +87,7 @@ export function tutorialLesson(root: HTMLElement, steps: Instruction[], signal: 
       'choose-time': '시간선을 눌러 예약할 시각을 고르세요',
       reserve: '조작 하나를 예약하세요',
       edit: '예약 값을 바꿔보세요',
-      move: '예약 시각을 옮겨보세요',
+      move: '예약 표식을 끌어 시각을 옮겨보세요',
       remove: '연습용 예약을 지우세요',
       launch: '계획을 확정하고 발사하세요',
       pause: '시간을 멈춰 상태를 보세요',
@@ -113,8 +113,9 @@ export function tutorialLesson(root: HTMLElement, steps: Instruction[], signal: 
       selector = visible('[data-edit="output"], [data-edit="angle"]')
         ? '[data-edit="output"], [data-edit="angle"]'
         : '#timeline-track';
+    // A reservation is moved by dragging its chip on the timeline.
     if (next.id === 'move')
-      selector = visible('[data-edit="time"]') ? '[data-edit="time"]' : '#timeline-track';
+      selector = visible('.timeline-event') ? '.timeline-event' : '#timeline-track';
     if (next.id === 'remove')
       selector = visible('[data-remove]') ? '[data-remove]' : '#timeline-track';
     if (next.id === 'launch' && view.phase === 'plan') {

@@ -307,13 +307,14 @@ export function timelinePlanner(
     const p = get().plan,
       id = crypto.randomUUID();
     if (kind === 'push') {
-      // New pushes are written in the orbit's frame; |vector| keeps the size for budgets.
+      // A push acts along the nose by default (2026-11-23, user); turning it is a choice.
+      // |vector| keeps the size for budgets.
       const size = Math.max(0.01, round2(stage.rules.maneuverBudget * 0.25));
       p.impulses.push({
         id,
         time,
         vector: scale(heading(stage, 0), size),
-        heading: { frame: 'prograde', angle: 0 },
+        rotate: 0,
         magnitude: size,
       });
     } else if (kind === 'burn')
@@ -510,16 +511,10 @@ export function timelinePlanner(
       // it. The one tie is a cut's burn length, measured from its own ignition.
       const burnLength = !!c && at === 'after' && isBurnLength(p, c);
       const limit = Number.isFinite(planningTimeLimit(stage)) ? planningTimeLimit(stage) : 600;
-      const timeInput =
-        '<label class="dv-field">' +
-        (armed ? '이 시각 이후 첫 사건' : '실행 시각') +
-        '<output>' +
-        (c ?? impulse)!.time.toFixed(2) +
-        '초</output><input type="range" data-edit="time" min="0" max="' +
-        limit +
-        '" step="0.01" data-nudge="0.01" value="' +
-        (c ?? impulse)!.time +
-        '" aria-label="선택 조작 실행 시각"></label>';
+      // The time is set on the timeline only (drag the chip): the card just says it.
+      const placedAt = (c ?? impulse)!.time;
+      const timeInput = `<p class="when-time" data-time-readout="${placedAt}">${armed ? '이 시각 이후 첫 사건' : '실행 시각'} <b>${placedAt.toFixed(2)}초</b><span>시간선에서 칩을 끌어 옮깁니다</span></p>`;
+      void limit;
       // When it acts: where it sits on the timeline, or the flight moment it was dropped
       // on. There is no menu of conditions: a moment is chosen by putting the chip on it.
       const launchEnd = !!host && atLaunchEnd(host);
@@ -654,13 +649,14 @@ export function timelinePlanner(
         fields += frameButtons(
           relative,
           !!impulse || kind === 'turn',
-          kind === 'turn' ? c : undefined,
+          kind === 'turn' ? c : (impulse ?? undefined),
         );
-      // A relative turn: how far from where the nose points now (0° = the current facing).
-      if (c?.rotate !== undefined)
+      // Relative to the nose: how far from where it points now (0° = the current facing).
+      const fromNose = c?.rotate ?? impulse?.rotate;
+      if (fromNose !== undefined)
         fields +=
-          dial('rotate', c.rotate, { base: 'up', ref: '지금 기수' }, '지금 방향에서 회전') +
-          `<label class="dv-field dial-linked">회전<output>${tiltText(c.rotate)}</output><input type="range" data-edit="rotate" min="-180" max="180" step="0.5" data-nudge="0.5" value="${c.rotate}" aria-label="지금 방향에서 회전"><span class="range-ends">시계 180°<span>반시계 180°</span></span></label>`;
+          dial('rotate', fromNose, { base: 'up', ref: '지금 기수' }, '지금 방향에서 회전') +
+          `<label class="dv-field dial-linked">${impulse ? '기수에서 돌린 각' : '회전'}<output>${tiltText(fromNose)}</output><input type="range" data-edit="rotate" min="-180" max="180" step="0.5" data-nudge="0.5" value="${fromNose}" aria-label="지금 방향에서 회전"><span class="range-ends">시계 180°<span>반시계 180°</span></span></label>`;
       if (relative?.frame === 'match')
         fields +=
           '<label>맞출 대상 <select data-edit="match-target" aria-label="상대속도를 맞출 대상">' +
@@ -848,9 +844,10 @@ export function timelinePlanner(
       if (key === 'push' && impulse) {
         const size = round3(clamp(value, 0, stage.rules.maneuverBudget));
         impulse.vector = scale(heading(stage, degrees(impulse.vector)), size);
-        if (impulse.heading) impulse.magnitude = size;
+        if (impulse.heading || impulse.rotate !== undefined) impulse.magnitude = size;
       }
       if (key === 'rotate' && c) c.rotate = Math.round(clamp(value, -180, 180) * 2) / 2;
+      if (key === 'rotate' && impulse) impulse.rotate = Math.round(clamp(value, -180, 180) * 2) / 2;
       if (key === 'tilt') {
         const h = c?.burn?.heading ?? c?.heading ?? impulse?.heading;
         if (h) h.angle = Math.round(clamp(value, -180, 180) * 2) / 2;
@@ -1237,10 +1234,15 @@ export function timelinePlanner(
           }
         } else if (impulse) {
           const size = impulse.magnitude ?? length(impulse.vector);
-          if (frame === 'map') {
+          if (frame === 'self') {
+            impulse.rotate = impulse.rotate ?? 0;
             impulse.heading = undefined;
+            impulse.magnitude = size;
+          } else if (frame === 'map') {
+            impulse.heading = impulse.rotate = undefined;
             impulse.magnitude = undefined;
           } else {
+            impulse.rotate = undefined;
             impulse.heading = {
               frame: frame as HeadingFrame,
               angle: 0,
@@ -1649,14 +1651,26 @@ export function timelinePlanner(
         movedId = drag.id;
         action?.('move');
         showGhost(timeAt(e.clientX));
-        changed();
-        update();
+        // Pointer events come faster than frames: recompute the plan once per frame.
+        if (!moveFrame)
+          moveFrame = requestAnimationFrame(() => {
+            moveFrame = 0;
+            changed();
+            update();
+          });
       }
     },
     { signal },
   );
+  let moveFrame = 0;
   function finish(e: PointerEvent, cancel = false) {
     if (!drag || drag.pointer !== e.pointerId) return;
+    if (moveFrame) {
+      cancelAnimationFrame(moveFrame);
+      moveFrame = 0;
+      changed();
+      update();
+    }
     const d = drag;
     drag = undefined;
     hideGhost();
@@ -1782,6 +1796,18 @@ export function timelinePlanner(
   // chip on a timeline mark does once a flight has shown that mark.
   if (import.meta.env.DEV)
     (window as unknown as { __plan?: unknown }).__plan = () => structuredClone(get().plan);
+  // Test hook (dev server only): move a reservation in time, as dragging its chip does.
+  if (import.meta.env.DEV)
+    (window as unknown as { __setTime?: unknown }).__setTime = (id: string, time: number) => {
+      const item = command(id) ?? push(id);
+      if (!item) return;
+      item.time = Math.max(0, Math.min(planningTimeLimit(stage), time));
+      movedId = id;
+      action?.('move');
+      changed();
+      update();
+      open(id);
+    };
   if (import.meta.env.DEV)
     (window as unknown as { __setMoment?: unknown }).__setMoment = (
       id: string,

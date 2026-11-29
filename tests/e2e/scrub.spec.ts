@@ -34,7 +34,10 @@ for (const width of [1440, 390]) {
     await expect(scrub).toHaveValue('6.17');
     await page.locator('[data-tool="turn"]').click();
     await expect(page.locator('.timeline-event.turn')).toHaveAttribute('data-time', '6.17');
-    await expect(page.getByRole('slider', { name: '선택 조작 실행 시각' })).toHaveValue('6.17');
+    await expect(page.locator('#command-popover [data-time-readout]')).toHaveAttribute(
+      'data-time-readout',
+      '6.17',
+    );
     await page.locator('[data-close]').click();
     await page
       .locator('.flight-deck')

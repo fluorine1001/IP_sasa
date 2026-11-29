@@ -27,13 +27,28 @@ it('새 clone의 기본 공유 주소에서 공개 스테이지를 읽고 본편
   expect((await liveCatalog([], undefined, 'tutorial')).map((s) => s.id)).toEqual([training.id]);
   expect(fetcher.mock.calls[0]?.[0]).toBe('https://ip-sasa-workshop.onrender.com/api/stages');
 });
-it('서버의 빈 공개 목록도 반영해 삭제한 스테이지를 포함본으로 되살리지 않는다', async () => {
+it('포함된 임무가 기준이고 서버에는 없는 제작 임무만 더하며 서버의 옛 사본은 쓰지 않는다', async () => {
   browser('http://127.0.0.1:5190');
+  const shipped = blankStage(),
+    stale = { ...structuredClone(shipped), title: '서버의 옛 사본' },
+    authored = blankStage();
+  shipped.published = stale.published = authored.published = true;
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(
+      async () => new Response(JSON.stringify({ stages: [{ stage: stale }, { stage: authored }] })),
+    ),
+  );
+  const list = await liveCatalog([shipped]);
+  expect(list.map((s) => s.id)).toEqual([shipped.id, authored.id]);
+  expect(list[0].title).toBe(shipped.title);
+  // An empty or identical server list keeps the very same array (no redraw).
   vi.stubGlobal(
     'fetch',
     vi.fn(async () => new Response(JSON.stringify({ stages: [] }))),
   );
-  expect(await liveCatalog([blankStage()])).toEqual([]);
+  const fallback = [shipped];
+  expect(await liveCatalog(fallback)).toBe(fallback);
 });
 it('명시적 파일판 오프라인 모드는 네트워크 요청 없이 포함 스테이지를 쓴다', async () => {
   browser('', 'file:');

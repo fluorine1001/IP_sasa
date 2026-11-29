@@ -2,7 +2,13 @@ import { parseStage } from './validation';
 import type { Stage } from '../world/types';
 import { readSaved } from '../app/core';
 import serverConfig from './server-config.json';
-/** Server snapshot replaces the bundled list, so deletion and unpublishing are respected. */
+/**
+ * The shipped missions are the campaign (their chapters and order live in code,
+ * src/stages/chapters.ts); the shared server adds missions made in the workshop that the
+ * build does not have. A server copy of a shipped mission is older than the build and is
+ * not used (2026-11-23: the server's stale copies replaced the new campaign a moment after
+ * the list opened).
+ */
 export async function liveCatalog(
   fallback: Stage[],
   signal?: AbortSignal,
@@ -28,9 +34,17 @@ export async function liveCatalog(
     });
     if (!response.ok) return fallback;
     const data = await response.json();
-    return data.stages
+    const shipped = new Set(fallback.map((s) => s.id));
+    const extra = data.stages
       .map((entry: { stage: unknown }) => parseStage(entry.stage))
-      .filter((stage: Stage) => (stage.track ?? 'campaign') === track && stage.published !== false);
+      .filter(
+        (stage: Stage) =>
+          (stage.track ?? 'campaign') === track &&
+          stage.published !== false &&
+          !shipped.has(stage.id),
+      );
+    // Nothing new: the very same list, so the screen need not redraw.
+    return extra.length ? [...fallback, ...extra] : fallback;
   } catch {
     return fallback;
   } finally {

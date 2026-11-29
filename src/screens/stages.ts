@@ -118,7 +118,15 @@ export function stagesScreen(app: App): Screen {
     app.root.querySelector<HTMLButtonElement>(`[data-stage="${resume?.id ?? ''}"]`)?.click();
   }
   void liveCatalog(catalog, abort.signal).then((stages) => {
-    if (!abort.signal.aborted) {
+    if (abort.signal.aborted) return;
+    // A chapter saved before the campaign was reorganised (and not a server chapter either):
+    // settle on the chapter shown, so later redraws never switch under the player.
+    if (!campaignChapters(stages, app.completed).some((c) => c.id === selected)) {
+      selected = campaignChapters(stages, app.completed)[0]?.id ?? selected;
+      writeSaved('orbit-chapter-v1', selected);
+    }
+    // Redraw only when the server added missions; the same list keeps the screen still.
+    if (stages !== available) {
       available = stages;
       draw();
     }

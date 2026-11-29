@@ -81,7 +81,11 @@ export function programEvents(plan: RoutePlan): ProgramEvent[] {
       label:
         '추진 · 속력 변화 ' +
         formatDv(c.magnitude ?? length(c.vector)) +
-        (c.heading ? ' · ' + headingLabel(c.heading) : '') +
+        (c.rotate !== undefined
+          ? ' · 기수 방향' + (Math.abs(c.rotate) > 0.05 ? '에서 ' + rotateText(c.rotate) : '')
+          : c.heading
+            ? ' · ' + headingLabel(c.heading)
+            : '') +
         (c.at ? ' · ' + triggerText(c).trim() : ''),
       actorId: 'craft',
     })),

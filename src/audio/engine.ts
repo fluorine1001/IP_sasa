@@ -532,6 +532,7 @@ export function ambienceVoice(on: boolean, air = 0, speed = 0) {
 
 /** Wire hover/click sounds to every button in the app without touching each screen. */
 export function installUiSounds(root: HTMLElement) {
+  let lastHover = -1e9;
   root.addEventListener(
     'pointerover',
     (e) => {
@@ -539,7 +540,12 @@ export function installUiSounds(root: HTMLElement) {
         'button, [role="button"], a[href], .stage-card',
       );
       const from = (e as PointerEvent).relatedTarget as Node | null;
-      if (b && !(b as HTMLButtonElement).disabled && !(from && b.contains(from))) uiSound('hover');
+      // A sweep across a row of buttons ticks once, not once per button.
+      if (b && !(b as HTMLButtonElement).disabled && !(from && b.contains(from))) {
+        const now = performance.now();
+        if (now - lastHover > 90) uiSound('hover');
+        lastHover = now;
+      }
     },
     { passive: true },
   );

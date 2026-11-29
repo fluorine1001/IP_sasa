@@ -23,6 +23,10 @@ import { setRenderOptions } from './render/world';
 import { setRepeatSpeed } from './screens/flight/nudge';
 // Scopes the illustrated mission-control theme to the game (the workshop keeps its own look).
 document.body.classList.add('game-ui');
+// Every glyph subset of the UI font loads at start, in the background. A subset fetched on
+// first use swaps the font mid-interaction and moves text under the pointer (a chip narrows,
+// a card grows) — so none may arrive late.
+for (const face of document.fonts ?? []) void face.load().catch(() => undefined);
 const saved = readSaved<Partial<Settings>>('orbit-settings-v1', {});
 const unit = (value: unknown, fallback: number) =>
   typeof value === 'number' && Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : fallback;

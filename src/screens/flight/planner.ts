@@ -116,6 +116,8 @@ export function timelinePlanner(
         original: number;
         /** The item as it was, to put back if the drag is cancelled. */
         snapshot?: string;
+        /** Shift held: the chip moves a tenth as far as the pointer, from here. */
+        fine?: { x: number; time: number };
         moved: boolean;
         pointer: number;
         capture: HTMLElement;
@@ -381,18 +383,51 @@ export function timelinePlanner(
       '</small>'
     );
   }
+  // While a slider, dial or fine-step button in the card is held, the card stays exactly
+  // where it is (top-anchored, so text that grows below cannot push the control away from
+  // the pointer); it settles to its chip again on release.
+  let holding = false;
+  function hold(on: boolean) {
+    if (holding === on) return;
+    holding = on;
+    if (on) {
+      const r = popup.getBoundingClientRect();
+      popup.style.top = r.top + 'px';
+      popup.style.bottom = 'auto';
+    } else {
+      popup.style.top = '';
+      position();
+    }
+  }
   function position() {
     if (popup.hidden) return;
     const r = track.getBoundingClientRect(),
       width = popup.offsetWidth;
+    if (holding) return placeLead();
+
     const t = selected === 'launch' ? 0 : ((command(selected) ?? push(selected))?.time ?? 0);
-    popup.style.left =
-      Math.max(
-        12,
-        Math.min(window.innerWidth - width - 12, r.left + (r.width * t) / span() - width / 2),
-      ) + 'px';
+    const left = Math.max(
+      12,
+      Math.min(window.innerWidth - width - 12, r.left + (r.width * t) / span() - width / 2),
+    );
+    // A chain re-timing nudges its chip by a pixel; the card does not shiver with it.
+    if (Math.abs(left - (parseFloat(popup.style.left) || -99)) >= 3) popup.style.left = left + 'px';
     popup.style.bottom = Math.max(12, window.innerHeight - r.top + 12) + 'px';
     popup.style.maxHeight = Math.max(100, r.top - 24) + 'px';
+    // Readouts in the card change their line count as values change; the card keeps the
+    // tallest height it has had for this item, so it never shrinks and jumps under the pointer.
+    if (popup.dataset.tallFor !== selected) {
+      popup.dataset.tallFor = selected;
+      popup.style.minHeight = '';
+    }
+    const tall = Math.min(
+      Math.max(100, r.top - 24),
+      Math.max(popup.offsetHeight, parseFloat(popup.style.minHeight) || 0),
+    );
+    popup.style.minHeight = tall + 'px';
+    placeLead();
+  }
+  function placeLead() {
     const chip = track.querySelector<HTMLElement>(
       `.timeline-event[data-event="${CSS.escape(selected)}"]`,
     );
@@ -513,7 +548,7 @@ export function timelinePlanner(
       const limit = Number.isFinite(planningTimeLimit(stage)) ? planningTimeLimit(stage) : 600;
       // The time is set on the timeline only (drag the chip): the card just says it.
       const placedAt = (c ?? impulse)!.time;
-      const timeInput = `<p class="when-time" data-time-readout="${placedAt}">${armed ? '이 시각 이후 첫 사건' : '실행 시각'} <b>${placedAt.toFixed(2)}초</b><span>시간선에서 칩을 끌어 옮깁니다</span></p>`;
+      const timeInput = `<p class="when-time" data-time-readout="${placedAt}">${armed ? '이 시각 이후 첫 사건' : '실행 시각'} <b>${placedAt.toFixed(2)}초</b><span>시간선에서 칩을 끌어 옮깁니다 · Shift+끌기 미세 · ←/→ 0.05초</span></p>`;
       void limit;
       // When it acts: where it sits on the timeline, or the flight moment it was dropped
       // on. There is no menu of conditions: a moment is chosen by putting the chip on it.
@@ -759,6 +794,7 @@ export function timelinePlanner(
           stage.launchAngle ?? 0,
         );
     }
+    popup.dataset.tallFor = '';
     popup.innerHTML =
       '<header><b>' +
       icon(id === 'launch' ? 'ignite' : kind) +
@@ -915,22 +951,19 @@ export function timelinePlanner(
                 : key === 'trigger-height'
                   ? ' u'
                   : '');
-      const estimate = popup.querySelector('#burn-estimate');
-      if (estimate && c?.burn) estimate.innerHTML = burnEstimate(stage, p, c.id).html;
-      const aimBox = popup.querySelector('#aim-readout');
-      if (aimBox && aim) aimBox.innerHTML = aim(selected, p);
-      changed();
-      update();
       const pointer = popup.querySelector('.dial-pointer');
       if (pointer && (key === 'angle' || key === 'launch-angle'))
         pointer.setAttribute(
           'transform',
           'rotate(' + dialRotation(value, stage.launchAngle ?? 0) + ' 90 90)',
         );
-      const info = popup.querySelector('#rotation-info');
-      if (info) info.innerHTML = rotationInfo(selected);
-      // A dial is being turned under the pointer: the card must not move away from it.
-      if (!['tilt', 'rotate', 'trigger-angle', 'hold-angle'].includes(key)) position();
+      // A slider sends far more input events than there are frames: the plan, its preview
+      // and the card's readouts are recomputed once per frame, from the latest value.
+      if (!editFrame)
+        editFrame = requestAnimationFrame(() => {
+          editFrame = 0;
+          refreshCard();
+        });
     },
     { signal },
   );
@@ -950,6 +983,39 @@ export function timelinePlanner(
     input.value = String(Math.round(angle / 5) * 5);
     input.dispatchEvent(new Event('input', { bubbles: true }));
   };
+  popup.addEventListener(
+    'pointerdown',
+    (e) => {
+      if ((e.target as Element).closest('input[type="range"], .direction-dial, .dir-dial, .nudge'))
+        hold(true);
+    },
+    { signal, capture: true },
+  );
+  let editFrame = 0;
+  function refreshCard() {
+    const p = get().plan,
+      c = command(selected);
+    const estimate = popup.querySelector('#burn-estimate');
+    if (estimate && c?.burn) estimate.innerHTML = burnEstimate(stage, p, c.id).html;
+    const aimBox = popup.querySelector('#aim-readout');
+    if (aimBox && aim) aimBox.innerHTML = aim(selected, p);
+    changed();
+    update();
+    const info = popup.querySelector('#rotation-info');
+    if (info) info.innerHTML = rotationInfo(selected);
+    position();
+  }
+  const release = () => {
+    if (editFrame) {
+      cancelAnimationFrame(editFrame);
+      editFrame = 0;
+      refreshCard();
+    }
+    hold(false);
+  };
+  window.addEventListener('pointerup', release, { signal });
+  window.addEventListener('pointercancel', release, { signal });
+  window.addEventListener('blur', release, { signal });
   popup.addEventListener(
     'pointerdown',
     (e) => {
@@ -1643,14 +1709,23 @@ export function timelinePlanner(
         else hideGhost();
       } else if (drag.moved) {
         const c = command(drag.id) ?? push(drag.id);
+        // Shift: fine placement, a tenth of the pointer's travel (one pixel is too coarse on a
+        // long timeline); releasing Shift picks up from where the chip is.
+        let at = timeAt(e.clientX);
+        if (e.shiftKey && c) {
+          drag.fine ??= { x: e.clientX, time: c.time };
+          const width = track.getBoundingClientRect().width || 1;
+          at = clampTime(drag.fine.time + ((e.clientX - drag.fine.x) / width) * span() * 0.1);
+        } else drag.fine = undefined;
         // A placed chip is a clock time: moving it puts it at the new time (a chip matched to a
         // flight moment becomes a timed one again; matching is the card's explicit choice).
         if (c && !(command(drag.id) && isBurnLength(get().plan, command(drag.id)!)))
-          placeOn(drag.id, undefined, timeAt(e.clientX));
-        else if (c) c.time = timeAt(e.clientX);
+          placeOn(drag.id, undefined, at);
+        else if (c) c.time = at;
         movedId = drag.id;
         action?.('move');
-        showGhost(timeAt(e.clientX));
+        showGhost(at);
+        showPlacedTime(drag.id);
         // Pointer events come faster than frames: recompute the plan once per frame.
         if (!moveFrame)
           moveFrame = requestAnimationFrame(() => {
@@ -1663,6 +1738,38 @@ export function timelinePlanner(
     { signal },
   );
   let moveFrame = 0;
+  const clampTime = (t: number) =>
+    Math.round(Math.max(0, Math.min(planningTimeLimit(stage), span(), t)) * 100) / 100;
+  /** The card's read-only time follows its chip while the chip moves. */
+  function showPlacedTime(id: string) {
+    const readout = popup.querySelector<HTMLElement>('.when-time[data-time-readout]');
+    const item = command(id) ?? push(id);
+    if (!readout || !item || popup.hidden || selected !== id) return;
+    readout.dataset.timeReadout = String(item.time);
+    const b = readout.querySelector('b');
+    if (b) b.textContent = item.time.toFixed(2) + '초';
+  }
+  // ←/→ with a chip selected: move it 0.05 s (Shift: 1 s), on the timeline like a drag.
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.code !== 'ArrowLeft' && e.code !== 'ArrowRight') return;
+      if (!editable() || !selected || selected === 'launch' || drag) return;
+      if ((e.target as HTMLElement).matches?.('input, select, textarea')) return;
+      const c = command(selected) ?? push(selected);
+      if (!c) return;
+      e.preventDefault();
+      const at = clampTime(c.time + (e.shiftKey ? 1 : 0.05) * (e.code === 'ArrowLeft' ? -1 : 1));
+      if (command(selected) && isBurnLength(get().plan, command(selected)!)) c.time = at;
+      else placeOn(selected, undefined, at);
+      movedId = selected;
+      action?.('move');
+      changed();
+      update();
+      showPlacedTime(selected);
+    },
+    { signal },
+  );
   function finish(e: PointerEvent, cancel = false) {
     if (!drag || drag.pointer !== e.pointerId) return;
     if (moveFrame) {

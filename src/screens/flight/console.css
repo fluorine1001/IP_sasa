@@ -123,6 +123,16 @@
     pointer-events: none;
     z-index: 20;
     font-size: var(--fs-1);
+    /* Only after the pointer rests: sweeping across the dock never flashes tags. */
+    animation: console-tip-in 120ms 450ms both;
+  }
+  @keyframes console-tip-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
   }
   .plan-command {
     color: var(--c-text);

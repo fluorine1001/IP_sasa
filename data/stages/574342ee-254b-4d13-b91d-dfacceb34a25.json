@@ -120,12 +120,12 @@
   "spawn": {
     "placed": true,
     "position": {
-      "x": 0.95,
+      "x": 1.6,
       "y": 0
     },
     "velocity": {
       "x": 0,
-      "y": 0.2901905000440047
+      "y": 0.22360679774997896
     }
   },
   "rules": {
@@ -154,58 +154,58 @@
     {
       "impulses": [],
       "launch": {
-        "x": 0,
+        "x": 0.08250000000000002,
         "y": 0
       },
       "engineCommands": [
         {
           "id": "d0",
-          "time": 0,
+          "time": 0.26,
           "actorId": "craft",
           "heading": {
             "frame": "retrograde",
-            "angle": 0
+            "angle": 1.5
           }
         },
         {
           "id": "d1b",
-          "time": 0.3,
+          "time": 0.93,
           "actorId": "craft",
           "throttle": 1
         },
         {
           "id": "d1",
-          "time": 0.31,
+          "time": 1.01,
           "actorId": "craft",
           "throttle": 0,
           "at": "speed",
-          "altitude": 0.02,
+          "altitude": 0.023,
           "body": "aa587a6b-93c2-5f46-8330-60b157fb59e2"
         },
         {
           "id": "d2",
-          "time": 1.6,
+          "time": 2.32,
           "actorId": "craft",
           "heading": {
             "frame": "outward",
-            "angle": 0
+            "angle": -8.5
           }
         },
         {
           "id": "d3b",
-          "time": 1.7,
+          "time": 3.1,
           "actorId": "craft",
           "throttle": 1,
           "at": "altitude",
-          "altitude": 0.03
+          "altitude": 0.085
         },
         {
           "id": "d3",
-          "time": 1.71,
+          "time": 3.11,
           "actorId": "craft",
           "throttle": 0,
           "at": "speed",
-          "altitude": 0.045,
+          "altitude": 0.06,
           "body": "aa587a6b-93c2-5f46-8330-60b157fb59e2"
         }
       ]

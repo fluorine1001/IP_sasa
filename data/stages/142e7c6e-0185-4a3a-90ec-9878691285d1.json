@@ -114,12 +114,12 @@
     {
       "impulses": [],
       "launch": {
-        "x": 1,
+        "x": 0.9375,
         "y": 0
       },
       "launchHold": {
         "at": "phase",
-        "atAngle": -32,
+        "atAngle": -50.5,
         "phaseTarget": "917e4015-cde1-4de5-bd48-e983c45aab1c"
       },
       "engineCommands": [
@@ -157,7 +157,7 @@
           "actorId": "craft",
           "throttle": 0,
           "at": "speed",
-          "altitude": 0.020892,
+          "altitude": 0.096,
           "phaseTarget": "917e4015-cde1-4de5-bd48-e983c45aab1c"
         }
       ]

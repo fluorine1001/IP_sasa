@@ -134,7 +134,7 @@
     filter: brightness(1.1);
   }
   body.game-ui :where(button):not(:disabled, .timeline-event, .stage-card, .tutorial-card):active {
-    transform: translateY(2px);
+    filter: brightness(0.9);
     box-shadow: 0 1px 0 var(--k-ink);
   }
   /* Primary: the one action a screen is about. */

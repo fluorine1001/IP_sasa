@@ -899,14 +899,14 @@
     {
       "impulses": [],
       "launch": {
-        "x": 1,
+        "x": 0.9249999999999999,
         "y": 0
       },
-      "launchDv": 0.342,
+      "launchDv": 0.3483,
       "engineCommands": [
         {
           "id": "relighta",
-          "time": 2.2,
+          "time": 1.45,
           "actorId": "craft",
           "heading": {
             "frame": "outward",
@@ -927,7 +927,7 @@
           "throttle": 0,
           "at": "after",
           "ref": "relightb",
-          "delay": 0.345
+          "delay": 0.343
         },
         {
           "id": "release-0",

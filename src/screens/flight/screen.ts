@@ -2043,18 +2043,11 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight with-label')}
         return;
       }
       const point = coords(e);
-      if (drag.kind === 'ring') {
+      if (drag.kind === 'ring' || drag.kind === 'burn') {
         canvas.style.cursor = 'grabbing';
-        dragRingTo(point);
-        timeline.refresh();
-        timeline.update();
-        return;
-      }
-      if (drag.kind === 'burn') {
-        canvas.style.cursor = 'grabbing';
-        dragHandleTo(drag.id, point);
-        timeline.refresh();
-        timeline.update();
+        // Pointer events come faster than frames: apply the latest point once per frame.
+        mapDragPoint = point;
+        if (!mapDragFrame) mapDragFrame = requestAnimationFrame(flushMapDrag);
         return;
       }
       camera.x = drag.x - (point.x - drag.point.x) / camera.zoom;
@@ -2062,9 +2055,24 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight with-label')}
     },
     { signal },
   );
+  let mapDragFrame = 0,
+    mapDragPoint: ReturnType<typeof coords> | undefined;
+  function flushMapDrag() {
+    if (mapDragFrame) cancelAnimationFrame(mapDragFrame);
+    mapDragFrame = 0;
+    const point = mapDragPoint;
+    mapDragPoint = undefined;
+    if (!point || !drag) return;
+    if (drag.kind === 'ring') dragRingTo(point);
+    else if (drag.kind === 'burn') dragHandleTo(drag.id, point);
+    else return;
+    timeline.refresh();
+    timeline.update();
+  }
   canvas.addEventListener(
     'pointerup',
     (e) => {
+      flushMapDrag();
       if (drag?.kind === 'ring') {
         canvas.style.cursor = '';
         saveSession();

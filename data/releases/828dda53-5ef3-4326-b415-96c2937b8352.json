@@ -15,7 +15,7 @@
         "maxHeat": 2,
         "ignitionLimit": 6,
         "turnRate": 1.8,
-        "maxLandingSpeed": 0.15
+        "maxLandingSpeed": 0.25
       },
       {
         "id": "fd947ea4-0761-5f39-86d7-43fe8f1d189e",
@@ -361,7 +361,7 @@
               "operator": "lte",
               "right": {
                 "kind": "constant",
-                "value": 0.12
+                "value": 0.2
               }
             },
             {
@@ -375,7 +375,7 @@
               "operator": "lte",
               "right": {
                 "kind": "constant",
-                "value": 0.2
+                "value": 0.35
               }
             }
           ]
@@ -397,9 +397,9 @@
         "kind": "recovery",
         "targetId": "8cb8af5c-9821-5453-80c2-033354766618",
         "actorId": "8cff698a-695b-5e27-879f-b19456e75b0e",
-        "speed": 0.12,
+        "speed": 0.2,
         "duration": 0.3,
-        "tilt": 0.2
+        "tilt": 0.35
       }
     }
   ],

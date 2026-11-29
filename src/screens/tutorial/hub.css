@@ -29,7 +29,6 @@
   .tutorial-card:hover,
   .tutorial-card:focus-visible {
     border-color: var(--p-300);
-    transform: translateY(-2px);
   }
 
   .tutorial-card.done {

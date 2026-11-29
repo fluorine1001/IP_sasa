@@ -577,9 +577,11 @@
 /* Scrolling panels show it: the game draws its own rail (scroll-cues.ts) because native
    bars hide themselves on Windows/macOS and the riveted panels own ::before/::after. */
 @layer components {
-  body.game-ui [data-scrolls] {
+  /* Room for the rail, so it never sits on a value. A box that has scrolled once keeps the
+     room (data-scroll-room), and the boxes whose content grows as values change have it from
+     the start: gaining or losing a rail never narrows the content under the pointer. */
+  body.game-ui :is([data-scrolls], [data-scroll-room], #command-popover, .mission-panel) {
     scrollbar-width: none !important;
-    /* Room for the rail, so it never sits on a value. */
     padding-right: max(18px, var(--scroll-pad, 0px));
   }
   body.game-ui [data-scrolls]::-webkit-scrollbar {
@@ -673,5 +675,14 @@
   }
   body.game-ui #command-popover .when-time span {
     font-size: var(--fs-1);
+  }
+}
+
+/* Numbers that change while a value is set keep their width: chips and card readouts do not
+   grow or shrink under the pointer as a digit changes. */
+@layer components {
+  body.game-ui
+    :is(.timeline-event, #command-popover output, #command-popover .when-time b, #timeline-clock) {
+    font-variant-numeric: tabular-nums;
   }
 }

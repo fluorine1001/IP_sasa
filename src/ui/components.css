@@ -29,7 +29,7 @@
     background: var(--c-surface-3);
   }
   .ui-btn:active:not(:disabled) {
-    transform: translateY(3px);
+    filter: brightness(0.9);
     box-shadow: var(--sh-1);
   }
   .ui-btn:focus-visible {

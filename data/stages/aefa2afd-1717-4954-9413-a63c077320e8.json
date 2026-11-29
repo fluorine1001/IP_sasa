@@ -330,18 +330,18 @@
     {
       "impulses": [],
       "launch": {
-        "x": 1,
+        "x": 0.9249999999999999,
         "y": 0
       },
-      "launchDv": 0.41,
+      "launchDv": 0.419025,
       "engineCommands": [
         {
           "id": "c1a",
-          "time": 3.2,
+          "time": 2.45,
           "actorId": "craft",
           "heading": {
             "frame": "outward",
-            "angle": 90
+            "angle": 88.5
           }
         },
         {
@@ -358,7 +358,7 @@
           "throttle": 0,
           "at": "after",
           "ref": "c1b",
-          "delay": 0.35
+          "delay": 0.354
         }
       ]
     }

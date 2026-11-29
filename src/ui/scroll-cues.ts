@@ -109,6 +109,7 @@ function drop(el: HTMLElement, r: Rail) {
   r.down.remove();
   r.up.remove();
   el.removeAttribute('data-scrolls');
+  el.setAttribute('data-scroll-room', '');
   el.removeAttribute('data-more-below');
   el.removeAttribute('data-more-above');
 }

@@ -140,7 +140,7 @@ docs/                      세부 계약·연구·제약·운영 기록
 .github/                   CI·작업/PR 양식
 ```
 
-dist, dist-workshop, node_modules, test-results, playwright-report, coverage, .stage-workshop은 생성물/로컬 상태입니다. Git 공유 데이터와 혼동하지 않습니다. hello.py는 이 게임의 진입점이 아니며 기존 사용자 파일을 건드리지 않습니다.
+dist, dist-workshop, node_modules, test-results, playwright-report, coverage, .stage-workshop은 생성물/로컬 상태입니다. Git 공유 데이터와 혼동하지 않습니다.
 
 ### 보조 모듈과 설정 파일
 
@@ -309,7 +309,7 @@ reference는 다른 조건을 자체 기억 공간에서 평가하는 참조이�
 
 ROBDD 크기는 변수 순서/문제에 따라 지수적으로 커질 수 있고, 구간 수축이 항상 강하게 줄어들지도 않습니다. 현재 얻은 상자들의 기호 연결 성분과 모든 비행의 연속 성분을 혼동하면 안 됩니다. 구간 합의 정렬 행 힙은 방문한 행 머리 수 K, 입력 조각 p,q, 출력 조각 R에 대해 병합 단계 O(K(log p + log q)), 추가 공간 O(min(p,q)+R)이지만 실제 출력 조각이 조합적으로 많아지는 문제 자체를 제거하지는 않습니다.
 
-**다음 핵심 연구**는 실제 전체 tick의 중력·회전·대기·움직이는 접촉·각 기체 수명·모든 목표 이력과 가변 사건 시각을 하나의 건전한 관계로 연결하는 것입니다. 그 뒤 모든 예약 구성/순서의 성공 영역을 투영·그룹화해야 합니다. 지금의 제한 어댑터나 커널 일치만으로 이를 완료라고 선언하지 않습니다. [search-algorithm](docs/search-algorithm.md), [research-symbolic-inverse](docs/research-symbolic-inverse.md), [editor-search](docs/editor-search.md)를 함께 읽으세요.
+**다음 핵심 연구**는 실제 전체 tick의 중력·회전·대기·움직이는 접촉·각 기체 수명·모든 목표 이력과 가변 사건 시각을 하나의 건전한 관계로 연결하는 것입니다. 그 뒤 모든 예약 구성/순서의 성공 영역을 투영·그룹화해야 합니다. 지금의 제한 어댑터나 커널 일치만으로 이를 완료라고 선언하지 않습니다. search-algorithm(2026-11-30 해 탐색 제거와 함께 삭제), research-symbolic-inverse(2026-11-30 해 탐색 제거와 함께 삭제), editor-search(2026-11-30 해 탐색 제거와 함께 삭제)를 함께 읽으세요.
 
 ## 10. 저장·공개·빌드는 서로 다르다
 
@@ -434,7 +434,7 @@ verify는 타입→모듈 경계→단위/통합→저장된 제작 비행 검�
 | stage audit             | 제작자가 제공한 성공 기록의 현재 장면 재검증. 새 예약을 생성하지 않음                |
 | 초심자 플레이           | 직관·실험으로 풀 수 있는지·관측을 이해하는지. 자동 검사로 대체 불가                  |
 
-원본 재현은 tests/fixtures/reported-search-1.json / reported-search-2.json을 유지합니다. TODO는 지우거나 skip을 pass라고 세지 않습니다. 복합 임무 benchmark는 착륙·랑데부·스윙바이·회수·위성 투입·호만 과정을 다루지만 사례가 많다는 이유만으로 전체성 증명이 생기지 않습니다.
+TODO는 지우거나 skip을 pass라고 세지 않습니다. 복합 임무 benchmark는 착륙·랑데부·스윙바이·회수·위성 투입·호만 과정을 다루지만 사례가 많다는 이유만으로 전체성 증명이 생기지 않습니다.
 
 연구/진단 스크립트는 이름을 보고 바로 실행하지 말고 소스를 읽으세요. benchmark-_, check-_, reproduce-_는 목적/예산을 확인하고, calibrate-_, design-_, generate-_, scale-*는 실제 데이터 파일을 바꿀 수 있습니다. 사용자 원본/공개 서버를 임시 실험 대상으로 사용하지 않습니다.
 
@@ -470,16 +470,16 @@ GitHub Actions는 고정 lockfile 설치·verify·Chromium E2E와 결과물 업�
 
 ## 16. 문서 찾아보기
 
-| 목적                          | 문서                                                                                                                                                 |
-| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 실행·접속·설치·저장 대상 선택 | [RUNNING](RUNNING.md)                                                                                                                                |
-| 세 역할·Git/리뷰·파일 경계    | [CONTRIBUTING](CONTRIBUTING.md), [team-board](docs/team-board.md), [AGENTS](AGENTS.md)                                                               |
-| 모듈·물리·세션 계약           | [architecture](docs/architecture.md), [flight-program](docs/flight-program.md)                                                                       |
-| 목표 언어·지도 판정 제작      | [goal-system](docs/goal-system.md), [mission-objects](docs/mission-objects.md), [goal-recipes](docs/goal-recipes.md)                                 |
-| 퍼즐 관측·제작 검증           | [puzzle-loop](docs/puzzle-loop.md), [puzzle-validation](docs/puzzle-validation.md)                                                                   |
-| 탐색기 UI/알고리즘/연구       | [editor-search](docs/editor-search.md), [search-algorithm](docs/search-algorithm.md), [research-symbolic-inverse](docs/research-symbolic-inverse.md) |
-| 서버·무료 운영·이전           | [shared-workshop](docs/shared-workshop.md), [free-hosting](docs/free-hosting.md)                                                                     |
-| 환경 고정·개발 환경           | [randomization](docs/randomization.md), [environment](docs/environment.md)                                                                           |
-| 실제 검증과 미완료            | [verification](docs/verification.md), [remaining-work](docs/remaining-work.md)                                                                       |
-| 로켓 PNG·원본                 | [자산 안내](public/assets/README.md)                                                                                                                 |
-| 튜토리얼/설정 담당 시작점     | [훈련 계약](src/screens/tutorial/README.md), [설정 계약](src/screens/settings/README.md)                                                             |
+| 목적                          | 문서                                                                                                                 |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| 실행·접속·설치·저장 대상 선택 | [RUNNING](RUNNING.md)                                                                                                |
+| 세 역할·Git/리뷰·파일 경계    | [CONTRIBUTING](CONTRIBUTING.md), [team-board](docs/team-board.md), [AGENTS](AGENTS.md)                               |
+| 모듈·물리·세션 계약           | [architecture](docs/architecture.md), [flight-program](docs/flight-program.md)                                       |
+| 목표 언어·지도 판정 제작      | [goal-system](docs/goal-system.md), [mission-objects](docs/mission-objects.md), [goal-recipes](docs/goal-recipes.md) |
+| 퍼즐 관측·제작 검증           | [puzzle-loop](docs/puzzle-loop.md), [puzzle-validation](docs/puzzle-validation.md)                                   |
+| 해 탐색 (제거됨)              | 2026-11-30 제거. 공개 전 검증은 제작자의 시험 비행 성공 기록으로 합니다.                                             |
+| 서버·무료 운영·이전           | [shared-workshop](docs/shared-workshop.md), [free-hosting](docs/free-hosting.md)                                     |
+| 환경 고정·개발 환경           | [randomization](docs/randomization.md), [environment](docs/environment.md)                                           |
+| 실제 검증과 미완료            | [verification](docs/verification.md), [remaining-work](docs/remaining-work.md)                                       |
+| 로켓 PNG·원본                 | [자산 안내](public/assets/README.md)                                                                                 |
+| 튜토리얼/설정 담당 시작점     | [훈련 계약](src/screens/tutorial/README.md), [설정 계약](src/screens/settings/README.md)                             |

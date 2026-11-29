@@ -6,13 +6,20 @@
 // certificates (school and company networks included).
 import { app, BrowserWindow, dialog, Menu, net, protocol, session, shell } from 'electron';
 import { readFile } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { allowServer, contentType, insideRoot, serverConfigUrl } from './serve.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const content = path.join(here, '..', 'dist-workshop');
+// The game edition (the player installer) carries only the game: built into dist-game,
+// no workshop menu or pages. The packaged game's package.json says "apolloEdition": "game";
+// APOLLO_EDITION=game does the same from a project checkout.
+const GAME_ONLY =
+  process.env.APOLLO_EDITION === 'game' ||
+  JSON.parse(readFileSync(path.join(here, '..', 'package.json'), 'utf8')).apolloEdition === 'game';
+const content = path.join(here, '..', GAME_ONLY ? 'dist-game' : 'dist-workshop');
 const ORIGIN = 'app://apollo';
 // `--local-workshop`: open the stage workshop straight from this project folder (the
 // files you edit), served by a local Vite server inside the app. No console window to
@@ -88,6 +95,8 @@ function serveContent() {
     let pathname = decodeURIComponent(url.pathname);
     if (pathname === '/') pathname = '/index.html';
     if (pathname === '/editor') pathname = '/editor.html';
+    if (GAME_ONLY && pathname.startsWith('/editor'))
+      return new Response('Not found', { status: 404 });
     const file = path.join(content, pathname);
     if (!insideRoot(content, file)) return new Response('Not found', { status: 404 });
     try {
@@ -173,11 +182,15 @@ function menu() {
       label: '아폴로',
       submenu: [
         { label: '게임 창 열기', accelerator: 'CmdOrCtrl+N', click: () => open('/') },
-        {
-          label: '스테이지 제작소 열기',
-          accelerator: 'CmdOrCtrl+E',
-          click: () => open(LOCAL ? '/editor.html?local' : '/editor.html'),
-        },
+        ...(GAME_ONLY
+          ? []
+          : [
+              {
+                label: '스테이지 제작소 열기',
+                accelerator: 'CmdOrCtrl+E',
+                click: () => open(LOCAL ? '/editor.html?local' : '/editor.html'),
+              },
+            ]),
         { type: 'separator' },
         { label: '끝내기', role: 'quit' },
       ],
@@ -245,7 +258,7 @@ app.whenReady().then(async () => {
   serveContent();
   connectWorkshop();
   menu();
-  open(process.argv.includes('--editor') ? '/editor.html' : '/');
+  open(process.argv.includes('--editor') && !GAME_ONLY ? '/editor.html' : '/');
   // The free shared server sleeps when idle; wake it now so the workshop and the
   // latest stage list answer quickly later. Offline, this quietly does nothing.
   if (sharedServer) net.fetch(sharedServer + '/healthz').catch(() => {});

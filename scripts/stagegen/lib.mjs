@@ -33,7 +33,8 @@ export function fresh(raw, fields) {
   return s;
 }
 
-export const won = (raw, plan) => execute(parseStage(structuredClone(raw)), plan, true).status === 'won';
+export const won = (raw, plan) =>
+  execute(parseStage(structuredClone(raw)), plan, true).status === 'won';
 
 /** Grid search: every combination of the knob values; returns the winning plans. */
 export function grid(raw, make, axes) {
@@ -57,7 +58,8 @@ export function central(wins, axes) {
   const keys = Object.keys(axes);
   const idx = (w) => keys.map((k) => axes[k].indexOf(w.at[k]));
   const set = new Set(wins.map((w) => idx(w).join(',')));
-  let best, room = -1;
+  let best,
+    room = -1;
   for (const w of wins) {
     const i = idx(w);
     let r = 0;
@@ -72,7 +74,7 @@ export function central(wins, axes) {
         }
       if (!ok) break;
     }
-    if (r > room) (room = r), (best = w);
+    if (r > room) ((room = r), (best = w));
   }
   return { ...best, room };
 }
@@ -80,16 +82,24 @@ export function central(wins, axes) {
 export function randomCheck(raw) {
   let last;
   for (const r of auditStage(parseStage(structuredClone(raw)))) last = r;
-  return { randomWins: last.randomWins, checked: last.checked, simpleWins: last.simpleWins?.length ?? 0 };
+  return {
+    randomWins: last.randomWins,
+    checked: last.checked,
+    simpleWins: last.simpleWins?.length ?? 0,
+  };
 }
 
 export function humanCheck(raw) {
   const s = parseStage(structuredClone(raw));
   const r = recovery(s, s.referencePlans[0], { human: true, early: true });
   const broken = r.cases.filter((c) => !c.stillWon);
-  const back = broken.filter((c) => c.humanFlights !== undefined).map((c) => c.humanFlights).sort((a, b) => a - b);
+  const back = broken
+    .filter((c) => c.humanFlights !== undefined)
+    .map((c) => c.humanFlights)
+    .sort((a, b) => a - b);
   const median = back.length ? back[Math.floor(back.length / 2)] : undefined;
-  const pass = !broken.length || (back.length * 2 > broken.length && median !== undefined && median <= 5);
+  const pass =
+    !broken.length || (back.length * 2 > broken.length && median !== undefined && median <= 5);
   return { referenceWon: r.referenceWon, broken: broken.length, back: back.length, median, pass };
 }
 

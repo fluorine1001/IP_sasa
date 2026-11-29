@@ -9,7 +9,7 @@ const st = raw.objects[0];
 const body = raw.bodies[0];
 const R = st.motion.radius;
 const vc = Math.sqrt(body.mu / R);
-const PHI = Number(process.env.PHI ?? 60) * Math.PI / 180;
+const PHI = (Number(process.env.PHI ?? 60) * Math.PI) / 180;
 raw.title = '앞선 정거장 따라잡기';
 raw.description = '같은 궤도에서 앞서가는 정거장을 따라잡아 곁에서 함께 도세요.';
 raw.rocket.parts[0].thrust = Number(process.env.THRUST ?? 0.06);
@@ -33,7 +33,15 @@ const make = (L) => ({
     { id: 'p1', time: 0.51, actorId: 'craft', throttle: 0, at: 'after', ref: 'p1b', delay: L },
     { id: 'p2', time: 10, actorId: 'craft', heading: { frame: 'match', angle: 0, targetId: S } },
     { id: 'p3b', time: 20, actorId: 'craft', throttle: 1, at: 'apoapsis' },
-    { id: 'p3', time: 20.01, actorId: 'craft', throttle: 0, at: 'speed', altitude: 0.004, phaseTarget: S },
+    {
+      id: 'p3',
+      time: 20.01,
+      actorId: 'craft',
+      throttle: 0,
+      at: 'speed',
+      altitude: 0.004,
+      phaseTarget: S,
+    },
   ],
 });
 const s = parseStage(structuredClone(raw));
@@ -43,7 +51,10 @@ for (let L = 0.02; L <= 0.6; L += 0.002) {
   if (r.status === 'won') wins.push(+L.toFixed(3));
 }
 console.log('wins', wins.join(' '));
-if (!wins.length) { await server.close(); process.exit(1); }
+if (!wins.length) {
+  await server.close();
+  process.exit(1);
+}
 const L0 = wins[Math.floor(wins.length / 2)];
 raw.referencePlans = [make(L0)];
 console.log('ref L', L0, execute(s, make(L0), true).time.toFixed(1));

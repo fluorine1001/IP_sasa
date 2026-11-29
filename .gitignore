@@ -1,6 +1,8 @@
 node_modules/
 dist/
 dist-workshop/
+dist-game/
+release-game/
 coverage/
 .env
 .env.*

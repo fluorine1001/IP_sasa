@@ -10,7 +10,9 @@
 
 ### 설치 파일 만들기 (관리자)
 
-**Actions → Release app → Run workflow**에서 버전(예: 1.0.0)을 넣으면 GitHub가 Windows·Mac·Linux 앱을 각각 빌드해 릴리스 페이지에 올립니다. 자기 운영체제용만 직접 만들려면 `npm run app:package`를 실행하고 `release/` 폴더를 봅니다.
+**Actions → Release game → Run workflow**에서 브랜치를 고르고 버전(예: 1.1.0)을 넣으면 GitHub가 Windows·Mac·Linux용 **게임 설치 파일**(제작소 제외)을 각각 빌드·점검해 릴리스 페이지에 올립니다. '초안으로 만들기'를 켜면 릴리스 페이지에서 Publish를 누를 때까지 공개되지 않습니다. 자기 운영체제용만 직접 만들려면 `npm run app:game`을 실행하고 `release-game/` 폴더를 봅니다. 게임판 점검은 `npm run check:game`입니다.
+
+제작소는 설치 파일에 들어 있지 않고 웹(https://ip-sasa-workshop.onrender.com/editor.html)에서 엽니다. 제작소까지 담은 개발용 앱은 `npm run app:package`(`release/`)로 만들 수 있습니다.
 
 코드 서명 인증서(유료)가 없어 처음 실행 때 경고가 나옵니다. Windows는 **추가 정보 → 실행**, Mac은 **오른쪽 클릭 → 열기**(최신 macOS는 시스템 설정 → 개인정보 보호 및 보안 → 그래도 열기)로 엽니다.
 

@@ -1,13 +1,20 @@
-# Builds the 아폴로 desktop app for Windows, macOS and Linux and publishes them
-# on a release page: Actions tab → "Release app" → Run workflow → version (e.g. 1.0).
+# Builds the 아폴로 game (the player edition: the game only, no workshop) for Windows,
+# macOS and Linux and publishes the installers on a release page.
+#   Actions tab → "Release game" → Run workflow → pick the branch, enter a version (e.g. 1.1.0).
+#   "draft" leaves the release unpublished until you press Publish on the release page.
 # Players download one file; nothing else is installed and no internet is needed to play.
-name: Release app
+# The stage workshop is not in these files: it runs online (see docs/free-hosting.md).
+name: Release game
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: '버전 (예: 1.0.0)'
+        description: '버전 (예: 1.1.0)'
         required: true
+      draft:
+        description: '초안으로 만들기 (공개 전 확인용)'
+        type: boolean
+        default: false
 permissions:
   contents: write
 jobs:
@@ -26,27 +33,27 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - name: Set the app version
+      - name: Set the game version
         shell: bash
         run: npm version "${{ inputs.version }}" --no-git-tag-version --allow-same-version
-      - name: Check the app opens and reaches a workshop server
+      - name: Check the game opens, plays and keeps saves
         if: runner.os == 'Linux'
-        run: xvfb-run -a npm run check:app
-      - name: Check the app opens and reaches a workshop server
+        run: xvfb-run -a npm run check:game
+      - name: Check the game opens, plays and keeps saves
         if: runner.os != 'Linux'
-        run: npm run check:app
-      - name: Build the app
-        run: npm run app:package
+        run: npm run check:game
+      - name: Build the game installers
+        run: npm run app:game
         env:
           # Unsigned build; signing needs paid certificates (see RUNNING.md).
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
       - uses: actions/upload-artifact@v4
         with:
-          name: app-${{ matrix.os }}
+          name: game-${{ matrix.os }}
           path: |
-            release/*.exe
-            release/*.dmg
-            release/*.AppImage
+            release-game/*.exe
+            release-game/*.dmg
+            release-game/*.AppImage
           if-no-files-found: error
   publish:
     needs: build
@@ -60,8 +67,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ inputs.version }}
+          DRAFT: ${{ inputs.draft && '--draft' || '' }}
         run: |
-          gh release create "v$VERSION" files/* \
+          gh release create "v$VERSION" files/* $DRAFT \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "아폴로 $VERSION" \
@@ -77,5 +85,6 @@ jobs:
 
           처음 실행할 때 서명되지 않은 앱이라는 경고가 나올 수 있습니다. Windows: **추가 정보 → 실행**. Mac: 앱을 **오른쪽 클릭 → 열기**.
 
-          게임은 인터넷 없이 실행됩니다. 스테이지 제작소(메뉴 → 스테이지 제작소, Ctrl+E)는 인터넷이 연결되면 공유 서버를 씁니다.
+          게임은 인터넷 없이 실행됩니다. 인터넷이 연결되면 공유 서버에 새로 공개된 임무도 함께 보입니다.
+          스테이지 제작소는 이 파일에 들어 있지 않으며 웹에서 엽니다: https://ip-sasa-workshop.onrender.com/editor.html
           NOTES

@@ -1,7 +1,16 @@
 // "궤도에서 내려오기": the lander starts in a circular orbit. It must first kill its orbital
 // (sideways) speed, turn upright while falling, then brake near the ground. Physics: an orbit
 // is falling while moving sideways fast enough; take the sideways speed away and it falls.
-import { server, template, fresh, grid, central, randomCheck, humanCheck, saveDraft } from './lib.mjs';
+import {
+  server,
+  template,
+  fresh,
+  grid,
+  central,
+  randomCheck,
+  humanCheck,
+  saveDraft,
+} from './lib.mjs';
 const t = await template(9);
 const raw = fresh(t, {
   title: '궤도에서 내려오기',
@@ -34,11 +43,25 @@ const make = ({ s1, h, s2 }) => ({
     { id: 'd3', time: 1.71, actorId: 'craft', throttle: 0, at: 'speed', altitude: s2, body: B },
   ],
 });
-const range = (a, b, s) => Array.from({ length: Math.round((b - a) / s) + 1 }, (_, i) => +(a + i * s).toFixed(4));
-const axes = { s1: range(0.0, 0.1, 0.01), h: range(0.01, 0.2, 0.01), s2: range(0.005, 0.06, 0.005) };
+const range = (a, b, s) =>
+  Array.from({ length: Math.round((b - a) / s) + 1 }, (_, i) => +(a + i * s).toFixed(4));
+const axes = {
+  s1: range(0.0, 0.1, 0.01),
+  h: range(0.01, 0.2, 0.01),
+  s2: range(0.005, 0.06, 0.005),
+};
 const wins = grid(raw, make, axes);
-console.log('wins', wins.length); const cnt=(k)=>{const m={};for(const w of wins)m[w.at[k]]=(m[w.at[k]]??0)+1;return JSON.stringify(m);}; console.log(cnt('s1'), cnt('h'), cnt('s2'));
-if (!wins.length) { await server.close(); process.exit(1); }
+console.log('wins', wins.length);
+const cnt = (k) => {
+  const m = {};
+  for (const w of wins) m[w.at[k]] = (m[w.at[k]] ?? 0) + 1;
+  return JSON.stringify(m);
+};
+console.log(cnt('s1'), cnt('h'), cnt('s2'));
+if (!wins.length) {
+  await server.close();
+  process.exit(1);
+}
 const c = central(wins, axes);
 console.log('central', c.at, 'room', c.room);
 raw.referencePlans = [c.plan];

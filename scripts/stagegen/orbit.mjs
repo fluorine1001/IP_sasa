@@ -1,4 +1,13 @@
-import { server, template, fresh, grid, central, randomCheck, humanCheck, saveDraft } from './lib.mjs';
+import {
+  server,
+  template,
+  fresh,
+  grid,
+  central,
+  randomCheck,
+  humanCheck,
+  saveDraft,
+} from './lib.mjs';
 const variants = {
   moonorbit: {
     title: '작은 달의 궤도',
@@ -39,15 +48,24 @@ const raw = fresh(base, { title: v.title, description: v.description, order: v.o
 raw.learning.briefing = v.briefing;
 if (v.body) Object.assign(raw.bodies[0], v.body, { estimateMu: v.body.mu });
 if (v.thrust) raw.rocket.parts[0].thrust = v.thrust;
-if (v.maxTime) { raw.rules.maxTime = v.maxTime; raw.goals[0].endTime = v.maxTime; if (raw.audit) raw.audit.timeLimit = v.maxTime; }
+if (v.maxTime) {
+  raw.rules.maxTime = v.maxTime;
+  raw.goals[0].endTime = v.maxTime;
+  if (raw.audit) raw.audit.timeLimit = v.maxTime;
+}
 const R = raw.bodies[0].radius;
 raw.spawn.position.x = R + 0.005;
 const g = raw.goals[0];
 if (g.display) Object.assign(g.display, { min: v.band[0], max: v.band[1] });
 const mid = (v.band[0] + v.band[1]) / 2;
 for (const ins of raw.learning.instruments ?? [])
-  if (ins.range) Object.assign(ins.range, { min: mid - (v.band[1] - v.band[0]) * 0.2, max: mid + (v.band[1] - v.band[0]) * 0.2 });
-const range = ([a, b, s]) => Array.from({ length: Math.round((b - a) / s) + 1 }, (_, i) => +(a + i * s).toFixed(4));
+  if (ins.range)
+    Object.assign(ins.range, {
+      min: mid - (v.band[1] - v.band[0]) * 0.2,
+      max: mid + (v.band[1] - v.band[0]) * 0.2,
+    });
+const range = ([a, b, s]) =>
+  Array.from({ length: Math.round((b - a) / s) + 1 }, (_, i) => +(a + i * s).toFixed(4));
 const axes = { V: range(v.V), D: range(v.D) };
 const ref = t.referencePlans[0];
 const make = ({ V, D }) => {

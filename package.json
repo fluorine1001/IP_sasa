@@ -1,6 +1,7 @@
 {
   "name": "apollo",
   "version": "0.1.0",
+  "repository": "github:fluorine1001/IP_sasa",
   "private": true,
   "type": "module",
   "description": "아폴로: 계획대로만 나는 로켓으로 푸는 2D 우주 퍼즐",
@@ -35,7 +36,9 @@
     "check:app": "vite build --config vite.workshop.config.ts --logLevel warn && node scripts/check-app.mjs",
     "audit:margins": "node scripts/audit-margins.mjs",
     "audit:regions": "node scripts/audit-regions.mjs",
-    "audit:recovery": "node scripts/audit-recovery.mjs"
+    "audit:recovery": "node scripts/audit-recovery.mjs",
+    "app:game": "vite build --config vite.game.config.ts --logLevel warn && electron-builder --config electron-builder.game.json --publish never",
+    "check:game": "vite build --config vite.game.config.ts --logLevel warn && node scripts/check-game.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.5.9",

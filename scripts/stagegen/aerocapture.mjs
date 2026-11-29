@@ -2,7 +2,16 @@
 // right depth lets air drag take away just enough speed to be captured into orbit, with no
 // braking burn. Too shallow and it flies past; too deep and it burns up or falls.
 // Physics: aerocapture / aerobraking.
-import { server, template, fresh, parseStage, execute, randomCheck, humanCheck, saveDraft } from './lib.mjs';
+import {
+  server,
+  template,
+  fresh,
+  parseStage,
+  execute,
+  randomCheck,
+  humanCheck,
+  saveDraft,
+} from './lib.mjs';
 const t = await template(9);
 const raw = fresh(t, {
   title: '대기로 붙잡히기',
@@ -10,27 +19,85 @@ const raw = fresh(t, {
   order: 25,
 });
 const body = raw.bodies[0];
-Object.assign(body, { name: '행성 네바', radius: 1, mu: 0.12, estimateMu: 0.12, color: '#6f8fb0', atmosphere: { height: 0.6, density: 1.2, scaleHeight: 0.15 } });
+Object.assign(body, {
+  name: '행성 네바',
+  radius: 1,
+  mu: 0.12,
+  estimateMu: 0.12,
+  color: '#6f8fb0',
+  atmosphere: { height: 0.6, density: 1.2, scaleHeight: 0.15 },
+});
 const part = raw.rocket.parts[0];
-Object.assign(part, { name: '탐사선', area: Number(process.env.AREA ?? 0.05), maxHeat: 3, maxQ: 3, fuelMass: 0.08, thrust: Number(process.env.THRUST ?? 0.05) });
+Object.assign(part, {
+  name: '탐사선',
+  area: Number(process.env.AREA ?? 0.05),
+  maxHeat: 3,
+  maxQ: 3,
+  fuelMass: 0.08,
+  thrust: Number(process.env.THRUST ?? 0.05),
+});
 const VY = Number(process.env.VY ?? 0.09);
 raw.spawn = { placed: true, position: { x: 6, y: 0 }, velocity: { x: -0.25, y: VY } };
-raw.rules = { ...raw.rules, launchLimit: 0, maneuverBudget: 0, maxTime: 60, timelineDuration: 30, commandLimits: { ignite: 1, stop: 1, turn: 1, separate: 0, deploy: 0, push: 0 } };
+raw.rules = {
+  ...raw.rules,
+  launchLimit: 0,
+  maneuverBudget: 0,
+  maxTime: 60,
+  timelineDuration: 30,
+  commandLimits: { ignite: 1, stop: 1, turn: 1, separate: 0, deploy: 0, push: 0 },
+};
 raw.camera = { x: 1.5, y: 0, zoom: 70 };
 raw.audit = { ...(raw.audit ?? {}), timeLimit: 60, samples: 256 };
 const B = body.id;
-const cmp = (metric, op, v) => ({ kind: 'compare', left: { kind: 'metric', metric, targetId: B }, operator: op, right: { kind: 'constant', value: v } });
-raw.goals = [{
-  ...t.goals[0],
-  title: '대기를 스친 뒤 알맞은 크기의 궤도에 붙잡히기',
-  condition: { kind: 'hold', duration: 1, child: { kind: 'all', children: [cmp('energy', 'lt', Number(process.env.EHI ?? -0.022)), cmp('energy', 'gt', Number(process.env.ELO ?? -0.04)), cmp('distance', 'gte', 1.7), cmp('radialSpeed', 'gt', 0)] } },
-  endTime: 60,
-}];
+const cmp = (metric, op, v) => ({
+  kind: 'compare',
+  left: { kind: 'metric', metric, targetId: B },
+  operator: op,
+  right: { kind: 'constant', value: v },
+});
+raw.goals = [
+  {
+    ...t.goals[0],
+    title: '대기를 스친 뒤 알맞은 크기의 궤도에 붙잡히기',
+    condition: {
+      kind: 'hold',
+      duration: 1,
+      child: {
+        kind: 'all',
+        children: [
+          cmp('energy', 'lt', Number(process.env.EHI ?? -0.022)),
+          cmp('energy', 'gt', Number(process.env.ELO ?? -0.04)),
+          cmp('distance', 'gte', 1.7),
+          cmp('radialSpeed', 'gt', 0),
+        ],
+      },
+    },
+    endTime: 60,
+  },
+];
 delete raw.goals[0].display;
 delete raw.goals[0].outcome;
 raw.learning = {
   instruments: [
-    { id: 'low', label: '가장 낮게 내려간 높이', value: { kind: 'metric', metric: 'altitude', targetId: B }, when: { kind: 'compare', left: { kind: 'metric', metric: 'time', targetId: '' }, operator: 'gte', right: { kind: 'constant', value: 0 } }, summary: 'min', range: { min: 0.2, max: 0.45, below: '너무 깊이(타거나 추락)', inside: '알맞게 스침', above: '너무 얕게(그냥 지나감)' } },
+    {
+      id: 'low',
+      label: '가장 낮게 내려간 높이',
+      value: { kind: 'metric', metric: 'altitude', targetId: B },
+      when: {
+        kind: 'compare',
+        left: { kind: 'metric', metric: 'time', targetId: '' },
+        operator: 'gte',
+        right: { kind: 'constant', value: 0 },
+      },
+      summary: 'min',
+      range: {
+        min: 0.2,
+        max: 0.45,
+        below: '너무 깊이(타거나 추락)',
+        inside: '알맞게 스침',
+        above: '너무 얕게(그냥 지나감)',
+      },
+    },
   ],
   cues: [],
   briefing:
@@ -51,12 +118,16 @@ const s = parseStage(structuredClone(raw));
 const res = [];
 for (let m = 0.15; m <= 0.35; m += 0.005) {
   const r = execute(s, mk(+m.toFixed(3)), true);
-  let low = 1e9; for (const f of r.frames) low = Math.min(low, Math.hypot(f.position.x, f.position.y) - 1);
+  let low = 1e9;
+  for (const f of r.frames) low = Math.min(low, Math.hypot(f.position.x, f.position.y) - 1);
   res.push(`${m.toFixed(3)}:${r.status === 'won' ? 'W' : r.reason?.slice(0, 6)}:${low.toFixed(2)}`);
 }
 console.log(res.join('  '));
 const wins = res.filter((x) => x.includes(':W:')).map((x) => +x.split(':')[0]);
-if (!wins.length) { await server.close(); process.exit(1); }
+if (!wins.length) {
+  await server.close();
+  process.exit(1);
+}
 const M = wins[Math.floor(wins.length / 2)];
 raw.referencePlans = [mk(M)];
 console.log('ref', M);

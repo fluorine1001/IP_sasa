@@ -1,6 +1,15 @@
 // "처음 올라가기": one launch burn, the craft coasts up into a height band and lingers at its
 // top. Physics: how high a vertical throw goes depends on its speed (energy).
-import { server, template, fresh, grid, central, randomCheck, humanCheck, saveDraft } from './lib.mjs';
+import {
+  server,
+  template,
+  fresh,
+  grid,
+  central,
+  randomCheck,
+  humanCheck,
+  saveDraft,
+} from './lib.mjs';
 const t = await template(2);
 const raw = fresh(t, {
   title: '처음 올라가기',
@@ -17,9 +26,20 @@ raw.learning = {
       id: 'peak',
       label: '가장 높이 올라간 곳',
       value: { kind: 'metric', metric: 'altitude', targetId: body },
-      when: { kind: 'compare', left: { kind: 'metric', metric: 'time', targetId: body }, operator: 'gte', right: { kind: 'constant', value: 0 } },
+      when: {
+        kind: 'compare',
+        left: { kind: 'metric', metric: 'time', targetId: body },
+        operator: 'gte',
+        right: { kind: 'constant', value: 0 },
+      },
       summary: 'max',
-      range: { min: lo, max: hi, below: '띠까지 못 올라감', inside: '띠 안에 도달', above: '띠보다 높이 올라감' },
+      range: {
+        min: lo,
+        max: hi,
+        below: '띠까지 못 올라감',
+        inside: '띠 안에 도달',
+        above: '띠보다 높이 올라감',
+      },
     },
   ],
   cues: [],
@@ -34,8 +54,18 @@ raw.goals = [
       child: {
         kind: 'all',
         children: [
-          { kind: 'compare', left: { kind: 'metric', metric: 'altitude', targetId: body }, operator: 'gte', right: { kind: 'constant', value: lo } },
-          { kind: 'compare', left: { kind: 'metric', metric: 'altitude', targetId: body }, operator: 'lte', right: { kind: 'constant', value: hi } },
+          {
+            kind: 'compare',
+            left: { kind: 'metric', metric: 'altitude', targetId: body },
+            operator: 'gte',
+            right: { kind: 'constant', value: lo },
+          },
+          {
+            kind: 'compare',
+            left: { kind: 'metric', metric: 'altitude', targetId: body },
+            operator: 'lte',
+            right: { kind: 'constant', value: hi },
+          },
         ],
       },
     },
@@ -44,7 +74,12 @@ raw.goals = [
   },
 ];
 delete raw.goals[0].outcome;
-raw.rules = { ...raw.rules, maxTime: 30, timelineDuration: 20, commandLimits: { ignite: 1, stop: 1, turn: 1, separate: 0, push: 0 } };
+raw.rules = {
+  ...raw.rules,
+  maxTime: 30,
+  timelineDuration: 20,
+  commandLimits: { ignite: 1, stop: 1, turn: 1, separate: 0, push: 0 },
+};
 const axes = { V: Array.from({ length: 81 }, (_, i) => +(0.2 + i * 0.005).toFixed(3)) };
 const make = ({ V }) => ({ impulses: [], launch: { x: 1, y: 0 }, launchDv: V, engineCommands: [] });
 const wins = grid(raw, make, axes);

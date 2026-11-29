@@ -1,4 +1,13 @@
-import { server, template, fresh, grid, central, randomCheck, humanCheck, saveDraft } from './lib.mjs';
+import {
+  server,
+  template,
+  fresh,
+  grid,
+  central,
+  randomCheck,
+  humanCheck,
+  saveDraft,
+} from './lib.mjs';
 const variants = {
   moon: {
     title: '달에 내려앉기',

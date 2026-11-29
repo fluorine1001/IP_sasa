@@ -43,7 +43,6 @@ test('recorded planning and signed cut measurements fit both desktop sizes', asy
   await page.screenshot({ path: 'test-results/screens/puzzle-observations-1920.png' });
   await page.locator('#close-notes').click();
   await page.getByRole('button', { name: '제작소로 돌아가기' }).click();
-  await page.getByText('설계 검사·공개 준비', { exact: true }).click();
   await page.getByText('성공 폭 · 입력 결합 점검', { exact: true }).click();
   // Mission 5 is a known margin debt (data/margin-debt.json): the review reports, never hides.
   await expect(page.locator('#audit')).toContainText(/5% (통과|미달)/, { timeout: 45000 });

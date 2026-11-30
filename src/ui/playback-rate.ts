@@ -1,4 +1,4 @@
-import { readSaved, writeSaved } from '../../app/core';
+import { readSaved, writeSaved } from '../app/core';
 /** Speed is set on a continuous slider between these ends (log scale: 1× in the middle). */
 export const RATE_MIN = 0.25;
 export const RATE_MAX = 16;

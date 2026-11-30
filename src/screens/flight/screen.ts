@@ -23,7 +23,7 @@ import {
   clampRate,
   RATE_MIN,
   RATE_MAX,
-} from './playback';
+} from '../../ui/playback-rate';
 import { craftCenter } from '../../world/craft-center';
 import { actorDiagram } from './engine-bench';
 import './base.css';

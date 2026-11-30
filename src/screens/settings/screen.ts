@@ -10,7 +10,7 @@ import {
   rateText,
   RATE_MIN,
   RATE_MAX,
-} from '../flight/playback';
+} from '../../ui/playback-rate';
 
 /**
  * Settings, sorted the way games sort them: 화면 · 소리 · 조작 · 접근성 · 데이터.

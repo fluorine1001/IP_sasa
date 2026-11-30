@@ -1241,7 +1241,8 @@
     .game-ui .flight-deck #program-toggle .control-label {
       font-size: var(--fs-1);
     }
-    .game-ui .flight-deck button {
+    .game-ui .flight-deck button,
+    .game-ui #command-popover button {
       min-height: 40px;
     }
     .game-ui #timeline-palette [data-tool] {

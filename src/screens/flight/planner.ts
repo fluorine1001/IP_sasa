@@ -92,6 +92,9 @@ export function timelinePlanner(
   const track = root.querySelector<HTMLElement>('#timeline-track')!;
   const palette = root.querySelector<HTMLElement>('#timeline-palette')!;
   const popup = root.querySelector<HTMLElement>('#command-popover')!;
+  // The card is an opened panel, not part of the console: it lives at the app's top level so
+  // it layers with the other opened panels above every base panel (src/ui/layer-order.ts).
+  (popup.closest<HTMLElement>('#app') ?? document.body).append(popup);
   // The card's lead: a console cable from the card down to the chip it edits, so which
   // reservation the card belongs to reads at a glance.
   const lead = document.createElement('div');

@@ -4,14 +4,15 @@
     position: fixed;
     inset: 0;
     pointer-events: none;
-    z-index: 12;
+    /* Above every panel the layer order raises (src/ui/layer-order.ts). */
+    z-index: 1000;
   }
   #training-spotlight[hidden] {
     display: none;
   }
   #training-panel {
     position: fixed;
-    z-index: 13;
+    z-index: 1001;
     width: min(400px, calc(100vw - 16px));
     height: auto;
     max-height: min(480px, calc(100dvh - 16px));

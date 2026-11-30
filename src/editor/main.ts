@@ -1,5 +1,6 @@
 import '../ui/game-style';
 import './manual-flight.css';
+import { installLayerOrder } from '../ui/layer-order';
 import { inertialScroll } from '../app/inertial-scroll';
 import { editorScreen } from './screen';
 import { playScreen } from '../screens/flight/screen';
@@ -33,6 +34,7 @@ const settings = readSaved<Settings>('orbit-settings-v1', {
 });
 let current: Screen | undefined;
 const container = document.querySelector<HTMLElement>('#app')!;
+installLayerOrder(container);
 let workshop: { host: HTMLElement; screen: Screen } | undefined;
 let manual: { host: HTMLElement; screen: Screen; identity: string } | undefined;
 let generation = 0;

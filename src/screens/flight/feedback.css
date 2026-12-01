@@ -71,8 +71,31 @@
     animation: monitor-roll 5s linear infinite;
   }
   #replay-monitor .monitor-noise {
-    opacity: 0.19;
+    opacity: 0.32;
+    mix-blend-mode: screen;
     animation: monitor-grain 0.22s steps(2) infinite;
+  }
+  /* Scan lines a monitor shows: dark rows with a faint bright edge, visible on the dark map. */
+  #replay-monitor::after {
+    background:
+      repeating-linear-gradient(transparent 0 2px, #0000004d 2px 3px, #ffffff0a 3px 4px),
+      radial-gradient(ellipse at center, transparent 55%, #00000073 100%);
+    animation: monitor-flicker 3.7s steps(1) infinite;
+  }
+  @keyframes monitor-flicker {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    47% {
+      opacity: 0.86;
+    }
+    48% {
+      opacity: 1;
+    }
+    81% {
+      opacity: 0.92;
+    }
   }
   @keyframes monitor-roll {
     from {
@@ -94,11 +117,13 @@
     }
   }
   .reduced-motion #replay-monitor::before,
+  .reduced-motion #replay-monitor::after,
   .reduced-motion .monitor-noise {
     animation: none;
   }
   @media (prefers-reduced-motion: reduce) {
     #replay-monitor::before,
+    #replay-monitor::after,
     #replay-monitor .monitor-noise {
       animation: none;
     }

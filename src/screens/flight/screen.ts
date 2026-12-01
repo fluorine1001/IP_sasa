@@ -805,6 +805,7 @@ ${training ? '<aside id="training-panel" aria-label="통합 훈련 안내"></asi
 ${controlButton('exit', 'back', '임무 나가기', 'mission-exit with-label')}
 <aside class="resources panel"><div id="mode"></div><div id="flight-readouts" class="flight-readouts"></div><div id="initial-output" class="initial-output"></div><label class="resource-row"><span id="fuel-label">연료</span><output id="fuel-value" class="meter-value"></output><meter id="fuel" min="0" max="${stage.rules.maneuverBudget}" value="${stage.rules.maneuverBudget}"></meter></label><label id="pad-reading" class="resource-row"><span>표면 중력</span><output id="pad-gravity-value" class="meter-value"></output><meter id="pad-gravity" min="0" max="1" aria-label="발사대 중력계"></meter></label></aside>
 <div id="flight-status" class="sr-only" role="status" aria-live="polite"></div>
+<div id="replay-monitor" hidden aria-hidden="true"><div class="monitor-noise"></div><div class="monitor-label">▶ 재생 <span id="monitor-time"></span></div></div>
 <footer class="flight-deck panel" aria-label="지상 관제석"><div class="dock-toolbar">
 <div class="dock-plan-tools"><div id="dock-plan"></div></div>
 <div class="dock-transport"><div id="dock-replay"></div>${controlButton('pause', 'pause', '시간 정지')}${controlButton('skip', 'skip', '끝까지 바로 비행 (E)')}<label id="rate" class="rate-inline" title="재생 속도 (끌어서 연속 조절, 1·4 키)"><span class="rate-name">배속</span><input id="rate-range" type="range" min="${Math.log2(RATE_MIN)}" max="${Math.log2(RATE_MAX)}" step="0.01" value="${positionOf(speed)}" aria-label="재생 속도"><output id="rate-value">${rateText(speed)}</output></label>${controlButton('follow', 'follow', '시점 · 본체')}</div>
@@ -1621,6 +1622,11 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight with-label')}
         replayPlaying ? '다시보기 일시정지' : '다시보기 재생',
       );
       el('pad-reading').hidden = true;
+      // A recorded flight is watched as on a monitor: grain, scan lines, a rolling band
+      // (user, 2026-12-01: restore the monitor look; removed by mistake on 11-20).
+      el('replay-monitor').hidden = false;
+      el('monitor-time').textContent =
+        trials[replayIndex].number + '차 · ' + replayCursor.toFixed(2) + '초';
       (el('pause') as HTMLButtonElement).hidden = true;
       (el('abort') as HTMLButtonElement).hidden = true;
       (el('launch') as HTMLButtonElement).disabled = true;
@@ -1740,6 +1746,7 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight with-label')}
     launch.disabled = (!!run && !ended) || errors.length > 0;
     launch.title = errors[0] ?? '발사';
     (el('abort') as HTMLButtonElement).hidden = ended || !run;
+    el('replay-monitor').hidden = true;
     if (!stage.rocket || !run)
       // Screen-reader status only (visually hidden).
       el('hint').textContent = run

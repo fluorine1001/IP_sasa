@@ -304,6 +304,54 @@ export function playScreen(app: App, args: PlayArgs, session?: FlightSession): S
     eventsMemo = { key, value };
     return value;
   }
+  /** The plan's estimates as drawn at the moment of launch (see start()). */
+  let launchEstimates: Record<string, number> = {};
+  /** When the launch itself starts in a flight's record: at once, or when a held launch's
+   *  window opens. (`firedAt.launch` of a rocket is the end of its launch burn.) */
+  function launchStart(p: typeof plan, firedAt: Record<string, number> | undefined) {
+    if (!p.launchHold || !stage.launchBodyId) return 0;
+    return firedAt?.[stage.rocket ? 'launch:hold' : 'launch'];
+  }
+  /** Where every reservation will really act, from flying the plan here, in slices between
+   *  frames (a long mission takes a few hundred ms). The calculator's estimate is only an
+   *  approximation, so chips drawn from it jumped when the flight started (user, 2026-12-02);
+   *  once this is done the planning timeline shows the flight's own times. */
+  let exact: { key: string; run: Run; until: number; firedAt?: Record<string, number> } | undefined;
+  function exactTimes(budgetMs: number) {
+    const key = JSON.stringify(plan);
+    if (exact?.key !== key) {
+      try {
+        exact = {
+          key,
+          run: createRun(stage, structuredClone(plan)),
+          until: planningTimeLimit(stage),
+        };
+      } catch {
+        exact = undefined;
+        return undefined;
+      }
+    }
+    const e = exact;
+    if (e.firedAt) return e.firedAt;
+    const stop = performance.now() + budgetMs;
+    try {
+      while (
+        (e.run.status === 'running' || e.run.status === 'impact') &&
+        e.run.time < e.until - 1e-9
+      ) {
+        tick(e.run, stage, WORLD_STEP, stage.objects, false, false);
+        if (performance.now() > stop) return undefined;
+      }
+    } catch {
+      /* a plan the engine refuses: keep the calculator's estimate */
+    }
+    e.firedAt = { ...(e.run.firedAt ?? {}) };
+    const start = launchStart(plan, e.firedAt);
+    if (start === undefined) delete e.firedAt.launch;
+    else e.firedAt.launch = start;
+    updateHud();
+    return e.firedAt;
+  }
   function planEstimates() {
     const out: Record<string, number> = {};
     try {
@@ -326,6 +374,9 @@ export function playScreen(app: App, args: PlayArgs, session?: FlightSession): S
     for (const c of plan.engineCommands ?? [])
       if (c.at === 'after' && c.ref && out[c.ref] !== undefined && out[c.id] === undefined)
         out[c.id] = out[c.ref] + (c.delay ?? 0);
+    // Once the plan has been flown here, every reservation sits where it will really act.
+    const flown = exact?.key === JSON.stringify(plan) ? exact.firedAt : undefined;
+    if (flown) Object.assign(out, flown);
     return out;
   }
   /** Panels over the map, refreshed a few times a second: map labels stay out of them. */
@@ -1062,8 +1113,11 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight with-label')}
             plan: trial.flightPlan,
             scheduled: trial.scheduledPlan,
             applied: new Set(trial.appliedIds),
-            // Each reservation drawn where it acted in that flight.
-            estimates: { ...trial.firedAt },
+            // Each reservation drawn where it acted in that flight; the launch where it began.
+            estimates: {
+              ...trial.firedAt,
+              launch: launchStart(trial.flightPlan, trial.firedAt) ?? 0,
+            },
             time: replayCursor,
             recordedEnd: trial.duration,
             playing: replayPlaying,
@@ -1084,7 +1138,13 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight with-label')}
             ended,
             known: !run ? repeatsUntil() : undefined,
             flightEvents: !run ? flightEvents() : undefined,
-            estimates: run ? { ...run.firedAt } : planEstimates(),
+            estimates: run
+              ? {
+                  ...launchEstimates,
+                  ...run.firedAt,
+                  launch: launchStart(run.plan, run.firedAt) ?? launchEstimates.launch ?? 0,
+                }
+              : planEstimates(),
             record: run
               ? {
                   number: trials.length + 1,
@@ -1796,6 +1856,10 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight with-label')}
     }
     timeline.close();
     cancelDrag();
+    // Where each reservation was drawn before launch: in flight it stays there until it acts
+    // (user, 2026-12-02: chips must not jump when the flight starts).
+    exactTimes(Infinity);
+    launchEstimates = planEstimates();
     run = createRun(stage, plan, probe);
     run.recordSeries = true;
     fastUntil = trials.length ? (firstChangeTime(trials.at(-1)!.scheduledPlan, plan) ?? 0) : 0;
@@ -2205,6 +2269,8 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight with-label')}
       if (keys.has('KeyD')) camera.x += (dt * 260) / camera.zoom;
       if (keys.has('KeyW')) camera.y += (dt * 260) / camera.zoom;
       if (keys.has('KeyS')) camera.y -= (dt * 260) / camera.zoom;
+      // While planning, fly the plan a little each frame to learn its real timings.
+      if (!run && replayIndex < 0) exactTimes(6);
       if (replayIndex >= 0) {
         const trial = trials[replayIndex];
         if (replayPlaying && !document.hidden) {

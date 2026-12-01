@@ -194,12 +194,26 @@ export function flightTimeline(
     const lastTime = Math.max(0, ...programEvents(plan).map((e) => e.time));
     const viewportKey = JSON.stringify(state.scheduled ?? plan);
     if (state.phase !== phase) {
+      // A replay keeps the scale the plan was drawn at, widened once (not step by step) only
+      // when the recorded flight ran past it, so the whole flight can be scrubbed.
       if (state.phase === 'replay')
-        viewDuration = viewports.get(viewportKey) ?? Math.max(timelineDuration(stage), lastTime);
+        viewDuration = Math.min(
+          limit,
+          Math.max(
+            viewports.get(viewportKey) ?? Math.max(timelineDuration(stage), lastTime),
+            state.recordedEnd ?? 0,
+          ),
+        );
       phase = state.phase;
     }
     if (state.phase === 'plan') {
       viewDuration = Math.min(limit, Math.max(viewDuration, lastTime));
+      viewports.set(viewportKey, viewDuration);
+    } else if (state.phase === 'flight') {
+      // A live flight keeps the planning scale: the chips stay exactly where they were placed
+      // (user, 2026-12-02). Past the end of the view the playhead waits at the right edge and
+      // its tag keeps counting; the replay shows the whole flight.
+      viewDuration = Math.max(viewDuration, lastTime);
       viewports.set(viewportKey, viewDuration);
     } else {
       viewDuration = Math.max(viewDuration, lastTime);
@@ -250,9 +264,9 @@ export function flightTimeline(
           const chipWidth =
             (compact ? 30 : 36) +
             (compact ? 0 : textWidth(text.word)) +
-            (text.value ? textWidth(text.value) + (compact ? 0 : 5) : 0) +
-            // Room for the tick a performed command gets in flight and replay.
-            (state.phase === 'plan' ? 0 : 12);
+            (text.value ? textWidth(text.value) + (compact ? 0 : 5) : 0);
+          // The same width in every phase: a performed command's tick is a badge on the
+          // corner, not extra text, so lanes pack the same before and after launch (2026-12-02).
           const at = state.estimates?.[e.id] ?? e.time;
           const x = Math.min(1, at / duration) * width,
             flip = x + chipWidth > width;

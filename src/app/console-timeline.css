@@ -268,10 +268,24 @@
     opacity: 0.5;
     box-shadow: none;
   }
+  /* The tick is a badge on the chip's corner, so a chip keeps its width (and the lanes their
+     packing) from planning into flight (2026-12-02). */
   body.game-ui .flight-deck #flight-timeline .timeline-event.executed::after {
     content: '✓';
-    margin-left: 1px;
+    position: absolute;
+    top: -7px;
+    right: -6px;
+    display: grid;
+    place-items: center;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: var(--green-200, #8ef07a);
+    color: #0f1114;
+    font-size: 10px;
     font-weight: 900;
+    line-height: 1;
+    box-shadow: 0 0 0 2px #0f1114;
   }
   body.game-ui .flight-deck #flight-timeline[data-phase='flight'] .timeline-event,
   body.game-ui .flight-deck #flight-timeline[data-phase='replay'] .timeline-event {

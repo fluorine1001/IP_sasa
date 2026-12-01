@@ -1,5 +1,6 @@
-import { setRange } from './helpers';
-import { test, expect } from '@playwright/test';
+import { enterPlan, openMission, setRange } from './helpers';
+import { test, expect, type Page } from '@playwright/test';
+import { readFileSync, readdirSync } from 'node:fs';
 test('예약 표식의 시각 축과 아이콘 비율은 계획·비행·재생에서 유지한다', async ({ page }) => {
   await page.goto('/');
   await page.locator('#tutorials').click();
@@ -33,4 +34,51 @@ test('예약 표식의 시각 축과 아이콘 비율은 계획·비행·재생�
   await page.locator('#notes').click();
   await page.locator('[data-trial-replay="0"]').click();
   expect(await shape()).toEqual(before);
+});
+
+// User, 2026-12-02: chips sat in one place before launch and in another during the flight.
+// A chip matched to a flight moment is now drawn where the flight will really act (the plan
+// is flown here before launch), lanes pack the same in every phase (the done tick is a corner
+// badge), and a live flight keeps the planning scale.
+const chips = (page: Page) =>
+  page.evaluate(() =>
+    Object.fromEntries(
+      [...document.querySelectorAll<HTMLElement>('.timeline-event')].map((e) => {
+        const r = e.getBoundingClientRect();
+        return [e.dataset.event!, [Math.round(r.left), Math.round(r.top), Math.round(r.width)]];
+      }),
+    ),
+  );
+test('예약 칩은 발사 전과 비행 중 같은 자리·줄·너비에 있다 (순간에 맞춘 예약 포함)', async ({
+  page,
+}) => {
+  test.setTimeout(120000);
+  const stage = readdirSync('data/stages')
+    .map((f) => JSON.parse(readFileSync('data/stages/' + f, 'utf8')))
+    .find((s) => s.title === '올라가기와 옆으로 밀기');
+  await page.goto('/');
+  await page.locator('#start').click();
+  await openMission(page, stage.id);
+  await enterPlan(page, stage, stage.referencePlans[0]);
+  if (await page.locator('[data-close]').isVisible()) await page.locator('[data-close]').click();
+  // The apoapsis-matched ignition is drawn where the flown plan reaches apoapsis.
+  await expect
+    .poll(() =>
+      page
+        .locator('.timeline-event.matched')
+        .first()
+        .evaluate((e) => parseFloat((e as HTMLElement).style.left)),
+    )
+    .toBeGreaterThan(20);
+  const before = await chips(page);
+  await page.locator('#launch').click();
+  await setRange(page, '#rate-range', '3');
+  // Mid flight, past the matched ignition and past the end of the planning view.
+  await expect
+    .poll(async () => parseFloat((await page.locator('#timeline-clock').textContent()) ?? '0'), {
+      timeout: 60000,
+    })
+    .toBeGreaterThan(30);
+  await page.locator('#pause').click();
+  expect(await chips(page)).toEqual(before);
 });

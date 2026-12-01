@@ -142,8 +142,15 @@ export function tutorialLesson(
       last = key;
       root.querySelector('#training-progress')!.textContent =
         Math.min(done.size + (current ? 1 : 0), steps.length) + ' / ' + steps.length;
+      // A long lesson is told in parts: the current part's name and place in it, and dots
+      // for that part only, so the guide never shows a wall of steps at once.
+      const part = current?.part;
+      const inPart = part ? steps.filter((s) => s.part === part) : steps;
+      const partLine = part
+        ? `<span class="training-part">${escape(part)} · ${inPart.indexOf(current) + 1}/${inPart.length}</span>`
+        : '';
       root.querySelector('#training-current')!.innerHTML = current
-        ? `<b>${escape(current.label)}</b>${current.detail ? `<p>${escape(current.detail)}</p>` : ''}`
+        ? `${partLine}<b>${escape(current.label)}</b>${current.detail ? `<p>${escape(current.detail)}</p>` : ''}`
         : `<b>모든 단계를 마쳤습니다</b><p>${escape(stage.tutorial?.objective ?? '')}</p>`;
       // Only the step after this one, so the path ahead is known without a wall of text.
       const after = current
@@ -152,11 +159,14 @@ export function tutorialLesson(
       root.querySelector('#training-upnext')!.textContent = after ? '다음 · ' + after.label : '';
       root.querySelector('#training-tasks')!.innerHTML = steps
         .map(
-          (s) =>
+          (s, i) =>
+            (s.part && s.part !== steps[i - 1]?.part
+              ? `<li class="training-part-head" aria-hidden="true">${escape(s.part)}</li>`
+              : '') +
             `<li data-training-step="${escape(s.id)}" class="${done.has(s.id) ? 'complete' : s.id === currentId ? 'current' : ''}">${escape(s.label)}</li>`,
         )
         .join('');
-      root.querySelector('#training-dots')!.innerHTML = steps
+      root.querySelector('#training-dots')!.innerHTML = inPart
         .map(
           (s) =>
             `<i class="${done.has(s.id) ? 'complete' : s.id === currentId ? 'current' : ''}" title="${escape(s.label)}"></i>`,

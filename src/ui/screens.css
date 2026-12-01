@@ -518,10 +518,11 @@
   body.game-ui .tutorial-hub .tutorial-grid {
     max-width: 640px;
   }
-  /* The course of nine lessons: three across on a wide screen, with air between them. */
+  /* The course of two lessons: side by side on a wide screen, one above the other on a
+     narrow one. */
   body.game-ui .tutorial-hub .tutorial-grid.tutorial-course {
     max-width: 1040px;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
     gap: 16px;
   }
 

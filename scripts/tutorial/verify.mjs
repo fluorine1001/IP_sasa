@@ -23,7 +23,9 @@ for (const f of readdirSync('data/stages')) {
   const r = execute(s, ref),
     d = execute(s, start);
   const missing = s.tutorial.steps
-    .filter((st) => st.check && 'plan' in st.check && !planHas(st.check.plan, ref, start))
+    .filter(
+      (st) => st.check && 'plan' in st.check && !st.passing && !planHas(st.check.plan, ref, start),
+    )
     .map((st) => st.id);
   const ok = r.status === 'won' && d.status !== 'won' && !missing.length;
   if (!ok) bad++;

@@ -75,7 +75,6 @@
     padding: 0;
     max-width: 1080px;
     gap: 14px;
-    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
   }
   .tutorial-course > li {
     display: grid;
@@ -92,7 +91,7 @@
     grid-column: 2;
   }
   .tutorial-course .tutorial-number {
-    grid-row: span 3;
+    grid-row: span 4;
     font-size: var(--fs-4, 26px);
     line-height: 1;
     opacity: 0.85;
@@ -123,6 +122,26 @@
   }
   .tutorial-course .tutorial-card.done .tutorial-status {
     color: var(--green-400, #7fc47f);
+  }
+  .tutorial-course .tutorial-parts {
+    margin: 6px 0 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 4px;
+    font-size: var(--fs-1);
+    line-height: 1.4;
+    color: var(--n-200);
+  }
+  .tutorial-course .tutorial-parts li::before {
+    content: '';
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin: 0 8px 2px 0;
+    border-radius: 50%;
+    background: var(--amber, #f4cf84);
+    opacity: 0.7;
   }
   .tutorial-course .tutorial-stamp {
     display: none;

@@ -301,6 +301,14 @@
   #training-dots i.current {
     background: var(--amber, #f4cf84);
   }
+  /* Which part of the lesson this step is in: a small amber line above the step. */
+  #training-panel #training-current .training-part {
+    display: block;
+    margin: 0 0 4px;
+    font-size: var(--fs-1);
+    letter-spacing: 0.04em;
+    color: var(--t-accent, #ffd36b);
+  }
   #training-panel #training-current b {
     font-size: var(--fs-3, 19px);
     line-height: 1.35;
@@ -341,6 +349,16 @@
     font-size: var(--fs-1);
     line-height: 1.5;
     color: var(--n-200);
+  }
+  /* Not a list item, so the steps keep their own numbers (1, 2, 3 … across the parts). */
+  #training-panel ol.training-steps li.training-part-head {
+    display: block;
+    margin: 12px 0 6px -1.4em;
+    list-style: none;
+    color: var(--t-accent, #ffd36b);
+  }
+  #training-panel ol.training-steps li.training-part-head:first-child {
+    margin-top: 0;
   }
   #training-panel ol.training-steps li.complete {
     color: var(--green-400, #7fc47f);

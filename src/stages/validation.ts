@@ -42,7 +42,8 @@ export function issues(stage: Stage, allowIncomplete = false): string[] {
       !t.objective?.trim() ||
       !Array.isArray(t.steps) ||
       !t.steps.length ||
-      t.steps.length > 24 ||
+      // Two lessons hold every control (2026-12-01), told in parts: up to 40 steps each.
+      t.steps.length > 40 ||
       new Set(t.steps.map((step) => step.id)).size !== t.steps.length ||
       t.steps.some(
         (step) =>
@@ -54,6 +55,8 @@ export function issues(stage: Stage, allowIncomplete = false): string[] {
             (typeof step.target !== 'string' ||
               step.target.length > 240 ||
               /[<>{}]/.test(step.target))) ||
+          (step.part !== undefined && (typeof step.part !== 'string' || step.part.length > 40)) ||
+          (step.passing !== undefined && typeof step.passing !== 'boolean') ||
           (step.check !== undefined &&
             (typeof step.check !== 'object' ||
               Object.keys(step.check).length !== 1 ||

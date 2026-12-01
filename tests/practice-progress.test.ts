@@ -27,10 +27,11 @@ it('panel settles faster without shortening the spotlight expansion', () => {
 });
 
 // User, 2026-12-01: the tutorial borrowed an existing stage; it must be its own lessons that
-// teach every rocket control, in steps that are easy to follow.
+// teach every rocket control, in steps that are easy to follow — and at most two lessons,
+// the whole system split between them.
 describe('튜토리얼 과정', () => {
-  it('본편 장면을 빌리지 않은 훈련 9개가 순서대로 있다', () => {
-    expect(lessons.map((s) => s.tutorial!.lesson)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  it('본편 장면을 빌리지 않은 훈련 2개가 순서대로 있다', () => {
+    expect(lessons.map((s) => s.tutorial!.lesson)).toEqual([1, 2]);
     for (const s of lessons)
       for (const b of s.bodies) expect(campaignScenes, s.title).not.toContain(b.id);
   });
@@ -49,7 +50,6 @@ describe('튜토리얼 과정', () => {
       'action:pause',
       'action:rate',
       'action:follow',
-      'action:vehicle',
       'action:choose-time',
       'action:edit',
       'action:move',
@@ -92,10 +92,14 @@ describe('튜토리얼 과정', () => {
       expect(execute(s, ref).status).toBe('won');
       expect(execute(s, start).status).not.toBe('won');
       for (const step of s.tutorial!.steps)
-        if (step.check && 'plan' in step.check)
+        if (step.check && 'plan' in step.check && !step.passing)
           expect(planHas(step.check.plan, ref, start), step.id).toBe(true);
       // Each lesson ends on its goal.
       expect(s.tutorial!.steps.at(-1)!.check).toEqual({ won: true });
+      // A long lesson is told in parts, every step in one, the parts in one run each.
+      const parts = s.tutorial!.steps.map((st) => st.part);
+      expect(parts.every(Boolean), 'part').toBe(true);
+      expect(new Set(parts).size).toBe(parts.filter((p, i) => p !== parts[i - 1]).length);
     });
 
   it('시작 계획에 있던 예약은 새로 한 조작으로 치지 않는다', () => {

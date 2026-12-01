@@ -151,6 +151,11 @@ export type TutorialStep = {
   detail?: string;
   target?: string;
   check?: { action: string } | { plan: string } | { flight: string } | { won: true };
+  /** The part of the lesson this step belongs to ("1부 · 계획 다루기"), shown above it. */
+  part?: string;
+  /** A plan check met on the way to a later step (a new cut starts as a burn length and
+   *  then becomes an orbit-height cut): the finished plan need not still meet it. */
+  passing?: boolean;
 };
 export type Stage = {
   version: 2;

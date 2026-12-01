@@ -1,4 +1,14 @@
-import { controls, escape, readSaved, writeSaved, type App, type Screen } from '../../app/core.ts';
+import {
+  backdrop,
+  controls,
+  escape,
+  prepare,
+  readSaved,
+  writeSaved,
+  type App,
+  type Screen,
+} from '../../app/core.ts';
+import { backKey } from '../../ui/console-sheet';
 import type { Stage } from '../../app/core.ts';
 import './hub.css';
 
@@ -11,11 +21,18 @@ export function lessonOrder(stages: Stage[]) {
   );
 }
 
-/** The parts of a lesson ("1부 · 계획 다루기" …), in order, for its course card. */
+/** The parts of a lesson ("1부 · 계획 다루기" …) with their step counts, for its card. */
 function partsList(stage: Stage) {
-  const parts = [...new Set((stage.tutorial?.steps ?? []).map((s) => s.part).filter(Boolean))];
-  return parts.length
-    ? `<ol class="tutorial-parts">${parts.map((p) => `<li>${escape(p!)}</li>`).join('')}</ol>`
+  const counts = new Map<string, number>();
+  for (const step of stage.tutorial?.steps ?? [])
+    if (step.part) counts.set(step.part, (counts.get(step.part) ?? 0) + 1);
+  return counts.size
+    ? `<ol class="tutorial-parts">${[...counts]
+        .map(([part, n]) => {
+          const [no, name] = part.split(' · ');
+          return `<li><b>${escape(name ?? part)}</b><span>${escape(no)} · ${n}단계</span></li>`;
+        })
+        .join('')}</ol>`
     : '';
 }
 
@@ -51,15 +68,16 @@ export function tutorialsScreen(app: App): Screen {
     const lessons = lessonOrder(app.tutorials);
     const nextIndex = lessons.findIndex((s) => !completed.has(s.id));
     const done = lessons.filter((s) => completed.has(s.id)).length;
-    app.root.innerHTML = `<main class="menu-sheet wide tutorial-hub"><span class="eyebrow">훈련</span><h1>튜토리얼</h1><p class="tutorial-intro">게임의 조작을 모두 직접 해 보는 두 훈련입니다. 엔진 로켓 하나로 계획과 비행을, 엔진 없는 냉가스 기체로 발사 시점과 비행 기록을 익힙니다. 안내가 다음에 할 조작을 하나씩 가리킵니다.</p><p class="tutorial-count">${done} / ${lessons.length} 수료</p><ol class="tutorial-grid tutorial-course">${lessons
+    // The settings screen's console sheet (2026-12-01): the two lessons side by side, each a
+    // sunk plate listing its parts.
+    app.root.innerHTML = `<canvas class="space" aria-hidden="true"></canvas><main class="menu-sheet cs-sheet tutorial-hub"><header class="cs-head"><h1>튜토리얼</h1><p class="cs-meta tutorial-count"><b>${done} / ${lessons.length}</b>수료</p>${nextIndex >= 0 ? `<button id="continue" class="ui-btn primary cs-action">${done ? '이어서 훈련' : '첫 훈련 시작'}</button>` : ''}${backKey()}</header><div class="tutorial-main"><p class="tutorial-intro">게임의 조작을 모두 직접 해 보는 두 훈련입니다. 안내가 다음에 할 조작을 하나씩 가리킵니다.</p><ol class="tutorial-grid tutorial-course">${lessons
       .map((stage, i) => {
         const isDone = completed.has(stage.id),
           isNext = i === nextIndex;
-        return `<li><button class="tutorial-card ${isDone ? 'done' : ''} ${isNext ? 'next' : ''}" data-lesson="${i}" data-stage="${stage.id}"><span class="tutorial-number">${stage.tutorial?.lesson ?? i + 1}</span><strong>${escape(stage.title)}</strong><span class="tutorial-objective">${escape(stage.tutorial?.summary ?? stage.description).replaceAll(' · ', '\u00a0· ')}</span>${partsList(stage)}${isDone || isNext ? `<span class="tutorial-status">${isDone ? '수료' : '다음 훈련'}</span>` : ''}${isDone ? '<span class="tutorial-stamp">수료</span>' : ''}</button></li>`;
+        const steps = stage.tutorial?.steps.length ?? 0;
+        return `<li><button class="tutorial-card ${isDone ? 'done' : ''} ${isNext ? 'next' : ''}" data-lesson="${i}" data-stage="${stage.id}"><span class="tutorial-top"><span class="tutorial-number">훈련 ${stage.tutorial?.lesson ?? i + 1}</span>${isDone || isNext ? `<span class="tutorial-status">${isDone ? '수료' : '다음 훈련'}</span>` : ''}</span><strong>${escape(stage.title)}</strong><span class="tutorial-objective">${escape(stage.tutorial?.summary ?? stage.description).replaceAll(' · ', '\u00a0· ')}</span><span class="cs-sub">${steps}단계</span>${partsList(stage)}<span class="tutorial-go">${isDone ? '다시 하기' : '시작'}</span></button></li>`;
       })
-      .join(
-        '',
-      )}</ol><div class="help-actions">${nextIndex >= 0 ? `<button id="continue" class="ui-btn primary">${done ? '이어서 훈련' : '첫 훈련 시작'}</button>` : ''}<button id="back" class="ui-btn">← 처음 화면</button></div></main>`;
+      .join('')}</ol></div></main>`;
     controls(
       app.root,
       { back: () => app.go('title'), continue: () => play(Math.max(0, nextIndex)) },
@@ -79,5 +97,13 @@ export function tutorialsScreen(app: App): Screen {
         draw();
       }
     });
-  return { dispose: () => abort.abort() };
+  return {
+    frame: () => {
+      const canvas = app.root.querySelector<HTMLCanvasElement>('canvas.space');
+      if (!canvas) return;
+      const { ctx, w, h } = prepare(canvas);
+      backdrop(ctx, w, h, { x: 0, y: 0, zoom: 1 });
+    },
+    dispose: () => abort.abort(),
+  };
 }

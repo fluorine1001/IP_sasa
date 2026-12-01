@@ -1,5 +1,15 @@
 import { medalBadge } from '../ui/figures';
-import { controls, escape, readSaved, writeSaved, type App, type Screen } from '../app/core.ts';
+import {
+  backdrop,
+  controls,
+  escape,
+  prepare,
+  readSaved,
+  writeSaved,
+  type App,
+  type Screen,
+} from '../app/core.ts';
+import { backKey } from '../ui/console-sheet';
 import { campaignChapters, chapterOf } from '../stages/chapters';
 import './campaign.css';
 import { catalog } from '../stages/catalog.ts';
@@ -66,12 +76,14 @@ export function stagesScreen(app: App): Screen {
         ? `<span class="stage-goal">${escape(goals[0])}${goals.length > 1 ? ` <em>외 ${goals.length - 1}개</em>` : ''}</span>`
         : '';
       const next = s.id === recommended;
-      return `<button class="stage-card ${done ? 'completed' : ''} ${next ? 'recommended' : ''}" data-stage="${s.id}">${next ? '<span class="stage-next">다음 추천</span>' : ''}<span class="stage-number">${String(i + 1).padStart(2, '0')}</span><strong>${escape(s.title)}</strong>${goal}<span class="stage-tags">${escape(missionTags(s).join(' · '))}</span><span class="stage-medals" aria-label="메달: 성공 ${done ? '받음' : '없음'}, 예산 안 ${m?.budget ? '받음' : '없음'}, 무손상 ${m?.clean ? '받음' : '없음'}">${medalBadge('success', done, 30)}${medalBadge('budget', !!m?.budget, 30)}${medalBadge('clean', !!m?.clean, 30)}</span><small class="stage-status">${status}</small></button>`;
+      return `<button class="stage-card ${done ? 'completed' : ''} ${next ? 'recommended' : ''}" data-stage="${s.id}"><span class="stage-top"><span class="stage-number">${String(i + 1).padStart(2, '0')}</span>${next ? '<span class="stage-next">다음 추천</span>' : ''}</span><strong>${escape(s.title)}</strong>${goal}<span class="stage-tags">${escape(missionTags(s).join(' · '))}</span><span class="stage-foot"><span class="stage-medals" aria-label="메달: 성공 ${done ? '받음' : '없음'}, 예산 안 ${m?.budget ? '받음' : '없음'}, 무손상 ${m?.clean ? '받음' : '없음'}">${medalBadge('success', done, 26)}${medalBadge('budget', !!m?.budget, 26)}${medalBadge('clean', !!m?.clean, 26)}</span><small class="stage-status">${status}</small></span></button>`;
     };
-    app.root.innerHTML = `<main class="campaign menu-sheet wide"><header class="campaign-header"><div><h1>탐사 임무</h1></div><div class="campaign-total"><b>${done}<span> / ${total}</span></b><small>완료한 임무</small></div><button id="back" class="quiet">← 처음 화면</button></header>
-      <nav class="chapter-map" aria-label="챕터 선택">${chapters.map((c, i) => `<button data-chapter="${escape(c.id)}" class="chapter-card ${c.id === visibleChapter ? 'selected' : ''}" aria-pressed="${c.id === visibleChapter}" style="--chapter-accent:${c.color}"><span class="chapter-caption"><strong>${escape(c.title)}</strong><span>${escape(c.subtitle)}</span><span class="chapter-count">${c.completed} / ${c.stages.length} 완료</span></span></button>`).join('')}</nav>
-      ${chapters.map((c) => `<section class="chapter-missions" ${c.id !== visibleChapter ? 'hidden' : ''} style="--chapter-accent:${c.color}"><header><p class="medal-legend"><span>${medalBadge('success', true, 24)}성공</span><span>${medalBadge('budget', true, 24)}연료 90% 이하</span><span>${medalBadge('clean', true, 24)}하중 한계 미만</span></p></header><div class="stage-grid mission-route">${c.stages.map(missionCard).join('')}</div></section>`).join('')}
-      ${!chapters.length ? '<p>공개된 임무가 아직 없습니다.</p>' : ''}</main>`;
+    // The settings screen's console sheet (2026-12-01): chapters as lit tabs on the left,
+    // the chosen chapter's missions on one sunk plate.
+    app.root.innerHTML = `<canvas class="space" aria-hidden="true"></canvas><main class="campaign menu-sheet cs-sheet"><header class="cs-head"><h1>탐사 임무</h1><p class="cs-meta campaign-total"><b>${done}<span> / ${total}</span></b>완료한 임무</p>${backKey()}</header>
+      <div class="cs-body"><nav class="cs-tabs chapter-map" aria-label="챕터 선택">${chapters.map((c, i) => `<button data-chapter="${escape(c.id)}" class="chapter-card ${c.id === visibleChapter ? 'selected' : ''}" aria-pressed="${c.id === visibleChapter}" style="--cs-bar:${c.color}"><span class="chapter-index" style="--chapter-accent:${c.color}">${i + 1}</span><span class="cs-tab-text"><span>${escape(c.title)}</span><small>${c.completed} / ${c.stages.length} 완료</small></span></button>`).join('')}</nav>
+      <section class="cs-plate">${chapters.map((c) => `<div class="chapter-missions" ${c.id !== visibleChapter ? 'hidden' : ''} style="--chapter-accent:${c.color}"><h2 class="cs-sub">${escape(c.title)}</h2><p class="chapter-about">${escape(c.subtitle)}</p><div class="stage-grid mission-route">${c.stages.map(missionCard).join('')}</div><p class="medal-legend"><span>${medalBadge('success', true, 22)}성공</span><span>${medalBadge('budget', true, 22)}연료 90% 이하</span><span>${medalBadge('clean', true, 22)}하중 한계 미만</span></p></div>`).join('')}
+      ${!chapters.length ? '<p class="cs-note">공개된 임무가 아직 없습니다.</p>' : ''}</section></div></main>`;
     controls(app.root, { back: () => app.go('title') }, abort.signal);
     app.root.querySelectorAll<HTMLButtonElement>('[data-chapter]').forEach((b) =>
       b.addEventListener(
@@ -124,7 +136,15 @@ export function stagesScreen(app: App): Screen {
       draw();
     }
   });
-  return { dispose: () => abort.abort() };
+  return {
+    frame: () => {
+      const canvas = app.root.querySelector<HTMLCanvasElement>('canvas.space');
+      if (!canvas) return;
+      const { ctx, w, h } = prepare(canvas);
+      backdrop(ctx, w, h, { x: 0, y: 0, zoom: 1 });
+    },
+    dispose: () => abort.abort(),
+  };
 }
 
 /** A solved mission's best numbers: something to beat on the way back. */

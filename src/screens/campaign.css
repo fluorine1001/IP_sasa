@@ -174,3 +174,179 @@
     }
   }
 }
+
+/* 탐사 임무 on the console sheet (2026-12-01, the settings screen's look): chapters are lit
+   tabs, each with its number in its own colour; the chosen chapter's missions are cards on
+   one sunk plate. Everything below undoes the older poster-like campaign styles. */
+@layer components {
+  body.game-ui .campaign.cs-sheet {
+    min-height: 0;
+  }
+  body.game-ui .campaign.cs-sheet .campaign-total b {
+    font-size: var(--fs-3);
+    color: var(--k-text);
+  }
+  body.game-ui .campaign.cs-sheet .campaign-total b span {
+    color: var(--cs-dim);
+    font-size: var(--fs-2);
+  }
+  body.game-ui .campaign.cs-sheet .chapter-map {
+    display: flex;
+    margin: 0;
+  }
+  body.game-ui .campaign.cs-sheet .chapter-card {
+    min-height: 0;
+    outline: 0;
+    border-radius: var(--r-2, 6px);
+  }
+  body.game-ui .campaign.cs-sheet .chapter-card::before {
+    content: none;
+  }
+  body.game-ui .campaign.cs-sheet .chapter-index {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--chapter-accent);
+    color: #fff;
+    font-size: var(--fs-1);
+    box-shadow: inset 0 0 0 2px #0f111466;
+  }
+  body.game-ui .campaign.cs-sheet .chapter-about {
+    margin: -2px 4px 12px;
+    color: var(--cs-dim);
+    font-size: var(--fs-1);
+  }
+
+  /* Mission cards: raised keys on the plate. */
+  body.game-ui .campaign.cs-sheet .stage-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+  }
+  body.game-ui .campaign.cs-sheet .stage-card {
+    position: relative;
+    display: grid;
+    grid-template-rows: auto auto 1fr auto auto;
+    align-content: start;
+    gap: 6px;
+    min-height: 196px;
+    margin: 0;
+    padding: 12px 14px 12px;
+    background: var(--k-raised, #3b414a);
+    color: var(--k-text);
+    border: 3px solid var(--k-ink);
+    border-radius: 8px;
+    outline: 0;
+    box-shadow:
+      inset 0 2px 0 #ffffff1f,
+      0 4px 0 #08090b;
+    text-align: left;
+    transform: none;
+  }
+  body.game-ui .campaign.cs-sheet .stage-card::before,
+  body.game-ui .campaign.cs-sheet .stage-card::after {
+    content: none;
+  }
+  body.game-ui .campaign.cs-sheet .stage-card:hover {
+    background: color-mix(in srgb, var(--k-raised, #3b414a) 88%, #fff);
+  }
+  body.game-ui .campaign.cs-sheet .stage-card:active {
+    box-shadow:
+      inset 0 2px 0 #ffffff1f,
+      0 1px 0 #08090b;
+    translate: 0 3px;
+  }
+  body.game-ui .campaign.cs-sheet .stage-card.recommended {
+    border-color: var(--k-accent);
+    box-shadow:
+      inset 0 2px 0 #ffffff1f,
+      0 4px 0 #08090b,
+      0 0 0 2px #ffbe3d40;
+  }
+  body.game-ui .campaign.cs-sheet .stage-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  body.game-ui .campaign.cs-sheet .stage-number {
+    position: static;
+    padding: 1px 8px;
+    border: 2px solid #0f1114;
+    border-radius: 5px;
+    background: #0f1a12;
+    color: #9cf28a;
+    font-size: var(--fs-1);
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 0 8px #6fdc5a66;
+  }
+  body.game-ui .campaign.cs-sheet .stage-next {
+    position: static;
+    padding: 1px 10px;
+    border-radius: 999px;
+    background: var(--k-accent);
+    color: #1d1405;
+    font-size: var(--fs-1);
+    box-shadow: none;
+    transform: none;
+  }
+  body.game-ui .campaign.cs-sheet .stage-card strong {
+    margin: 2px 0 0;
+    font-size: var(--fs-3);
+    font-weight: 400;
+    line-height: 1.25;
+  }
+  body.game-ui .campaign.cs-sheet .stage-goal {
+    color: var(--cs-dim);
+    font-size: var(--fs-1);
+    line-height: 1.4;
+  }
+  body.game-ui .campaign.cs-sheet .stage-goal em {
+    font-style: normal;
+    opacity: 0.8;
+  }
+  body.game-ui .campaign.cs-sheet .stage-tags {
+    color: color-mix(in srgb, var(--k-text) 52%, transparent);
+    font-size: var(--fs-1);
+  }
+  body.game-ui .campaign.cs-sheet .stage-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 8px;
+    border-top: 2px solid #0000004d;
+  }
+  body.game-ui .campaign.cs-sheet .stage-medals {
+    position: static;
+    display: flex;
+    gap: 4px;
+  }
+  body.game-ui .campaign.cs-sheet .stage-status {
+    position: static;
+    display: block;
+    color: var(--cs-dim);
+    font-size: var(--fs-1);
+  }
+  body.game-ui .campaign.cs-sheet .stage-card.completed .stage-status {
+    color: #9cf28a;
+  }
+  body.game-ui .campaign.cs-sheet .medal-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    margin: 14px 4px 0;
+    color: var(--cs-dim);
+    font-size: var(--fs-1);
+  }
+  body.game-ui .campaign.cs-sheet .medal-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+}

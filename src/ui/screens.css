@@ -530,11 +530,11 @@
   body.game-ui .help-grid {
     grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
   }
-  body.game-ui .help-grid .info {
+  body.game-ui :is(.help-grid, .help-sheet) .info {
     color: var(--sky-200);
     font-weight: var(--fw-bold);
   }
-  body.game-ui .help-grid .plan {
+  body.game-ui :is(.help-grid, .help-sheet) .plan {
     color: var(--amber-200);
     font-weight: var(--fw-bold);
   }

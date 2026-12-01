@@ -1,0 +1,290 @@
+/* The menu screens' console sheet (2026-12-01): the settings screen's look, as the user set it,
+   for 탐사 임무 · 튜토리얼 · 비행 안내서. The sheet floats on the painted sky, the title is
+   small, the way back is an amber arrow key, tabs light a lamp, and the content sits on one
+   sunk plate with amber headings and grooved rows. Long content scrolls inside the plate. */
+@layer components {
+  body.game-ui .cs-sheet {
+    --cs-dim: color-mix(in srgb, var(--k-text) 68%, transparent);
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    width: min(1180px, calc(100vw - 48px));
+    max-width: none;
+    height: min(760px, calc(100dvh - 48px));
+    max-height: none;
+    /* An offset, not a margin: a top margin would collapse through #app and scroll the page. */
+    top: 24px;
+    margin: 0 auto;
+    padding: 12px 26px 16px;
+    overflow: hidden;
+  }
+
+  /* Head: small title, then whatever the screen counts, then the way back. */
+  body.game-ui .cs-head {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin: 0 0 10px;
+  }
+  body.game-ui .cs-sheet .cs-head h1 {
+    margin: 0 auto 0 4px;
+    font-size: var(--fs-1);
+  }
+  body.game-ui .cs-meta {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    color: var(--cs-dim);
+    font-size: var(--fs-1);
+  }
+  body.game-ui .cs-meta b {
+    color: var(--k-text);
+    font-size: var(--fs-3);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+  }
+  body.game-ui .cs-sheet .cs-back {
+    position: relative;
+    z-index: 10;
+    width: 64px;
+    min-height: 52px;
+    padding: 0;
+    background: #ffbe3d;
+    color: #1d1405;
+  }
+  body.game-ui .cs-sheet .cs-back:active {
+    box-shadow: 0 1px 0 #0f1114;
+  }
+  body.game-ui .cs-sheet .cs-back svg {
+    width: 36px;
+    height: 36px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  body.game-ui .cs-sheet .cs-tip {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 10px);
+    z-index: 20;
+    width: max-content;
+    padding: 6px 10px;
+    background: #0f1114;
+    color: #f7f3ea;
+    border: 1px solid #848d99;
+    border-radius: 5px;
+    box-shadow: 0 3px 10px #0008;
+    font-size: calc(14px * var(--ui-scale, 1));
+    font-weight: 400;
+    line-height: 1.4;
+    letter-spacing: normal;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 0.12s,
+      visibility 0s 0.12s;
+  }
+  body.game-ui .cs-sheet .cs-back:hover .cs-tip,
+  body.game-ui .cs-sheet .cs-back:focus-visible .cs-tip {
+    opacity: 1;
+    visibility: visible;
+    transition:
+      opacity 0.12s 0.6s,
+      visibility 0s 0.6s;
+  }
+  /* A screen's main action in the head (튜토리얼에서 연습, 첫 훈련 시작). */
+  body.game-ui .cs-sheet .cs-head .cs-action {
+    min-height: 52px;
+    padding: 0 20px;
+  }
+
+  /* Body: tabs on the left, the plate on the right. */
+  body.game-ui .cs-body {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: 22px;
+    min-height: 0;
+  }
+  body.game-ui .cs-tabs {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-height: 0;
+    overflow: auto;
+  }
+  body.game-ui .cs-sheet .cs-tabs > button {
+    --cs-bar: var(--k-accent);
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 12px;
+    padding: 8px 34px 8px 16px;
+    background: var(--k-sunk);
+    color: var(--cs-dim);
+    font-size: var(--fs-3);
+    text-align: left;
+    line-height: 1.25;
+  }
+  /* The lamp: dark, lit green on the open tab. */
+  body.game-ui .cs-sheet .cs-tabs > button::after {
+    content: '';
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    width: 9px;
+    height: 9px;
+    margin-top: -4.5px;
+    border-radius: 50%;
+    background: #1b1f24;
+    box-shadow: inset 0 0 0 2px #0f1114;
+  }
+  body.game-ui .cs-sheet .cs-tabs > button:is([aria-selected='true'], [aria-pressed='true']) {
+    background: var(--k-head);
+    color: var(--k-accent);
+    box-shadow:
+      inset 4px 0 0 var(--cs-bar),
+      0 3px 0 #08090b;
+  }
+  body.game-ui
+    .cs-sheet
+    .cs-tabs
+    > button:is([aria-selected='true'], [aria-pressed='true'])::after {
+    background: #8ef07a;
+    box-shadow:
+      0 0 0 2px #0f1114,
+      0 0 10px #8ef07a;
+  }
+  body.game-ui .cs-sheet .cs-icon {
+    flex: none;
+    width: 26px;
+    height: 26px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  /* A tab with two lines (a chapter's name and its count). */
+  body.game-ui .cs-tab-text {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+  body.game-ui .cs-tab-text small {
+    color: var(--cs-dim);
+    font-size: var(--fs-1);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The plate: sunk, with amber headings and grooved rows. */
+  body.game-ui .cs-plate {
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 0 20px 16px;
+    background: var(--k-sunk);
+    border: 3px solid var(--k-ink);
+    border-radius: 6px;
+    box-shadow: inset 0 3px 0 #0006;
+  }
+  body.game-ui .cs-sheet .cs-sub {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 12px 0 6px;
+    font-size: var(--fs-1);
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    color: var(--t-accent);
+  }
+  body.game-ui .cs-sheet .cs-sub::after {
+    content: '';
+    flex: 1;
+    height: 2px;
+    background: #ffbe3d33;
+  }
+  body.game-ui .cs-sheet .cs-row {
+    display: grid;
+    grid-template-columns: minmax(120px, 0.32fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 18px;
+    margin: 0;
+    padding: 10px 4px;
+    border-bottom: 2px solid #0000004d;
+    box-shadow: 0 1px 0 #ffffff0d;
+    font-size: var(--fs-2);
+    line-height: 1.45;
+  }
+  body.game-ui .cs-sheet .cs-row > :first-child {
+    color: var(--k-text);
+    font-size: var(--fs-3);
+    line-height: 1.25;
+  }
+  body.game-ui .cs-sheet .cs-row > :last-child {
+    color: var(--cs-dim);
+  }
+  body.game-ui .cs-sheet .cs-note {
+    margin: 8px 4px 0;
+    color: var(--cs-dim);
+    font-size: var(--fs-1);
+  }
+
+  /* A medal beside its name; keys as keycaps in a row's name column. */
+  body.game-ui .cs-sheet .cs-medal {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+  body.game-ui .cs-sheet .cs-row kbd {
+    margin: 0 4px 0 0;
+    min-width: 1.9em;
+    padding: 2px 8px;
+    text-align: center;
+  }
+
+  @media (max-width: 820px) {
+    body.game-ui .cs-sheet {
+      top: 12px;
+      height: calc(100dvh - 24px);
+      width: calc(100vw - 24px);
+      padding: 12px 14px;
+    }
+    body.game-ui .cs-body {
+      grid-template-columns: 1fr;
+      grid-template-rows: auto minmax(0, 1fr);
+      gap: 12px;
+    }
+    body.game-ui .cs-tabs {
+      flex-direction: row;
+      overflow-x: auto;
+      overflow-y: hidden;
+    }
+    body.game-ui .cs-sheet .cs-tabs > button {
+      flex: none;
+    }
+    body.game-ui .cs-sheet .cs-row {
+      grid-template-columns: 1fr;
+      gap: 4px;
+    }
+    /* Title, count and the way back on one line; the main action gets a line of its own. */
+    body.game-ui .cs-head {
+      flex-wrap: wrap;
+      row-gap: 8px;
+    }
+    body.game-ui .cs-sheet .cs-head h1,
+    body.game-ui .cs-meta {
+      white-space: nowrap;
+    }
+    body.game-ui .cs-sheet .cs-head .cs-action {
+      order: 5;
+      flex: 1 1 100%;
+      min-height: 44px;
+    }
+  }
+}

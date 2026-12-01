@@ -23,7 +23,9 @@ import {
 /**
  * Settings, sorted the way games sort them: 화면 · 소리 · 조작 · 접근성 · 데이터.
  * Tabs with an icon each, one page at a time over the painted sky of the title screen; the
- * sheet keeps one size whichever tab is open and a long page scrolls inside it.
+ * sheet keeps one size whichever tab is open and a long page scrolls inside it. Rows are
+ * grouped under small headings, notes sit behind a ? beside the name, and the way back is
+ * an arrow key in the corner (user's design, 2026-12-01).
  * Every change applies at once and is saved.
  * The look is 관제 콘솔, picked by the user from three trial looks (2026-12-01).
  */
@@ -41,12 +43,12 @@ const ICON: Record<Tab, string> = {
 };
 const icon = (tab: Tab) =>
   `<svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true">${ICON[tab]}</svg>`;
-const TABS: [Tab, string, string][] = [
-  ['video', '화면', '창 크기와 지도를 그리는 방식'],
-  ['audio', '소리', '음량은 종류마다 따로 맞춥니다'],
-  ['controls', '조작', '비행을 다루는 방식과 단축키'],
-  ['access', '접근성', '읽기 편하고 눈이 편하게'],
-  ['data', '데이터', '이 기기에 저장된 진행 기록'],
+const TABS: [Tab, string][] = [
+  ['video', '화면'],
+  ['audio', '소리'],
+  ['controls', '조작'],
+  ['access', '접근성'],
+  ['data', '데이터'],
 ];
 const RESET_KEYS = [
   'orbit-completed-v1',
@@ -77,8 +79,14 @@ export function settingsScreen(app: App): Screen {
   /** How far along its track a slider sits, for the filled part of the track. */
   const fill = (min: number, max: number, v: number) =>
     Math.round(((v - min) / (max - min)) * 1000) / 10;
+  /** A setting's row. Its note sits behind a small ? beside the name (hover or focus shows
+   *  it), so the rows stay one line each (user's design, 2026-12-01). */
   const row = (label: string, control: string, note = '') =>
-    `<div class="setting"><span class="setting-label">${label}${note ? `<small>${note}</small>` : ''}</span>${control}</div>`;
+    `<div class="setting"><span class="setting-label">${
+      note
+        ? `<span class="setting-name">${label}<span class="help"><button type="button" class="help-btn" data-raw aria-label="${label} 설명: ${note}">?</button><span class="ux-tip help-tip" aria-hidden="true">${note}</span></span></span>`
+        : label
+    }</span>${control}</div>`;
   const sub = (title: string) => `<h3 class="settings-sub">${title}</h3>`;
   const range = (id: string, min: number, max: number, step: number, value: number, text: string) =>
     `<span class="setting-range"><input id="${id}" type="range" min="${min}" max="${max}" step="${step}" value="${value}" style="--fill:${fill(min, max, value)}%"><output for="${id}">${text}</output></span>`;
@@ -136,6 +144,7 @@ export function settingsScreen(app: App): Screen {
         );
       case 'audio':
         return (
+          sub('출력') +
           row('소리 끄기', check('muted', s.muted)) +
           sub('음량') +
           row('전체 음량', range('volume', 0, 1, 0.05, s.volume, percent(s.volume))) +
@@ -183,6 +192,7 @@ export function settingsScreen(app: App): Screen {
       }
       case 'access':
         return (
+          sub('보기') +
           row('글자·버튼 크기', range('uiScale', 0.85, 1.25, 0.05, s.uiScale, percent(s.uiScale))) +
           row(
             '장식 움직임 줄이기',
@@ -191,21 +201,24 @@ export function settingsScreen(app: App): Screen {
           )
         );
       case 'data':
-        return row(
-          t('settings.reset'),
-          `<button id="reset-progress" class="ui-btn danger sm">${t('settings.reset')}</button>`,
-          t('settings.resetHint'),
+        return (
+          sub(t('settings.data')) +
+          row(
+            t('settings.reset'),
+            `<button id="reset-progress" class="ui-btn danger sm">${t('settings.reset')}</button>`,
+            t('settings.resetHint'),
+          )
         );
     }
   };
   const render = () => {
-    app.root.innerHTML = `<canvas class="space" aria-hidden="true"></canvas><main class="menu-sheet settings-sheet"><header class="settings-head"><h1>${t('settings.title')}</h1><button id="back" class="ui-btn">← ${t('common.back')}</button></header>
+    app.root.innerHTML = `<canvas class="space" aria-hidden="true"></canvas><main class="menu-sheet settings-sheet"><header class="settings-head"><h1>${t('settings.title')}</h1><button id="back" class="ui-btn back-btn" aria-label="${t('common.back')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5l-7 7 7 7M4 12h16"/></svg><span class="ux-tip back-tip" aria-hidden="true">${t('common.back')}</span></button></header>
 <div class="settings-body"><nav class="settings-tabs" role="tablist" aria-label="설정 분류">${TABS.map(
       ([id, label]) =>
         `<button role="tab" data-tab="${id}" aria-selected="${id === tab}">${icon(id)}<span class="tab-label">${label}</span></button>`,
     ).join('')}</nav><section class="settings-page" role="tabpanel">${TABS.map(
-      ([id, label, blurb]) =>
-        `<div class="settings-group" data-page="${id}"${id === tab ? '' : ' hidden'}><header class="settings-page-head">${icon(id)}<h2>${label}</h2><p>${blurb}</p></header><div class="settings-rows">${page(id)}</div></div>`,
+      ([id]) =>
+        `<div class="settings-group" data-page="${id}"${id === tab ? '' : ' hidden'}><div class="settings-rows">${page(id)}</div></div>`,
     ).join('')}</section></div></main>`;
   };
   render();

@@ -72,31 +72,6 @@
     border: 0;
     box-shadow: none;
   }
-  body.game-ui .settings-page-head {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    column-gap: 16px;
-    align-items: center;
-  }
-  body.game-ui .settings-page-head .tab-icon {
-    grid-row: span 2;
-    width: 44px;
-    height: 44px;
-  }
-  body.game-ui .settings-sheet .settings-page-head h2 {
-    margin: 0;
-    padding: 0;
-    background: none;
-    border: 0;
-    font-size: var(--fs-5);
-    line-height: 1.1;
-    color: var(--k-text);
-  }
-  body.game-ui .settings-page-head p {
-    margin: 2px 0 0;
-    font-size: var(--fs-1);
-    color: var(--set-dim);
-  }
   body.game-ui .settings-sheet .settings-sub {
     margin: 22px 0 8px;
     font-size: var(--fs-1);
@@ -122,11 +97,6 @@
     font-size: var(--fs-3);
     font-weight: 400;
     line-height: 1.25;
-  }
-  body.game-ui .settings-sheet .setting-label small {
-    font-size: var(--fs-1);
-    line-height: 1.35;
-    color: var(--set-dim);
   }
   body.game-ui .settings-sheet .setting-range {
     display: flex;
@@ -257,20 +227,6 @@
     border-radius: 6px;
     box-shadow: inset 0 3px 0 #0006;
   }
-  body.game-ui .settings-sheet .settings-page-head {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    padding: 14px 20px 20px;
-    background-color: var(--k-head);
-    background-image: repeating-linear-gradient(-45deg, #ffbe3d 0 8px, #15171b 8px 16px);
-    background-size: 100% 5px;
-    background-position: 0 100%;
-    background-repeat: no-repeat;
-  }
-  body.game-ui .settings-sheet .settings-page-head .tab-icon {
-    color: var(--k-accent);
-  }
   body.game-ui .settings-sheet .settings-rows {
     padding: 0 20px 20px;
   }
@@ -336,5 +292,188 @@
     body.game-ui .settings-sheet .setting-range {
       width: auto;
     }
+  }
+
+  /* ===================== the user's edits (2026-12-01) =====================
+     From the user's own pass over the standalone settings page, taken in as they were. */
+  /* 1. "설정" 제목을 h3(구분 소제목) 크기로 */
+  body.game-ui .settings-sheet .settings-head h1 {
+    font-size: var(--fs-1);
+  }
+
+  /* 툴팁 공통 */
+  body.game-ui .settings-sheet .ux-tip {
+    position: absolute;
+    z-index: 20;
+    width: max-content;
+    padding: 6px 10px;
+    background: #0f1114;
+    color: #f7f3ea;
+    border: 1px solid #848d99;
+    border-radius: 5px;
+    box-shadow: 0 3px 10px #0008;
+    font-size: calc(14px * var(--ui-scale, 1));
+    font-weight: 400;
+    line-height: 1.4;
+    letter-spacing: normal;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  /* 3. 설명 ? 버튼 */
+  body.game-ui .settings-sheet .setting-name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  body.game-ui .settings-sheet .help {
+    position: relative;
+    display: inline-flex;
+  }
+  body.game-ui .settings-sheet .help-btn {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 16px;
+    height: 16px;
+    min-height: 0;
+    padding: 0;
+    background: #69727e;
+    color: #f7f3ea;
+    border: 0;
+    border-radius: 50%;
+    box-shadow: none;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1;
+    letter-spacing: normal;
+    cursor: help;
+  }
+  body.game-ui .settings-sheet .help-btn::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+    border-radius: 50%;
+  }
+  body.game-ui .settings-sheet .help-tip {
+    left: calc(100% + 8px);
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  body.game-ui .settings-sheet .help:hover .help-tip,
+  body.game-ui .settings-sheet .help-btn:focus + .help-tip {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  /* 4. 처음 화면 버튼 */
+  body.game-ui .settings-sheet .back-btn {
+    position: relative;
+    z-index: 10;
+    width: 64px;
+    min-height: 52px;
+    padding: 0;
+    background: #ffbe3d;
+    color: #1d1405;
+  }
+  body.game-ui .settings-sheet .back-btn:active {
+    box-shadow: 0 1px 0 #0f1114;
+  }
+  body.game-ui .settings-sheet .back-btn svg {
+    width: 36px;
+    height: 36px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  body.game-ui .settings-sheet .back-tip {
+    right: 0;
+    top: calc(100% + 10px);
+    white-space: nowrap;
+    transition:
+      opacity 0.12s,
+      visibility 0s 0.12s;
+  }
+  body.game-ui .settings-sheet .back-btn:hover .back-tip,
+  body.game-ui .settings-sheet .back-btn:focus-visible .back-tip {
+    opacity: 1;
+    visibility: visible;
+    transition:
+      opacity 0.12s 0.6s,
+      visibility 0s 0.6s;
+  }
+
+  /* 좁은 화면: 설명 툴팁은 항목 이름 아래에 표시 */
+  @media (width <= 820px) {
+    body.game-ui .settings-sheet .setting-name {
+      position: relative;
+    }
+    body.game-ui .settings-sheet .help {
+      position: static;
+    }
+    body.game-ui .settings-sheet .help-tip {
+      left: 0;
+      top: calc(100% + 8px);
+      transform: none;
+      max-width: 100%;
+    }
+  }
+
+  /* 5. 상하 여백 축소 */
+  body.game-ui .settings-sheet {
+    padding-block: 12px 14px;
+  }
+  @media (width > 820px) {
+    body.game-ui .settings-sheet {
+      height: min(652px, 100dvh - 48px);
+    }
+  }
+  body.game-ui .settings-sheet .settings-head {
+    margin-bottom: 8px;
+  }
+  body.game-ui .settings-sheet .settings-tabs {
+    gap: 6px;
+  }
+  body.game-ui .settings-sheet .settings-tabs button {
+    padding-block: 8px;
+  }
+  body.game-ui .settings-sheet .settings-sub {
+    margin: 10px 0 4px;
+  }
+  body.game-ui .settings-sheet .settings-rows {
+    padding-bottom: 8px;
+  }
+  body.game-ui .settings-sheet .setting {
+    min-height: 50px;
+    padding-block: 6px;
+    row-gap: 6px;
+  }
+  body.game-ui .settings-sheet .settings-keys {
+    gap: 6px;
+  }
+  body.game-ui .settings-sheet .settings-keys > div {
+    min-height: 42px;
+    padding-block: 4px;
+  }
+
+  /* 6. 컨트롤 생김새 통일: 버튼 높이·글자 크기, 선택 색, 오른쪽 정렬 */
+  body.game-ui .settings-sheet .setting-choice button {
+    min-height: 36px;
+    padding-block: 0;
+    font-size: var(--fs-2);
+    font-weight: 500;
+  }
+  body.game-ui .settings-sheet .setting .ui-btn[aria-pressed='true'] {
+    background: var(--k-accent);
+    color: #1d1405;
+  }
+  body.game-ui .settings-sheet .setting input[type='checkbox'] {
+    margin: 0;
+  }
+  body.game-ui .settings-sheet .setting-range output {
+    line-height: calc(24px * var(--ui-scale, 1));
   }
 }

@@ -25,18 +25,9 @@ import {
  * Tabs with an icon each, one page at a time over the painted sky of the title screen; the
  * sheet keeps one size whichever tab is open and a long page scrolls inside it.
  * Every change applies at once and is saved.
- *
- * Three looks are on trial (2026-12-01, the user picks one): `data-look` a · b · c on the
- * sheet, switched by the 시안 chips in the header. Once one is chosen, the other two and
- * the chips go.
+ * The look is 관제 콘솔, picked by the user from three trial looks (2026-12-01).
  */
 type Tab = 'video' | 'audio' | 'controls' | 'access' | 'data';
-type Look = 'a' | 'b' | 'c';
-const LOOKS: [Look, string][] = [
-  ['a', '관제 콘솔'],
-  ['b', '계기판'],
-  ['c', '비행 수첩'],
-];
 const ICON: Record<Tab, string> = {
   video:
     '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6M12 16v4"/><path d="M7 12l3-3 2 2 4-4"/>',
@@ -207,13 +198,8 @@ export function settingsScreen(app: App): Screen {
         );
     }
   };
-  let look: Look = readSaved<string>('apollo-settings-look', 'a') as Look;
-  if (!LOOKS.some(([id]) => id === look)) look = 'a';
   const render = () => {
-    app.root.innerHTML = `<canvas class="space" aria-hidden="true"></canvas><main class="menu-sheet settings-sheet" data-look="${look}"><header class="settings-head"><h1>${t('settings.title')}</h1><span class="settings-looks" role="group" aria-label="디자인 시안">${LOOKS.map(
-      ([id, label]) =>
-        `<button type="button" data-look-pick="${id}" aria-pressed="${id === look}">시안 ${id.toUpperCase()} · ${label}</button>`,
-    ).join('')}</span><button id="back" class="ui-btn">← ${t('common.back')}</button></header>
+    app.root.innerHTML = `<canvas class="space" aria-hidden="true"></canvas><main class="menu-sheet settings-sheet"><header class="settings-head"><h1>${t('settings.title')}</h1><button id="back" class="ui-btn">← ${t('common.back')}</button></header>
 <div class="settings-body"><nav class="settings-tabs" role="tablist" aria-label="설정 분류">${TABS.map(
       ([id, label]) =>
         `<button role="tab" data-tab="${id}" aria-selected="${id === tab}">${icon(id)}<span class="tab-label">${label}</span></button>`,
@@ -284,16 +270,6 @@ export function settingsScreen(app: App): Screen {
     'click',
     (e) => {
       const target = e.target as HTMLElement;
-      const lookButton = target.closest<HTMLButtonElement>('[data-look-pick]');
-      if (lookButton) {
-        look = lookButton.dataset.lookPick as Look;
-        writeSaved('apollo-settings-look', look);
-        app.root.querySelector<HTMLElement>('.settings-sheet')!.dataset.look = look;
-        app.root
-          .querySelectorAll<HTMLButtonElement>('[data-look-pick]')
-          .forEach((b) => b.setAttribute('aria-pressed', String(b === lookButton)));
-        return;
-      }
       const tabButton = target.closest<HTMLButtonElement>('[data-tab]');
       if (tabButton) {
         tab = tabButton.dataset.tab as Tab;

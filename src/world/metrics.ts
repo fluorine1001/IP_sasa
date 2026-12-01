@@ -145,6 +145,15 @@ export const metrics: Record<string, Metric> = {
       );
     },
   },
+  touchdownSafe: {
+    label: '기체 한계 안에서 안전하게 착륙함',
+    unit: '0 또는 1',
+    target: false,
+    read: (c) =>
+      c.actorId && c.actorId !== 'craft'
+        ? Number(c.run.detached.some((a) => a.id === c.actorId && a.status === 'landed'))
+        : Number(!!c.run.landed),
+  },
   landed: {
     label: '안전하게 표면에 정착한 상태',
     unit: '0 또는 1',

@@ -1,6 +1,6 @@
 import { missionTimeLimit, launchFraction } from './program';
 import { craftCenter } from './craft-center';
-import { landingBounds, landingReading, surfaceVelocity } from './landing';
+import { LANDING_TILT, landingBounds, landingReading, surfaceVelocity } from './landing';
 import { planConstraints } from './program';
 import { captureFrame } from './replay';
 import { craftHull, craftScale, hullSize, hullPoseAt, segmentLength, settleHull } from './hull';
@@ -32,6 +32,7 @@ import {
   watched,
   triggerOf,
   settleBody,
+  type TriggerReading,
 } from './heading';
 import { add, dot, length, scale, sub, rotate, type Vec } from '../physics/vector.ts';
 import { recordBlackbox } from './blackbox';
@@ -54,7 +55,16 @@ import {
 } from './event-schedule';
 import { nativeRk4 } from '../physics/nonlinear-native';
 import { flightOutcome, hybridFloat } from '../physics/hybrid-kernel';
-import type { DvBurn, Impulse, Observation, RoutePlan, Run, Stage, WorldObject } from './types.ts';
+import type {
+  ArmedCommand,
+  DvBurn,
+  Impulse,
+  Observation,
+  RoutePlan,
+  Run,
+  Stage,
+  WorldObject,
+} from './types.ts';
 import { WORLD_STEP, nextPhysicsBoundary } from './physics-clock';
 export { WORLD_STEP, nextPhysicsBoundary } from './physics-clock';
 export function createRun(stage: Stage, plan: RoutePlan, probe = false): Run {
@@ -397,6 +407,35 @@ function acted(run: Run, id: string) {
     !run.armedPushes?.some((a) => a.id === id)
   );
 }
+/**
+ * "끄기 at a speed or an orbit height" whose value is already behind the burn when it is
+ * armed: a braking burn lit below the set speed, a raising burn whose orbit is already
+ * higher than the set height when the cut-off is armed.
+ * Waiting for a crossing would run the engine on until the value came back round (a lander
+ * braking through zero and climbing away); the player meant "stop once it gets there", and
+ * it is there. So a cut-off fires on its first step if the value moves away from the set
+ * value (user, 2026-12-01: no verdicts that contradict what the plan plainly says).
+ */
+function alreadyPassed(run: Run, armed: ArmedCommand, now: TriggerReading) {
+  if (armed.command.throttle !== 0 || armed.prev || !armed.last) return false;
+  const at = armed.trigger.at;
+  if (at !== 'speed' && at !== 'apo-height' && at !== 'peri-height') return false;
+  // Only while the engine is really pushing (lit, fuelled, not still turning): then the
+  // change over the step is the burn's, not gravity's.
+  const rocket = actorState(run, armed.command.actorId)?.rocket;
+  const fuelled = !rocket
+    ? false
+    : 'partIndex' in rocket
+      ? (rocket.fuel[rocket.partIndex] ?? 0) > 1e-9
+      : rocket.fuel > 1e-9;
+  if (!rocket || !(rocket.throttle > 0) || !fuelled) return false;
+  if (run.turning?.some((t) => t.actorId === armed.command.actorId)) return false;
+  const a = watched(at, armed.last),
+    b = watched(at, now),
+    v = armed.trigger.altitude ?? 0;
+  if (a === undefined || b === undefined || Math.abs(b - a) < 1e-12) return false;
+  return (b - a) * (v - b) < 0;
+}
 function fireArmedCommands(run: Run, stage: Stage) {
   if (!run.armedCommands?.length) return true;
   for (const armed of [...run.armedCommands]) {
@@ -410,7 +449,23 @@ function fireArmedCommands(run: Run, stage: Stage) {
       armed.trigger.phaseTarget,
       armed.trigger.body,
     );
-    const fired = triggerFired(armed.trigger, armed.last, now, run.firedAt);
+    // Orbit heights are read at the craft's track point — the point the trail and the map
+    // calculator use — so "끄기 at orbit height 2.3" ends where the calculator shows 2.3
+    // (user, 2026-12-01). Heights above ground stay at the hull base, where it touches down.
+    if (run.rocket && (armed.trigger.at === 'apo-height' || armed.trigger.at === 'peri-height')) {
+      const c = triggerReading(
+        stage,
+        craftCenter(stage, run, armed.command.actorId),
+        actor.velocity,
+        run.time,
+        armed.trigger.phaseTarget,
+        armed.trigger.body,
+      );
+      now.apoHeight = c.apoHeight;
+      now.periHeight = c.periHeight;
+    }
+    const fired =
+      triggerFired(armed.trigger, armed.last, now, run.firedAt) || alreadyPassed(run, armed, now);
     armed.prev = armed.last;
     armed.last = now;
     if (!fired) continue;
@@ -435,7 +490,10 @@ function nextSpeedCrossing(run: Run): number {
     const rate = (s1 - s0) / dt,
       left = (a.trigger.altitude ?? 0) - s1;
     if (Math.abs(rate) < 1e-12 || Math.sign(left) !== Math.sign(rate)) continue;
-    const t = run.time + left / rate;
+    // Closes in rather than jumping: a watched value that speeds up as it nears its mark
+    // (an orbit height near escape) would be overshot by a straight-line guess.
+    const ahead = left / rate,
+      t = run.time + (ahead > 0.002 ? ahead * 0.6 : ahead);
     if (t > run.time + 1e-7) next = Math.min(next, t);
   }
   return next;
@@ -850,6 +908,7 @@ export function tick(
             ? {
                 area: stage.rocket!.payloads!.find((p) => p.id === actor.id)!.area,
                 maxLandingSpeed: 0.05,
+                maxLandingTilt: undefined as number | undefined,
               }
             : stage.rocket!.parts.find((p) => p.id === actor.id)!;
         const middle = actor.payload
@@ -912,6 +971,7 @@ export function tick(
               actor.direction,
               at,
               part.maxLandingSpeed ?? 0.18,
+              part.maxLandingTilt ?? LANDING_TILT,
             );
             actor.bodyId = b.id;
             actor.touchdownSpeed = touchdown.speed;
@@ -949,7 +1009,8 @@ export function tick(
           );
       }
       let collisionBodyId: string | undefined;
-      let landedSafely = false;
+      let landedSafely = false,
+        tippedOver = false;
       let contactTime = Infinity;
       // A cold-gas craft that has not pushed yet holds the local vertical; after a push it
       // keeps facing the way it pushed (thrust is along the nose). Powered vehicles use the
@@ -1037,12 +1098,14 @@ export function tick(
           contactPose,
           previousTime + slice * contactTime,
           part?.maxLandingSpeed ?? 0.18,
+          run.rocket ? (part?.maxLandingTilt ?? LANDING_TILT) : undefined,
         );
         run.touchdownSpeed = touchdown.speed;
         run.touchdownNormalSpeed = touchdown.normalSpeed;
         run.touchdownTangentialSpeed = touchdown.tangentSpeed;
         landedSafely = touchdown.safe;
         run.touchdownTilt = touchdown.tilt;
+        tippedOver = touchdown.tipped;
       }
       if (collisionBodyId) {
         const body = stage.bodies.find((b) => b.id === collisionBodyId)!;
@@ -1158,10 +1221,17 @@ export function tick(
         run.status = 'impact';
         const limits = landingBounds(stage, part?.maxLandingSpeed ?? 0.18);
         run.reason = ['planet', 'moon'].includes(body.kind)
-          ? run.touchdownNormalSpeed! / limits.normal >=
-            run.touchdownTangentialSpeed! / limits.tangent
-            ? '지면 충격이 기체의 착륙 한계를 넘었습니다.'
-            : '옆미끄러짐이 기체의 착륙 한계를 넘었습니다.'
+          ? tippedOver &&
+            Math.hypot(
+              run.touchdownNormalSpeed! / limits.normal,
+              run.touchdownTangentialSpeed! / limits.tangent,
+            ) <=
+              1 + 1e-8
+            ? '기울어진 채 닿아 기체가 넘어졌습니다.'
+            : run.touchdownNormalSpeed! / limits.normal >=
+                run.touchdownTangentialSpeed! / limits.tangent
+              ? '지면 충격이 기체의 착륙 한계를 넘었습니다.'
+              : '옆미끄러짐이 기체의 착륙 한계를 넘었습니다.'
           : body.name + '와 충돌했습니다.';
         run.impact = beginImpact(run, stage, body, incomingDirection);
       } else if (outcome.hazard) {

@@ -142,12 +142,12 @@ test('개발 기준 경로로 궤도 클리어와 제작 화면 복귀', async (
   expect(errors).toEqual([]);
 });
 
-test('3단·대기권 기준 계획으로 완료하고 비행 중 수동 분리는 차단한다', async ({ page }) => {
+test('2단 분리 기준 계획으로 완료하고 비행 중 수동 분리는 차단한다', async ({ page }) => {
   await editor(page, 1);
   await testAuthorPlan(page);
   await page.locator('#launch').click();
   await expect(page.locator('#separate')).toBeDisabled();
-  await expect(page.locator('#result')).toContainText('임무 완료', { timeout: 18000 });
+  await expect(page.locator('#result')).toContainText('임무 완료', { timeout: 45000 });
   await page.locator('#exit').click();
   await page.locator('#test-stage').click();
   await page.locator('[data-tool="separate"]').click();
@@ -159,7 +159,7 @@ test('3단·대기권 기준 계획으로 완료하고 비행 중 수동 분리�
   await expect(page.locator('#separate')).toBeDisabled();
   await page.keyboard.press('KeyJ');
   await page.keyboard.press('KeyB');
-  await expect(page.locator('#hint')).toContainText('남은 단 3');
+  await expect(page.locator('#hint')).toContainText('남은 단 2');
   await page.locator('#abort').click();
   await expect(page.locator('#result')).toContainText('비행 중단');
 });

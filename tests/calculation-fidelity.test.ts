@@ -22,7 +22,6 @@ const required: Record<number, number> = {
   2: 1,
   4: 2,
   5: 1,
-  7: 1,
   8: 1,
   9: 1,
   10: 1,

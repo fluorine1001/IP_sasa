@@ -1,5 +1,6 @@
 import { it, expect } from 'vitest';
-import { stages } from '../src/stages/catalog';
+import { readFileSync } from 'node:fs';
+import { parseStage } from '../src/stages/validation';
 import { createRun, tick, execute } from '../src/world/engine';
 import { recordTrial } from '../src/world/evidence';
 import { replayAt, captureFrame } from '../src/world/replay';
@@ -15,14 +16,11 @@ import {
   turnTowards,
 } from '../src/world/rocket';
 import { add, scale, length, sub } from '../src/physics/vector';
-// A three-stage craft whose reference plan separates twice (the campaign's first mission).
-const powered =
-  stages.find(
-    (s) =>
-      s.rocket &&
-      s.rocket.parts.length >= 3 &&
-      (s.referencePlans[0]?.engineCommands ?? []).filter((c) => c.separate).length === 2,
-  ) ?? stages.find((s) => s.rocket)!;
+// A three-stage craft whose reference plan separates twice: the campaign's first staging
+// mission as it was on 2026-11-30, frozen here so the campaign can change without this test.
+const powered = parseStage(
+  JSON.parse(readFileSync('tests/fixtures/three-stage-ascent.json', 'utf8')),
+);
 it('발사 전 출력 안내가 실제 첫 엔진의 무게·연료 사용과 일치한다', () => {
   const s = structuredClone(powered),
     p = { launch: { x: 1, y: 0 }, impulses: [] };

@@ -1,3 +1,4 @@
+import { landingReading, LANDING_TILT } from '../src/world/landing';
 import { installAuthoredGoals } from '../src/editor/authored-goals';
 import { syncLaunch } from '../src/world/launch';
 import { expect, it } from 'vitest';
@@ -111,9 +112,18 @@ it('접촉 판정은 단순 근접·잘못된 지점·옆으로 눕힌 착륙을
   a.r.touchdownTangentialSpeed = 0;
   a.r.touchdownTilt = 0;
   expect(a.sample(c, -0.68, 0)).toBe(false);
-  a.r.touchdownTilt = Math.PI / 2;
-  expect(a.sample(c, 0.68, 0)).toBe(false);
-  a.r.touchdownTilt = 0;
+  // Lying on its side is judged by the craft itself: it tips over and never counts as landed.
+  const lying = landingReading(
+    s,
+    s.bodies[0],
+    { x: 0.68, y: 0 },
+    { x: 0, y: 0 },
+    { x: 0, y: 1 },
+    0,
+    0.18,
+    LANDING_TILT,
+  );
+  expect(lying.safe).toBe(false);
   expect(a.sample(c, 0.68, 0)).toBe(false);
   expect(a.sample(c, 0.68, 0)).toBe(true);
   expect(markerHandles(s, g).some((h) => h.kind === 'tilt')).toBe(true);

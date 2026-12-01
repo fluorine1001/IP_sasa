@@ -149,35 +149,24 @@
   },
   "rules": {
     "launchLimit": 0.65,
-    "maneuverBudget": 0.05,
+    "maneuverBudget": 0,
     "maxTime": 100,
     "worldRadius": 24,
     "sensorSlots": 4,
     "attempts": 5,
-    "craftScale": 0.205
+    "craftScale": 0.205,
+    "commandLimits": {
+      "push": 0
+    }
   },
   "camera": {
-    "x": 3,
-    "y": 0,
-    "zoom": 170
+    "x": 1.6,
+    "y": 2.6,
+    "zoom": 72
   },
   "referencePlans": [
     {
-      "impulses": [
-        {
-          "id": "p1",
-          "time": 2,
-          "vector": {
-            "x": 0.005,
-            "y": 0
-          },
-          "heading": {
-            "frame": "outward",
-            "angle": 0
-          },
-          "magnitude": 0.005
-        }
-      ],
+      "impulses": [],
       "launch": {
         "x": 0.3552058528794401,
         "y": 0.3953843725796322

@@ -80,6 +80,11 @@
             }
           ]
         }
+      },
+      "display": {
+        "targetId": "45c92fb0-73fd-4e44-94cf-ca89864e6549",
+        "min": 8,
+        "max": 8
       }
     }
   ],

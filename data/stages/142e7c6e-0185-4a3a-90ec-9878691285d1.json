@@ -44,7 +44,7 @@
   "goals": [
     {
       "id": "9c4ca3d8-1f04-4fe0-acbf-fbcfe68a7603",
-      "title": "달 표면에 천천히 착륙",
+      "title": "달에 안전하게 착륙",
       "position": {
         "x": 3,
         "y": 0
@@ -74,6 +74,11 @@
             }
           }
         ]
+      },
+      "display": {
+        "targetId": "917e4015-cde1-4de5-bd48-e983c45aab1c",
+        "min": 0.25,
+        "max": 0.25
       }
     }
   ],
@@ -125,7 +130,7 @@
       "engineCommands": [
         {
           "id": "c0",
-          "time": 25.24,
+          "time": 23.31,
           "actorId": "craft",
           "separate": true,
           "at": "after",
@@ -134,7 +139,7 @@
         },
         {
           "id": "c1a",
-          "time": 25.25,
+          "time": 23.4,
           "actorId": "craft",
           "heading": {
             "frame": "match",
@@ -144,7 +149,7 @@
         },
         {
           "id": "c1b",
-          "time": 25.25,
+          "time": 23.5,
           "actorId": "craft",
           "throttle": 1,
           "at": "near",
@@ -153,7 +158,7 @@
         },
         {
           "id": "c1",
-          "time": 25.26,
+          "time": 23.6,
           "actorId": "craft",
           "throttle": 0,
           "at": "speed",

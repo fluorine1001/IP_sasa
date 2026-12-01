@@ -45,7 +45,7 @@
   "goals": [
     {
       "id": "ae920d73-2de2-5ea7-8735-41bfdecef778",
-      "title": "접촉 속력과 자세를 지키며 표면에 정착",
+      "title": "행성 아라에 안전하게 착륙",
       "condition": {
         "kind": "hold",
         "duration": 0.2,

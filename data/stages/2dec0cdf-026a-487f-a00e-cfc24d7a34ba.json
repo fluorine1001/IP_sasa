@@ -50,67 +50,81 @@
   "goals": [
     {
       "id": "ae920d73-2de2-5ea7-8735-41bfdecef778",
-      "title": "대기를 스친 뒤 알맞은 크기의 궤도에 붙잡히기",
+      "title": "대기를 스친 뒤 표시된 띠 안에서 되돌아 내려오기",
       "condition": {
-        "kind": "hold",
-        "duration": 1,
-        "child": {
-          "kind": "all",
-          "children": [
-            {
-              "kind": "compare",
-              "left": {
-                "kind": "metric",
-                "metric": "energy",
-                "targetId": "aa587a6b-93c2-5f46-8330-60b157fb59e2"
-              },
-              "operator": "lt",
-              "right": {
-                "kind": "constant",
-                "value": -0.022
-              }
+        "kind": "sequence",
+        "children": [
+          {
+            "kind": "compare",
+            "left": {
+              "kind": "metric",
+              "metric": "altitude",
+              "targetId": "aa587a6b-93c2-5f46-8330-60b157fb59e2"
             },
-            {
-              "kind": "compare",
-              "left": {
-                "kind": "metric",
-                "metric": "energy",
-                "targetId": "aa587a6b-93c2-5f46-8330-60b157fb59e2"
-              },
-              "operator": "gt",
-              "right": {
-                "kind": "constant",
-                "value": -0.04
-              }
-            },
-            {
-              "kind": "compare",
-              "left": {
-                "kind": "metric",
-                "metric": "distance",
-                "targetId": "aa587a6b-93c2-5f46-8330-60b157fb59e2"
-              },
-              "operator": "gte",
-              "right": {
-                "kind": "constant",
-                "value": 1.7
-              }
-            },
-            {
-              "kind": "compare",
-              "left": {
-                "kind": "metric",
-                "metric": "radialSpeed",
-                "targetId": "aa587a6b-93c2-5f46-8330-60b157fb59e2"
-              },
-              "operator": "gt",
-              "right": {
-                "kind": "constant",
-                "value": 0
-              }
+            "operator": "lte",
+            "right": {
+              "kind": "constant",
+              "value": 0.6
             }
-          ]
-        }
+          },
+          {
+            "kind": "all",
+            "children": [
+              {
+                "kind": "compare",
+                "left": {
+                  "kind": "metric",
+                  "metric": "distance",
+                  "targetId": "aa587a6b-93c2-5f46-8330-60b157fb59e2"
+                },
+                "operator": "gte",
+                "right": {
+                  "kind": "constant",
+                  "value": 2.0
+                }
+              },
+              {
+                "kind": "compare",
+                "left": {
+                  "kind": "metric",
+                  "metric": "distance",
+                  "targetId": "aa587a6b-93c2-5f46-8330-60b157fb59e2"
+                },
+                "operator": "lte",
+                "right": {
+                  "kind": "constant",
+                  "value": 3.5
+                }
+              },
+              {
+                "kind": "compare",
+                "left": {
+                  "kind": "metric",
+                  "metric": "radialSpeed",
+                  "targetId": "aa587a6b-93c2-5f46-8330-60b157fb59e2"
+                },
+                "operator": "gte",
+                "right": {
+                  "kind": "constant",
+                  "value": -0.01
+                }
+              },
+              {
+                "kind": "compare",
+                "left": {
+                  "kind": "metric",
+                  "metric": "radialSpeed",
+                  "targetId": "aa587a6b-93c2-5f46-8330-60b157fb59e2"
+                },
+                "operator": "lte",
+                "right": {
+                  "kind": "constant",
+                  "value": 0.01
+                }
+              }
+            ]
+          }
+        ]
       },
       "position": {
         "x": 3,
@@ -118,7 +132,12 @@
       },
       "startTime": 0,
       "endTime": 60,
-      "dependsOn": []
+      "dependsOn": [],
+      "display": {
+        "targetId": "aa587a6b-93c2-5f46-8330-60b157fb59e2",
+        "min": 2.0,
+        "max": 3.5
+      }
     }
   ],
   "goalMode": "all",

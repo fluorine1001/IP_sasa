@@ -49,7 +49,7 @@
         "x": 2.3406,
         "y": 3.4293
       },
-      "radius": 0.15,
+      "radius": 0.22,
       "angle": 1.4209,
       "sensor": "gravity"
     }
@@ -225,7 +225,7 @@
                 "operator": "lte",
                 "right": {
                   "kind": "constant",
-                  "value": 0.000001
+                  "value": 1e-6
                 }
               }
             ]
@@ -234,7 +234,7 @@
       },
       "display": {
         "targetId": "1ef1cdd6-ab67-4e61-addc-e26bf10ff7e7",
-        "min": 0.7,
+        "min": 0,
         "max": 0.7
       }
     },

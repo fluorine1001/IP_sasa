@@ -58,6 +58,7 @@ import {
 } from '../../world/evidence';
 import { bodyPosition, objectPosition } from '../../world/celestial';
 import { syncLaunch } from '../../world/launch.ts';
+import { defaultPlan as defaultPlanFor } from '../../stages/default-plan';
 import { dynamicView } from '../../world/dynamics.ts';
 import { atmosphericState } from '../../world/rocket.ts';
 import { controls, escape, type App, type PlayArgs, type Screen } from '../../app/core.ts';
@@ -767,22 +768,7 @@ export function playScreen(app: App, args: PlayArgs, session?: FlightSession): S
     return out;
   }
   let approachMemo: { key: string; value: OrbitSketch['approach'] } | undefined;
-  function defaultPlan(): RoutePlan {
-    return {
-      launch: {
-        x:
-          Math.cos((stage.launchAngle ?? 0) + (stage.rocket ? 0 : Math.PI / 2)) *
-          stage.rules.launchLimit *
-          (stage.rocket ? 1 : 0.75),
-        y:
-          Math.sin((stage.launchAngle ?? 0) + (stage.rocket ? 0 : Math.PI / 2)) *
-          stage.rules.launchLimit *
-          (stage.rocket ? 1 : 0.75),
-      },
-      impulses: [],
-      deployments: [],
-    };
-  }
+  const defaultPlan = () => defaultPlanFor(stage);
   // Reservations no longer wait on one another: an older linked plan becomes placed times.
   let plan: RoutePlan = unchainPlan(
       stage,

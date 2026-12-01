@@ -15,7 +15,7 @@
         "maxHeat": 2,
         "ignitionLimit": 6,
         "turnRate": 1.8,
-        "maxLandingSpeed": 0.25
+        "maxLandingSpeed": 0.12
       },
       {
         "id": "fd947ea4-0761-5f39-86d7-43fe8f1d189e",
@@ -329,7 +329,7 @@
     },
     {
       "id": "d1c4b33b-f7e5-53d0-806c-cf92e4720cd5",
-      "title": "분리 부스터의 안전한 표면 정착",
+      "title": "분리한 부스터를 안전하게 착륙",
       "condition": {
         "kind": "hold",
         "duration": 0.3,

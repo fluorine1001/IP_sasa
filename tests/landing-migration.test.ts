@@ -5,7 +5,7 @@ import { createMarker } from '../src/stages/goal-marker';
 import { conditionKey } from '../src/stages/mission-intent';
 import { issues } from '../src/stages/validation';
 
-it('이전 착륙 조건을 공통 충격 범위로 한 번만 변환하고 정밀 모드는 보존한다', () => {
+it('목표의 착륙 속력·기울기 조건을 기체 한계의 안전 착륙 하나로 한 번만 바꾸고 정밀 모드는 보존한다', () => {
   const s = blankStage();
   s.goals[0].condition = {
     kind: 'all',
@@ -27,7 +27,10 @@ it('이전 착륙 조건을 공통 충격 범위로 한 번만 변환하고 정�
   const before = structuredClone(s),
     migrated = upgradeLandingRules(s);
   expect(s).toEqual(before);
-  expect(JSON.stringify(migrated.goals[0].condition)).toContain('touchdownNormalSpeed');
+  // Speed and lean become the one judge: landed safely by the craft's own limits.
+  expect(JSON.stringify(migrated.goals[0].condition)).toContain('touchdownSafe');
+  expect(JSON.stringify(migrated.goals[0].condition)).not.toContain('touchdownTilt');
+  expect(JSON.stringify(migrated.goals[0].condition)).not.toContain('touchdownSpeed');
   expect(upgradeLandingRules(migrated)).toEqual(migrated);
   s.rules.landingMode = 'precision';
   expect(upgradeLandingRules(s)).toEqual(s);

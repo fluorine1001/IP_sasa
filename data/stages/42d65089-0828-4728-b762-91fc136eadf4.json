@@ -64,11 +64,16 @@
           "kind": "constant",
           "value": 0.6
         }
+      },
+      "display": {
+        "targetId": "1ef1cdd6-ab67-4e61-addc-e26bf10ff7e7",
+        "min": 0,
+        "max": 0.6
       }
     },
     {
       "id": "db02f539-1d4d-4cb2-a814-1de996be7ca7",
-      "title": "그 뒤 지구 대기 가까이(지구 위 0.3 u 안)로 돌아오기",
+      "title": "그 뒤 지구 가까이(지구 위 0.3 u 안)로 돌아오기",
       "position": {
         "x": 3,
         "y": 0
@@ -106,6 +111,11 @@
             }
           }
         ]
+      },
+      "display": {
+        "targetId": "f7382d0e-4101-49fb-9df0-e6171174f5e4",
+        "min": 0.8,
+        "max": 1.1
       }
     }
   ],

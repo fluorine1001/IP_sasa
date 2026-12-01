@@ -167,32 +167,6 @@
           "at": "after",
           "ref": "p1b",
           "delay": 0.128
-        },
-        {
-          "id": "p2",
-          "time": 10,
-          "actorId": "craft",
-          "heading": {
-            "frame": "match",
-            "angle": 0,
-            "targetId": "a3d5fadc-89c0-5395-8bc5-4577127d3bc8"
-          }
-        },
-        {
-          "id": "p3b",
-          "time": 20,
-          "actorId": "craft",
-          "throttle": 1,
-          "at": "apoapsis"
-        },
-        {
-          "id": "p3",
-          "time": 20.01,
-          "actorId": "craft",
-          "throttle": 0,
-          "at": "speed",
-          "altitude": 0.004,
-          "phaseTarget": "a3d5fadc-89c0-5395-8bc5-4577127d3bc8"
         }
       ]
     }

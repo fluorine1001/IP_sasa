@@ -26,6 +26,8 @@ type StepSpec = {
   label: string;
   /** A sign condition ("moving away", "escaping"): judged from the sample's sign. */
   sign?: 1 | -1;
+  /** A landing state, by craft id: "landed on X" and "landed safely" merge into one line. */
+  landingOf?: string;
 };
 export type GoalPart = GaugeSpec | HoldSpec | StepSpec;
 
@@ -98,7 +100,44 @@ export function goalParts(stage: Stage, goal: Goal): GoalPart[] {
           });
         return;
       }
+      // A change since a recorded moment ("energy gained since entering the moon's
+      // neighbourhood") is a goal line too: no condition may be judged but not shown.
+      if (
+        c.left.kind === 'calculate' &&
+        c.left.operation === 'subtract' &&
+        c.left.args[0]?.kind === 'metric' &&
+        c.left.args[1]?.kind === 'recorded'
+      ) {
+        const m = c.left.args[0];
+        const where = m.targetId ? targetName(stage, m.targetId) + ' 기준 ' : '';
+        const label =
+          m.metric === 'thrustUsed'
+            ? '그동안 추진하지 않음'
+            : m.metric === 'energy'
+              ? `${where}에너지가 ${c.operator === 'gt' || c.operator === 'gte' ? '늘어남' : '줄어듦'}`
+              : `${where}${metrics[m.metric]?.label ?? m.metric}이(가) ${c.operator === 'gt' || c.operator === 'gte' ? '늘어남' : '줄어듦'}`;
+        out.push({ kind: 'event', path, label });
+        return;
+      }
       if (c.left.kind !== 'metric') return;
+      // Landing is a state judged by the craft's own limits, not a 0-or-1 scale.
+      if (
+        (c.left.metric === 'landed' || c.left.metric === 'touchdownSafe') &&
+        (c.operator === 'gte' || c.operator === 'gt')
+      ) {
+        const who =
+          c.left.actorId && c.left.actorId !== 'craft'
+            ? targetName(stage, c.left.actorId) + ' · '
+            : '';
+        const where = c.left.metric === 'landed' ? targetName(stage, c.left.targetId) : '';
+        out.push({
+          kind: 'event',
+          path,
+          label: `${who}${where ? where + '에 ' : ''}안전하게 착륙`,
+          landingOf: c.left.actorId ?? 'craft',
+        });
+        return;
+      }
       // Sign conditions read as a state, not a scale.
       if (
         c.left.kind === 'metric' &&
@@ -168,6 +207,13 @@ export function goalParts(stage: Stage, goal: Goal): GoalPart[] {
       });
   };
   walk(goal.condition, 'root', 0);
+  // "Landed on X" and "landed safely" of the same craft read as one line.
+  for (let i = out.length - 1; i >= 0; i--) {
+    const a = out[i];
+    if (a.kind === 'event' && a.landingOf && !a.label.includes('에 안전하게'))
+      if (out.some((b, j) => j !== i && b.kind === 'event' && b.landingOf === a.landingOf))
+        out.splice(i, 1);
+  }
   for (const g of gauges.values()) {
     const top = Math.max(
       Number.isFinite(g.max ?? NaN) ? g.max! : 0,
@@ -208,7 +254,8 @@ export function goalGaugesHtml(
         const done =
           !!p?.complete ||
           !!p?.conditionMemory?.[part.path]?.latched ||
-          (part.sign !== undefined && last !== undefined && last * part.sign > 0);
+          (part.sign !== undefined && last !== undefined && last * part.sign > 0) ||
+          (part.landingOf !== undefined && last !== undefined && last >= 1);
         return `<div class="gg-row gg-event ${done ? 'ok' : ''}">${icon(part.sign ? 'radialSpeed' : part.label.startsWith('엔진') ? 'fuel' : part.label.includes('바퀴') ? 'speed' : 'distance')}<span class="gg-label">${escape(part.label)}</span><b>${done ? '✓' : ''}</b></div>`;
       }
       if (part.kind === 'hold') {

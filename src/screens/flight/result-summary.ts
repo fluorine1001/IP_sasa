@@ -1,6 +1,6 @@
 import { goalMiss } from '../../world/goal-miss';
 import { nameOf } from '../../world/blackbox';
-import { landingBounds, lowestAfterPeak } from '../../world/landing';
+import { LANDING_TILT, landingBounds, lowestAfterPeak } from '../../world/landing';
 import { objectiveGoals } from '../../world/goals';
 import { planChanges } from '../../world/plan-diff';
 import { escape } from '../../app/core';
@@ -100,7 +100,18 @@ export function resultSummary(
     if (low !== undefined)
       measure = `<div class="result-measure"><span>닿지 못함 · 가장 낮을 때</span><b>${low.toFixed(2)}<small> u 위</small></b></div>`;
   }
-  if (run.status !== 'won' && n !== undefined && t !== undefined) {
+  const tiltLimit = part?.maxLandingTilt ?? LANDING_TILT;
+  if (
+    run.status !== 'won' &&
+    run.touchdownTilt !== undefined &&
+    run.rocket &&
+    run.touchdownTilt > tiltLimit + 1e-8 &&
+    run.reason.includes('기울어진')
+  ) {
+    // Tipped over: the lean is the number that failed, not a speed that was within limits.
+    const deg = (x: number) => Math.round((x * 180) / Math.PI);
+    measure = `<div class="result-measure"><span>닿을 때 기울기</span><b>${deg(run.touchdownTilt)}°<small> / 한계 ${deg(tiltLimit)}°</small></b><meter min="0" max="1.5" low="0.99" high="1" optimum="0" value="${Math.min(1.5, run.touchdownTilt / tiltLimit)}"></meter></div>`;
+  } else if (run.status !== 'won' && n !== undefined && t !== undefined) {
     const normalWorse = n / bounds.normal >= t / bounds.tangent;
     const value = normalWorse ? n : t,
       limit = normalWorse ? bounds.normal : bounds.tangent;

@@ -25,6 +25,8 @@ export type RocketPart = {
   maxHeat: number;
   ignitionLimit: number;
   maxLandingSpeed?: number;
+  /** Most a part may lean from upright at touchdown (rad) before it tips over. Default LANDING_TILT. */
+  maxLandingTilt?: number;
   /** Maximum attitude speed, radians per second. */
   turnRate?: number;
 };

@@ -128,16 +128,9 @@ function compileOutcomeCondition(
           compare(metric('landed', body.id), 'gte', 1),
           landingSpeedCondition(stage, outcome.speed, actorId === 'craft' ? undefined : actorId),
           ...(site ? [compare(metric('distance', site.id), 'lte', site.radius)] : []),
-          ...(outcome.tilt !== undefined
-            ? [
-                compare(
-                  metric('touchdownTilt', ''),
-                  'lte',
-                  stage.rules.landingMode === 'precision'
-                    ? outcome.tilt
-                    : Math.min(Math.PI / 2, outcome.tilt + Math.PI / 12),
-                ),
-              ]
+          // Lean is judged by the craft itself (LANDING_TILT): one landing judge.
+          ...(outcome.tilt !== undefined && stage.rules.landingMode === 'precision'
+            ? [compare(metric('touchdownTilt', ''), 'lte', outcome.tilt)]
             : []),
         ]),
       ),

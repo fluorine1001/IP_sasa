@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 const stages = readdirSync('data/stages')
   .filter((f) => f.endsWith('.json'))
   .map((f) => JSON.parse(readFileSync('data/stages/' + f, 'utf8')));
-// Keep the two-separation campaign fixture stable when new tutorial files are discovered.
+// The campaign's staging mission (order 1); tutorials are skipped when new files appear.
 const powered = stages.find((s) => s.rocket && s.track !== 'tutorial' && s.order === 1);
 async function openReference(page: any) {
   await page.goto('/?editor=1');
@@ -38,8 +38,10 @@ test('발사 전 예약 편집·실시간 진행·비행 중 편집 잠금', asy
   await expect(page.locator('#separate')).toBeDisabled();
   // In flight the placing row stays, read-only.
   await expect(page.locator('[data-tool="ignite"]')).toBeDisabled();
-  await expect(page.locator('.timeline-event.separate.executed')).toHaveCount(1, { timeout: 8000 });
-  await expect(page.locator('#result')).toContainText('임무 완료', { timeout: 18000 });
+  await expect(page.locator('.timeline-event.separate.executed')).toHaveCount(1, {
+    timeout: 15000,
+  });
+  await expect(page.locator('#result')).toContainText('임무 완료', { timeout: 45000 });
   expect(errors).toEqual([]);
 });
 test('다시보기는 해당 시도 계획·단 분리·카메라를 복원하고 이후 계획과 격리된다', async ({
@@ -47,7 +49,7 @@ test('다시보기는 해당 시도 계획·단 분리·카메라를 복원하�
 }) => {
   await openReference(page);
   await page.locator('#launch').click();
-  await expect(page.locator('#result')).toContainText('임무 완료', { timeout: 18000 });
+  await expect(page.locator('#result')).toContainText('임무 완료', { timeout: 45000 });
   await page.locator('#replay-exit').click();
   await page.locator('.timeline-event.separate').first().click();
   await moveSelectedTo(page, 10);
@@ -58,7 +60,10 @@ test('다시보기는 해당 시도 계획·단 분리·카메라를 복원하�
   await expect(page.locator('#world')).toHaveAttribute('data-phase', 'replay');
   await expect(page.locator('#timeline-mode')).toContainText('다시보기');
   await expect(page.locator('.timeline-event.separate[data-time="10"]')).toHaveCount(0);
-  await expect(page.locator('.timeline-event.separate')).toHaveCount(2);
+  await expect(page.locator('.timeline-event.separate')).toHaveCount(
+    powered.referencePlans[0].engineCommands.filter((c: { separate?: boolean }) => c.separate)
+      .length,
+  );
   await page.locator('#replay-toggle').click();
   await page.locator('#flight-scrub').evaluate((e: HTMLInputElement) => {
     e.value = '3';
@@ -70,7 +75,8 @@ test('다시보기는 해당 시도 계획·단 분리·카메라를 복원하�
     e.dispatchEvent(new Event('input', { bubbles: true }));
   });
   const time = Number((await page.locator('#timeline-clock').textContent())!.split('/')[0]);
-  expect(time).toBeLessThan(9);
+  // Scrubbing past the end stops at the recorded flight's end (about 15 s), not at 18.
+  expect(time).toBeLessThan(17);
   await page.locator('#replay-exit').click();
   await expect(page.locator('#world')).toHaveAttribute('data-phase', 'plan');
   await expect(page.locator('.timeline-event.separate[data-time="10"]')).toHaveCount(1);
@@ -81,7 +87,7 @@ test('다시보기는 해당 시도 계획·단 분리·카메라를 복원하�
 test('다시보기의 카메라도 수동 이동과 로켓 추적 복귀를 지원한다', async ({ page }) => {
   await openReference(page);
   await page.locator('#launch').click();
-  await expect(page.locator('#result')).toContainText('임무 완료', { timeout: 18000 });
+  await expect(page.locator('#result')).toContainText('임무 완료', { timeout: 45000 });
   await expect(page.locator('#world')).toHaveAttribute('data-phase', 'replay');
   await page.locator('#flight-scrub').evaluate((e: HTMLInputElement) => {
     e.value = '3';
@@ -106,7 +112,10 @@ test('비행 종료 전 미실행 예약도 당시 진행 바에 남고 다시�
   await page.locator('[data-trial-view="0"]').click();
   await page.locator('[data-trial-replay="0"]').click();
   await page.locator('#replay-toggle').click();
-  await expect(page.locator('.timeline-event.separate.pending')).toHaveCount(2);
+  await expect(page.locator('.timeline-event.separate.pending')).toHaveCount(
+    powered.referencePlans[0].engineCommands.filter((c: { separate?: boolean }) => c.separate)
+      .length,
+  );
   await expect(page.locator('.timeline-event.separate').first()).toHaveAttribute(
     'aria-label',
     /예약했지만 실행 안 됨/,

@@ -27,12 +27,42 @@ function scrolls(el: HTMLElement) {
 
 function visible(el: HTMLElement) {
   if (!el.isConnected || el.closest('[hidden]')) return false;
+  if (getComputedStyle(el).visibility === 'hidden') return false;
   const r = el.getBoundingClientRect();
   return r.width > 40 && r.height > 40 && r.bottom > 0 && r.top < innerHeight;
 }
 
+/**
+ * Where a box's rail and shades live, so they share its layer: a panel opened over it
+ * covers them too (user, 2026-12-01: the instruments' rail and shade showed through the
+ * flight log). Inside a dialog (the top layer) they go in the dialog. Otherwise they go
+ * right after the box's outermost layered ancestor — the block whose z-index places it
+ * among the other panels — and take that z-index, so they paint just above their own
+ * panel and below anything raised over it.
+ */
+function layerOf(el: HTMLElement): { after?: HTMLElement; host: HTMLElement; z: string } {
+  const dialog = el.closest('dialog');
+  if (dialog) return { host: dialog, z: '' };
+  let block: HTMLElement | undefined;
+  for (let e: HTMLElement | null = el; e && e !== document.body; e = e.parentElement) {
+    const cs = getComputedStyle(e);
+    if (cs.position !== 'static' && cs.zIndex !== 'auto') block = e;
+  }
+  if (!block?.parentElement) return { host: document.body, z: '' };
+  return { after: block, host: block.parentElement, z: getComputedStyle(block).zIndex };
+}
+
+function mount(el: HTMLElement, r: Rail) {
+  const { after, host, z } = layerOf(el);
+  // Shades first, then the rail: at one z-index, later paints on top.
+  const parts = [r.down, r.up, r.rail];
+  if (after) {
+    if (r.down.previousElementSibling !== after) after.after(...parts);
+  } else if (r.rail.parentElement !== host) host.append(...parts);
+  for (const p of parts) p.style.zIndex = z;
+}
+
 function makeRail(el: HTMLElement): Rail {
-  const host = el.closest('dialog') ?? document.body;
   const rail = document.createElement('div');
   rail.className = 'scroll-rail';
   rail.setAttribute('aria-hidden', 'true');
@@ -43,7 +73,6 @@ function makeRail(el: HTMLElement): Rail {
   down.className = 'scroll-more down';
   const up = document.createElement('div');
   up.className = 'scroll-more up';
-  host.append(rail, down, up);
   // Drag the thumb: the content follows in proportion.
   thumb.addEventListener('pointerdown', (e) => {
     e.preventDefault();
@@ -125,13 +154,10 @@ export function installScrollCues(root: HTMLElement) {
       if (!scrolls(el) || !visible(el)) return;
       seen.add(el);
       let r = rails.get(el);
-      // A rail made before its dialog opened lives in the wrong layer: remake it.
-      const host = el.closest('dialog') ?? document.body;
-      if (r && r.rail.parentElement !== host) {
-        drop(el, r);
-        r = undefined;
-      }
       if (!r) rails.set(el, (r = makeRail(el)));
+      // Follow the box's layer: it may have opened in a dialog, been raised, or the
+      // screen may have been redrawn around it.
+      mount(el, r);
       place(el, r);
     });
     for (const [el, r] of rails)

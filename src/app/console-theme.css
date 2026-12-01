@@ -1110,7 +1110,6 @@
       100% 100%,
       100% 22px;
     color: var(--paper-ink);
-    padding-left: 34px;
     /* Never over the launch button in the dock below. */
     max-height: calc(100dvh - var(--deck-offset, 240px) - 40px);
   }

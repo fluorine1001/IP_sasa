@@ -8,13 +8,6 @@ import { readMedals } from '../app/records';
 import type { Stage } from '../world/types';
 import { objectiveGoals } from '../world/goals';
 
-/** The question each chapter lets the player discover; never the answer. */
-const CHAPTER_QUESTION: Record<string, string> = {
-  departure: '옆으로 얼마나 빨라야 떨어지지 않을까?',
-  expedition: '움직이는 천체는 지나가는 로켓을 어떻게 바꿀까?',
-  operations: '앞선 물체를 따라잡으려면 더 빨리 가야 할까?',
-};
-
 function vehicleLabel(stage: Stage) {
   const parts = stage.rocket?.parts.length ?? 0;
   return parts === 0 ? '냉가스 기체' : parts === 1 ? '1단 로켓' : parts + '단 로켓';
@@ -77,7 +70,7 @@ export function stagesScreen(app: App): Screen {
     };
     app.root.innerHTML = `<main class="campaign menu-sheet wide"><header class="campaign-header"><div><h1>탐사 임무</h1></div><div class="campaign-total"><b>${done}<span> / ${total}</span></b><small>완료한 임무</small></div><button id="back" class="quiet">← 처음 화면</button></header>
       <nav class="chapter-map" aria-label="챕터 선택">${chapters.map((c, i) => `<button data-chapter="${escape(c.id)}" class="chapter-card ${c.id === visibleChapter ? 'selected' : ''}" aria-pressed="${c.id === visibleChapter}" style="--chapter-accent:${c.color}"><span class="chapter-caption"><strong>${escape(c.title)}</strong><span>${escape(c.subtitle)}</span><span class="chapter-count">${c.completed} / ${c.stages.length} 완료</span></span></button>`).join('')}</nav>
-      ${chapters.map((c) => `<section class="chapter-missions" ${c.id !== visibleChapter ? 'hidden' : ''} style="--chapter-accent:${c.color}"><header>${CHAPTER_QUESTION[c.id] ? `<p class="chapter-question">${escape(CHAPTER_QUESTION[c.id])}</p>` : ''}<p class="medal-legend"><span>${medalBadge('success', true, 24)}성공</span><span>${medalBadge('budget', true, 24)}연료 90% 이하</span><span>${medalBadge('clean', true, 24)}하중 한계 미만</span></p></header><div class="stage-grid mission-route">${c.stages.map(missionCard).join('')}</div></section>`).join('')}
+      ${chapters.map((c) => `<section class="chapter-missions" ${c.id !== visibleChapter ? 'hidden' : ''} style="--chapter-accent:${c.color}"><header><p class="medal-legend"><span>${medalBadge('success', true, 24)}성공</span><span>${medalBadge('budget', true, 24)}연료 90% 이하</span><span>${medalBadge('clean', true, 24)}하중 한계 미만</span></p></header><div class="stage-grid mission-route">${c.stages.map(missionCard).join('')}</div></section>`).join('')}
       ${!chapters.length ? '<p>공개된 임무가 아직 없습니다.</p>' : ''}</main>`;
     controls(app.root, { back: () => app.go('title') }, abort.signal);
     app.root.querySelectorAll<HTMLButtonElement>('[data-chapter]').forEach((b) =>

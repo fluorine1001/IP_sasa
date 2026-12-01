@@ -283,12 +283,35 @@
   }
 }
 
-/* The flight log clears the exit button above and the deck below by a full gap.
-   --deck-offset already includes 12px of room over the deck. */
+/* The flight log opens in the instruments' place: same top and right edge as .resources,
+   which it hides while open, so no strip of the panel underneath shows around it (user,
+   2026-12-01). It stops a full gap above the deck (--deck-offset includes 12px of room).
+   Even padding all round (the old 34px paper margin is gone) and room on the right for the
+   game's scroll rail. */
 @layer components {
   body.game-ui #notebook.overlay {
-    top: 76px !important;
-    max-height: calc(100dvh - var(--deck-offset, 240px) - 76px) !important;
+    top: 68px !important;
+    right: 16px !important;
+    max-height: calc(100dvh - var(--deck-offset, 240px) - 68px) !important;
+    padding: 13px 20px 13px 16px !important;
+  }
+  body.game-ui #notebook .archive-close {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    padding: 0 !important;
+    flex: none;
+  }
+  body.game-ui:has(#notebook.overlay:not([hidden])) .resources {
+    visibility: hidden;
+  }
+  @media (max-width: 650px) {
+    body.game-ui #notebook.overlay {
+      top: 56px !important;
+      right: 8px !important;
+      max-height: calc(100dvh - var(--deck-offset, 240px) - 56px) !important;
+    }
   }
 }
 

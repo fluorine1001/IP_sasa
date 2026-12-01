@@ -25,10 +25,27 @@ import { setRepeatSpeed } from './screens/flight/nudge';
 // Scopes the illustrated mission-control theme to the game (the workshop keeps its own look).
 document.body.classList.add('game-ui');
 installLayerOrder(document.querySelector<HTMLElement>('#app')!);
-// Every glyph subset of the UI font loads at start, in the background. A subset fetched on
-// first use swaps the font mid-interaction and moves text under the pointer (a chip narrows,
-// a card grows) — so none may arrive late.
-for (const face of document.fonts ?? []) void face.load().catch(() => undefined);
+// The game's face (Jua) is a 370 KB file the browser only fetches once text needs it, and
+// its @font-face says `swap`: on a cold start (first launch, empty cache) the first screen
+// was painted in the system font and then jumped to Jua. index.html keeps #app invisible
+// (html.fonts-pending) until the face is loaded, so the first frame anyone sees is in the
+// game's own font. A slow or failed load never blocks the game for more than FONT_WAIT_MS.
+const FONT_WAIT_MS = 2500;
+const fontsReady: Promise<unknown> = document.fonts?.load
+  ? Promise.race([
+      Promise.all([
+        document.fonts.load(`20px 'Jua'`, '아폴로 Aa0'),
+        document.fonts.load(`20px 'Pretendard Variable'`, 'Aa0'),
+      ]).catch(() => undefined),
+      new Promise((resolve) => setTimeout(resolve, FONT_WAIT_MS)),
+    ])
+  : Promise.resolve();
+// Then every other glyph subset loads in the background. A subset fetched on first use swaps
+// the font mid-interaction and moves text under the pointer (a chip narrows, a card grows)
+// — so none may arrive late.
+void fontsReady.then(() => {
+  for (const face of document.fonts ?? []) void face.load().catch(() => undefined);
+});
 const saved = readSaved<Partial<Settings>>('orbit-settings-v1', {});
 const unit = (value: unknown, fallback: number) =>
   typeof value === 'number' && Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : fallback;
@@ -140,9 +157,12 @@ for (const [name, on] of [
 app.saveSettings();
 inertialScroll(app.root);
 installScrollCues(document.body);
-app.go(
-  import.meta.env.DEV && new URLSearchParams(location.search).has('editor') ? 'editor' : 'title',
-);
+void fontsReady.then(() => {
+  app.go(
+    import.meta.env.DEV && new URLSearchParams(location.search).has('editor') ? 'editor' : 'title',
+  );
+  document.documentElement.classList.remove('fonts-pending');
+});
 let last = performance.now();
 function frame(now: number) {
   // A frame cap skips display refreshes until the frame's time has come.

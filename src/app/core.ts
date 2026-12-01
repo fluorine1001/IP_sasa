@@ -81,3 +81,5 @@ export function writeSaved(key: string, value: unknown) {
     /* Storage can be disabled; the current session remains playable. */
   }
 }
+/** The painted sky behind menus (the title screen's backdrop), for screens kept apart. */
+export { backdrop, prepare } from '../render/world.ts';

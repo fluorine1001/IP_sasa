@@ -1,145 +1,596 @@
-/* Legacy screen styles: layout and specifics. Looks come from src/ui/kit.css. */
-@layer legacy {
-  .settings-sheet h1 {
-    margin-bottom: var(--sp-4);
-  }
-  .settings-group {
-    margin: 0 0 var(--sp-5);
-  }
-  .settings-group h2 {
-    margin: 0 0 var(--sp-2);
-    font-size: var(--fs-1);
-    font-weight: var(--fw-bold);
-    letter-spacing: 0.06em;
-    color: var(--c-accent);
-  }
-  .setting {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--sp-4);
-    margin: 0 0 var(--sp-2);
-    padding: var(--sp-3) var(--sp-4);
-    background: var(--c-surface-1);
-    border: var(--stroke) solid var(--c-line);
-    border-radius: var(--r-lg);
-    box-shadow: var(--sh-1);
-  }
-  .setting > span {
-    display: grid;
-    gap: 2px;
-    font-weight: var(--fw-medium);
-  }
-  .setting small {
-    font-size: var(--fs-1);
-    color: var(--c-text-dim);
-  }
-  .setting.slider input[type='range'] {
-    flex: 1;
-    max-width: 320px;
-    accent-color: var(--c-accent);
-  }
-  .setting.slider output {
-    min-width: 3.5em;
-    text-align: right;
-    font-weight: var(--fw-bold);
-    font-variant-numeric: tabular-nums;
-  }
-  .setting.slider > span {
-    flex: none;
-    width: 9em;
-  }
-  .setting.slider input[type='range'] {
-    max-width: none;
-  }
-}
-
-/* Tabbed settings (2026-11-20): tabs left, one page right, one fixed size for every tab. */
+/* Settings (2026-12-01): the sheet floats on the title screen's painted sky, tabs carry an
+   icon, each page opens with its name and one line on what it holds, rows are grouped under
+   small headings, and a long page scrolls inside a sheet that never changes size.
+   Three looks are on trial (data-look a · b · c); the shared layout comes first. */
 @layer components {
+  /* ===================== shared layout ===================== */
   body.game-ui .settings-sheet {
-    width: min(1000px, calc(100vw - 48px));
+    --set-dim: color-mix(in srgb, var(--k-text) 68%, transparent);
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    width: min(1080px, calc(100vw - 48px));
     max-width: none;
+    height: min(780px, calc(100dvh - 48px));
+    max-height: none;
+    /* An offset, not a margin: a top margin would collapse through #app and scroll the page. */
+    top: 24px;
+    margin: 0 auto;
+    padding: 22px 26px 26px;
+    overflow: hidden;
   }
   body.game-ui .settings-head {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: var(--sp-4);
-    margin-bottom: var(--sp-4);
+    gap: 16px;
+    margin: 0 0 18px;
   }
   body.game-ui .settings-head h1 {
-    margin: 0;
+    margin: 0 auto 0 4px;
+  }
+  /* Trial switch between the three looks (goes once one is chosen). */
+  body.game-ui .settings-looks {
+    display: inline-flex;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 999px;
+    background: #0006;
+  }
+  body.game-ui .settings-looks button {
+    min-height: 32px;
+    padding: 2px 12px;
+    border-width: 0;
+    border-radius: 999px;
+    box-shadow: none;
+    background: transparent;
+    color: var(--set-dim);
+    font-size: var(--fs-1);
+  }
+  body.game-ui .settings-looks button[aria-pressed='true'] {
+    background: var(--k-accent);
+    color: #1d1405;
   }
   body.game-ui .settings-body {
     display: grid;
-    grid-template-columns: 180px 1fr;
-    gap: var(--sp-5);
-    /* The tallest page decides: switching tabs never resizes the sheet. */
-    min-height: 600px;
+    grid-template-columns: 210px minmax(0, 1fr);
+    gap: 22px;
+    min-height: 0;
   }
   body.game-ui .settings-tabs {
     display: flex;
     flex-direction: column;
-    gap: var(--sp-2);
+    gap: 8px;
   }
   body.game-ui .settings-tabs button {
-    justify-content: flex-start;
-    text-align: left;
-    padding: var(--sp-3) var(--sp-4);
-    font-size: var(--fs-2);
-  }
-  body.game-ui .settings-tabs button[aria-selected='true'] {
-    background: var(--k-accent);
-    color: var(--k-accent-ink, #1d1405);
-  }
-  body.game-ui .settings-page .settings-group {
-    margin: 0;
-  }
-  body.game-ui .settings-page .setting {
-    min-height: 64px;
-  }
-  body.game-ui .setting-range {
     display: flex;
     align-items: center;
-    gap: var(--sp-3);
-    flex: 0 1 380px;
+    justify-content: flex-start;
+    gap: 12px;
+    padding: 12px 16px;
+    font-size: var(--fs-3);
+    text-align: left;
   }
-  body.game-ui .setting-range input {
-    flex: 1;
+  body.game-ui .settings-sheet .tab-icon {
+    flex: none;
+    width: 26px;
+    height: 26px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
   }
-  body.game-ui .setting-range output {
-    min-width: 4.5em;
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-    color: var(--t-body);
+  body.game-ui .settings-page {
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
   }
-  body.game-ui .setting-choice {
-    display: inline-flex;
-    gap: var(--sp-1);
+  /* The kit paints .settings-group as a panel with a title band; here the page is the panel. */
+  body.game-ui .settings-sheet .settings-group {
+    margin: 0;
+    padding: 0;
+    background: none;
+    border: 0;
+    box-shadow: none;
   }
-  body.game-ui .setting-choice button {
-    padding: var(--pad-box-y) var(--sp-4);
+  body.game-ui .settings-page-head {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 16px;
+    align-items: center;
   }
-  body.game-ui .setting-choice button[aria-pressed='true'] {
-    background: var(--k-accent);
-    color: var(--k-accent-ink, #1d1405);
+  body.game-ui .settings-page-head .tab-icon {
+    grid-row: span 2;
+    width: 44px;
+    height: 44px;
   }
-  body.game-ui .settings-sub {
-    margin: var(--sp-5) 0 var(--sp-3);
-    font-size: var(--fs-2);
+  body.game-ui .settings-sheet .settings-page-head h2 {
+    margin: 0;
+    padding: 0;
+    background: none;
+    border: 0;
+    font-size: var(--fs-5);
+    line-height: 1.1;
+    color: var(--k-text);
+  }
+  body.game-ui .settings-page-head p {
+    margin: 2px 0 0;
+    font-size: var(--fs-1);
+    color: var(--set-dim);
+  }
+  body.game-ui .settings-sheet .settings-sub {
+    margin: 22px 0 8px;
+    font-size: var(--fs-1);
+    letter-spacing: 0.08em;
     color: var(--t-accent);
   }
-  body.game-ui .settings-keys {
+  body.game-ui .settings-sheet .setting {
     display: grid;
-    grid-template-columns: max-content 1fr;
-    gap: var(--sp-2) var(--sp-5);
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 24px;
+    min-height: 62px;
     margin: 0;
+    padding: 12px 18px;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
   }
-  body.game-ui .settings-keys dt {
+  body.game-ui .settings-sheet .setting-label {
+    display: grid;
+    gap: 4px;
+    font-size: var(--fs-3);
+    font-weight: 400;
+    line-height: 1.25;
+  }
+  body.game-ui .settings-sheet .setting-label small {
+    font-size: var(--fs-1);
+    line-height: 1.35;
+    color: var(--set-dim);
+  }
+  body.game-ui .settings-sheet .setting-range {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: min(340px, 34vw);
+  }
+  body.game-ui .settings-sheet .setting-range input {
+    flex: 1;
+  }
+  body.game-ui .settings-sheet .setting-range output {
+    min-width: 4.4em;
+    text-align: center;
+    font-size: var(--fs-2);
+    font-variant-numeric: tabular-nums;
+  }
+  body.game-ui .settings-sheet .setting-choice {
+    display: inline-flex;
+    gap: 6px;
+  }
+  body.game-ui .settings-sheet .setting-choice button {
+    min-width: 64px;
+    padding: 6px 16px;
     white-space: nowrap;
   }
-  body.game-ui .settings-keys dd {
+  body.game-ui .settings-sheet .setting-choice button[aria-pressed='true'] {
+    background: var(--k-accent);
+    color: #1d1405;
+  }
+  /* Sliders: a chunky track filled up to the knob (--fill is set by the screen). */
+  body.game-ui .settings-sheet input[type='range'] {
+    appearance: none;
+    height: 12px;
     margin: 0;
+    border-radius: 999px;
+    background: linear-gradient(
+      90deg,
+      var(--set-fill, var(--k-accent)) 0 var(--fill, 50%),
+      var(--set-track, #0000004d) var(--fill, 50%)
+    );
+    box-shadow: inset 0 0 0 2px var(--set-track-edge, #0f1114);
+    cursor: pointer;
+  }
+  body.game-ui .settings-sheet input[type='range']::-webkit-slider-thumb {
+    appearance: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--set-knob, #f7f3ea);
+    border: 3px solid var(--set-track-edge, #0f1114);
+    box-shadow: 0 2px 0 #0008;
+  }
+  body.game-ui .settings-sheet input[type='range']:focus-visible {
+    outline: 3px solid var(--c-focus, #9bd7ff);
+    outline-offset: 4px;
+  }
+  /* Shortcuts: two columns of key + action cards. */
+  body.game-ui .settings-sheet .settings-keys {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0;
+  }
+  body.game-ui .settings-sheet .settings-keys > div {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 52px;
+    padding: 8px 14px;
+  }
+  body.game-ui .settings-sheet .settings-keys dt {
+    display: flex;
+    flex: none;
+    gap: 4px;
+    min-width: 7.5em;
+  }
+  body.game-ui .settings-sheet .settings-keys dd {
+    margin: 0;
+    text-align: left;
+    font-size: var(--fs-2);
     color: var(--k-text);
+  }
+  body.game-ui .settings-sheet .settings-keys kbd {
+    margin: 0;
+    min-width: 1.9em;
+    padding: 2px 8px;
+    text-align: center;
+  }
+
+  /* ===================== A · 관제 콘솔 =====================
+     The game's console, done properly: keys with a lamp that lights on the open tab, the page
+     as one sunk plate under a title band with the hazard stripe, rows split by grooves, and
+     every number in a green phosphor readout like the flight instruments. */
+  body.game-ui .settings-sheet[data-look='a'] .settings-tabs button {
+    position: relative;
+    padding-right: 34px;
+    background: var(--k-sunk);
+    color: var(--set-dim);
+  }
+  body.game-ui .settings-sheet[data-look='a'] .settings-tabs button::after {
+    content: '';
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    width: 9px;
+    height: 9px;
+    margin-top: -4.5px;
+    border-radius: 50%;
+    background: #1b1f24;
+    box-shadow: inset 0 0 0 2px #0f1114;
+  }
+  body.game-ui .settings-sheet[data-look='a'] .settings-tabs button[aria-selected='true'] {
+    background: var(--k-head);
+    color: var(--k-accent);
+    box-shadow:
+      inset 4px 0 0 var(--k-accent),
+      0 3px 0 #08090b;
+  }
+  body.game-ui .settings-sheet[data-look='a'] .settings-tabs button[aria-selected='true']::after {
+    background: #8ef07a;
+    box-shadow:
+      0 0 0 2px #0f1114,
+      0 0 10px #8ef07a;
+  }
+  body.game-ui .settings-sheet[data-look='a'] .settings-page {
+    background: var(--k-sunk);
+    border: 3px solid var(--k-ink);
+    border-radius: 6px;
+    box-shadow: inset 0 3px 0 #0006;
+  }
+  body.game-ui .settings-sheet[data-look='a'] .settings-page-head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 14px 20px 20px;
+    background-color: var(--k-head);
+    background-image: repeating-linear-gradient(-45deg, #ffbe3d 0 8px, #15171b 8px 16px);
+    background-size: 100% 5px;
+    background-position: 0 100%;
+    background-repeat: no-repeat;
+  }
+  body.game-ui .settings-sheet[data-look='a'] .settings-page-head .tab-icon {
+    color: var(--k-accent);
+  }
+  body.game-ui .settings-sheet[data-look='a'] .settings-rows {
+    padding: 0 20px 20px;
+  }
+  body.game-ui .settings-sheet[data-look='a'] .settings-sub {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  body.game-ui .settings-sheet[data-look='a'] .settings-sub::after {
+    content: '';
+    flex: 1;
+    height: 2px;
+    background: #ffbe3d33;
+  }
+  body.game-ui .settings-sheet[data-look='a'] .setting {
+    padding: 12px 4px;
+    border-bottom: 2px solid #0000004d;
+    box-shadow: 0 1px 0 #ffffff0d;
+  }
+  body.game-ui .settings-sheet[data-look='a'] .setting-range output {
+    padding: 4px 8px;
+    border: 2px solid #0f1114;
+    border-radius: 5px;
+    background: #0f1a12;
+    color: #9cf28a;
+    text-shadow: 0 0 8px #6fdc5a66;
+    box-shadow: inset 0 2px 0 #0008;
+  }
+  body.game-ui .settings-sheet[data-look='a'] .settings-keys > div {
+    background: #ffffff08;
+    border: 2px solid #0000004d;
+    border-radius: 6px;
+  }
+
+  /* ===================== B · 계기판 =====================
+     A wall of instruments: tabs become a strip of big keys across the top, and every setting
+     is its own small gauge card (name above, control below, the number in a readout), two to
+     a row, like the dials on a cockpit panel. */
+  body.game-ui .settings-sheet[data-look='b'] .settings-body {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 18px;
+  }
+  body.game-ui .settings-sheet[data-look='b'] .settings-tabs {
+    flex-direction: row;
+    gap: 10px;
+  }
+  body.game-ui .settings-sheet[data-look='b'] .settings-tabs button {
+    flex: 1;
+    justify-content: center;
+    padding: 12px 10px;
+  }
+  body.game-ui .settings-sheet[data-look='b'] .settings-tabs button[aria-selected='true'] {
+    background: var(--k-accent);
+    color: #1d1405;
+  }
+  body.game-ui .settings-sheet[data-look='b'] .settings-page {
+    padding: 4px 6px 10px 2px;
+  }
+  body.game-ui .settings-sheet[data-look='b'] .settings-page-head {
+    margin: 0 0 6px;
+  }
+  body.game-ui .settings-sheet[data-look='b'] .settings-page-head .tab-icon {
+    box-sizing: content-box;
+    padding: 10px;
+    border: 3px solid var(--k-ink);
+    border-radius: 50%;
+    background: var(--k-head);
+    color: var(--k-accent);
+  }
+  body.game-ui .settings-sheet[data-look='b'] .settings-rows {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    align-items: stretch;
+  }
+  body.game-ui .settings-sheet[data-look='b'] :is(.settings-sub, .settings-keys) {
+    grid-column: 1 / -1;
+  }
+  body.game-ui .settings-sheet[data-look='b'] .settings-sub {
+    margin: 12px 0 -2px;
+  }
+  body.game-ui .settings-sheet[data-look='b'] .setting {
+    grid-template-columns: 1fr;
+    align-content: space-between;
+    gap: 14px;
+    min-height: 0;
+    padding: 16px 18px;
+    background: var(--k-raised);
+    border: 3px solid var(--k-ink);
+    border-radius: 8px;
+    box-shadow:
+      inset 0 2px 0 #ffffff1f,
+      0 4px 0 #08090b;
+  }
+  body.game-ui .settings-sheet[data-look='b'] .setting:has(> .switch, > .ui-btn) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: center;
+  }
+  body.game-ui .settings-sheet[data-look='b'] .setting-range {
+    width: auto;
+  }
+  body.game-ui .settings-sheet[data-look='b'] .setting-range output {
+    order: -1;
+    padding: 4px 8px;
+    border: 2px solid #0f1114;
+    border-radius: 5px;
+    background: #0f1a12;
+    color: #9cf28a;
+    text-shadow: 0 0 8px #6fdc5a66;
+  }
+  body.game-ui .settings-sheet[data-look='b'] .setting-choice {
+    display: flex;
+  }
+  body.game-ui .settings-sheet[data-look='b'] .setting-choice button {
+    flex: 1;
+    min-width: 0;
+  }
+  body.game-ui .settings-sheet[data-look='b'] .settings-keys > div {
+    background: var(--k-sunk);
+    border-radius: 6px;
+  }
+
+  /* ===================== C · 비행 수첩 =====================
+     The settings as a pilot's notebook clipped to the console: a cream page with ruled
+     lines and dark ink, and coloured index tabs that stick out from its edge, the open one
+     joined to the page. Highest contrast of the three. */
+  body.game-ui .settings-sheet[data-look='c'] {
+    --paper: #f1e7cf;
+    --paper-ink: #2a2119;
+    --paper-dim: #2a2119b3;
+    --paper-rule: #2a21192e;
+    --set-fill: #e0892c;
+    --set-track: #2a21191f;
+    --set-track-edge: #2a2119;
+    --set-knob: #fffaf0;
+  }
+  body.game-ui .settings-sheet[data-look='c'] .settings-body {
+    grid-template-columns: 200px minmax(0, 1fr);
+    gap: 0;
+  }
+  body.game-ui .settings-sheet[data-look='c'] .settings-tabs {
+    gap: 10px;
+    padding-top: 22px;
+  }
+  body.game-ui .settings-sheet[data-look='c'] .settings-tabs button {
+    --tab: #6b8fb3;
+    position: relative;
+    margin-right: -3px;
+    padding-left: 18px;
+    border: 3px solid var(--paper-ink);
+    border-right: 0;
+    border-radius: 12px 0 0 12px;
+    background: color-mix(in srgb, var(--tab) 78%, #000);
+    color: #fffaf0;
+    box-shadow: inset 0 3px 0 #ffffff33;
+    transform: translateX(10px);
+    transition: transform 120ms;
+  }
+  body.game-ui .settings-sheet[data-look='c'] .settings-tabs button:nth-child(2) {
+    --tab: #c8693f;
+  }
+  body.game-ui .settings-sheet[data-look='c'] .settings-tabs button:nth-child(3) {
+    --tab: #5f9a6a;
+  }
+  body.game-ui .settings-sheet[data-look='c'] .settings-tabs button:nth-child(4) {
+    --tab: #8a6fbf;
+  }
+  body.game-ui .settings-sheet[data-look='c'] .settings-tabs button:nth-child(5) {
+    --tab: #b39a3a;
+  }
+  body.game-ui .settings-sheet[data-look='c'] .settings-tabs button:hover {
+    transform: translateX(4px);
+  }
+  body.game-ui .settings-sheet[data-look='c'] .settings-tabs button[aria-selected='true'] {
+    z-index: 2;
+    background: var(--paper);
+    color: var(--paper-ink);
+    box-shadow: inset 6px 0 0 var(--tab);
+    transform: none;
+  }
+  body.game-ui .settings-sheet[data-look='c'] .settings-page {
+    position: relative;
+    padding: 0 30px 24px 44px;
+    background-color: var(--paper);
+    /* A red margin line, as in a school notebook. */
+    background-image: linear-gradient(
+      90deg,
+      transparent 26px,
+      #c8693f80 26px 28px,
+      transparent 28px
+    );
+    border: 3px solid var(--paper-ink);
+    border-radius: 4px 14px 14px 4px;
+    color: var(--paper-ink);
+    box-shadow:
+      6px 6px 0 #0f1114,
+      0 18px 30px #000a;
+  }
+  body.game-ui .settings-sheet[data-look='c'] .settings-page-head {
+    padding: 24px 0 14px;
+    border-bottom: 3px solid var(--paper-ink);
+  }
+  body.game-ui .settings-sheet[data-look='c'] .settings-page-head :is(h2, .tab-icon) {
+    color: var(--paper-ink);
+  }
+  body.game-ui .settings-sheet[data-look='c'] .settings-page-head p,
+  body.game-ui .settings-sheet[data-look='c'] .setting-label small {
+    color: var(--paper-dim);
+  }
+  body.game-ui .settings-sheet[data-look='c'] .settings-sub {
+    color: #b0532c;
+  }
+  body.game-ui .settings-sheet[data-look='c'] .setting {
+    padding: 10px 2px;
+    border-bottom: 2px dashed var(--paper-rule);
+    color: var(--paper-ink);
+  }
+  body.game-ui .settings-sheet[data-look='c'] .setting-range output {
+    padding: 2px 8px;
+    border: 2px solid var(--paper-ink);
+    border-radius: 999px;
+    color: var(--paper-ink);
+  }
+  body.game-ui .settings-sheet[data-look='c'] .setting-choice button,
+  body.game-ui .settings-sheet[data-look='c'] .setting > .ui-btn {
+    background: #fffaf0;
+    color: var(--paper-ink);
+    border-color: var(--paper-ink);
+  }
+  body.game-ui .settings-sheet[data-look='c'] .setting-choice button[aria-pressed='true'] {
+    background: var(--paper-ink);
+    color: var(--paper);
+  }
+  body.game-ui .settings-sheet[data-look='c'] .setting > .ui-btn.danger {
+    background: #c8452f;
+    color: #fffaf0;
+  }
+  body.game-ui .settings-sheet[data-look='c'] .switch:not(:checked) {
+    background: #2a211933;
+    border-color: var(--paper-ink);
+  }
+  body.game-ui .settings-sheet[data-look='c'] .switch:checked {
+    background: #5f9a6a;
+    border-color: var(--paper-ink);
+  }
+  body.game-ui .settings-sheet[data-look='c'] .settings-keys > div {
+    border: 2px solid var(--paper-rule);
+    border-radius: 8px;
+  }
+  body.game-ui .settings-sheet[data-look='c'] .settings-keys dd {
+    color: var(--paper-ink);
+  }
+  body.game-ui .settings-sheet[data-look='c'] .settings-keys kbd {
+    background: #fffaf0;
+    color: var(--paper-ink);
+    border-color: var(--paper-ink);
+    box-shadow: 0 3px 0 var(--paper-ink);
+  }
+
+  @media (max-width: 820px) {
+    body.game-ui .settings-sheet {
+      height: calc(100dvh - 24px);
+      top: 12px;
+      padding: 16px;
+    }
+    body.game-ui .settings-looks {
+      display: none;
+    }
+    body.game-ui .settings-body,
+    body.game-ui .settings-sheet[data-look='c'] .settings-body {
+      grid-template-columns: 1fr;
+      grid-template-rows: auto minmax(0, 1fr);
+      gap: 12px;
+    }
+    body.game-ui .settings-tabs,
+    body.game-ui .settings-sheet[data-look='c'] .settings-tabs {
+      flex-direction: row;
+      overflow-x: auto;
+      padding-top: 0;
+    }
+    body.game-ui .settings-tabs button .tab-label {
+      display: none;
+    }
+    body.game-ui .settings-sheet[data-look='c'] .settings-tabs button {
+      transform: none;
+      border-right: 3px solid var(--paper-ink);
+      border-radius: 10px;
+      margin: 0;
+    }
+    body.game-ui .settings-sheet :is(.settings-rows, .settings-keys) {
+      grid-template-columns: 1fr !important;
+    }
+    body.game-ui .settings-sheet .setting {
+      grid-template-columns: 1fr;
+    }
+    body.game-ui .settings-sheet .setting-range {
+      width: auto;
+    }
   }
 }

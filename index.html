@@ -1,10 +1,20 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" class="fonts-pending">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#101820" />
     <title>아폴로</title>
+    <!-- Nothing is shown until the game's font is ready (src/main.ts), so no text is ever
+         painted in a stand-in font first. The dark ground matches the game's console. -->
+    <style>
+      html {
+        background: #101820;
+      }
+      html.fonts-pending #app {
+        visibility: hidden;
+      }
+    </style>
   </head>
   <body>
     <div id="app"></div>

@@ -1,0 +1,283 @@
+{
+  "version": 2,
+  "track": "tutorial",
+  "id": "56d67b44-6a01-551b-9072-3149e9e22e16",
+  "title": "시간선에 예약하기",
+  "description": "떨어지는 로켓에 엔진 출력과 끄기를 예약해 위쪽 높이 띠까지 올려 보내세요.",
+  "order": 102,
+  "theme": "training",
+  "bodies": [
+    {
+      "id": "0beb5d83-b2ba-5d5d-9b5f-418cc870e7f3",
+      "name": "훈련 행성",
+      "kind": "planet",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "radius": 0.6,
+      "mu": 0.15,
+      "color": "#65978b",
+      "hiddenGravity": false,
+      "estimateMu": 0.15
+    }
+  ],
+  "objects": [],
+  "goals": [
+    {
+      "id": "687200ec-2dc8-58fe-8688-e7c299500e06",
+      "title": "높이 띠 안에서 2초 머무르기",
+      "position": {
+        "x": 1.3,
+        "y": 0
+      },
+      "startTime": 0,
+      "endTime": 25,
+      "dependsOn": [],
+      "condition": {
+        "kind": "hold",
+        "duration": 2,
+        "child": {
+          "kind": "all",
+          "children": [
+            {
+              "kind": "all",
+              "children": [
+                {
+                  "kind": "compare",
+                  "left": {
+                    "kind": "metric",
+                    "metric": "altitude",
+                    "targetId": "0beb5d83-b2ba-5d5d-9b5f-418cc870e7f3"
+                  },
+                  "operator": "gte",
+                  "right": {
+                    "kind": "constant",
+                    "value": 0.45
+                  }
+                },
+                {
+                  "kind": "compare",
+                  "left": {
+                    "kind": "metric",
+                    "metric": "altitude",
+                    "targetId": "0beb5d83-b2ba-5d5d-9b5f-418cc870e7f3"
+                  },
+                  "operator": "lte",
+                  "right": {
+                    "kind": "constant",
+                    "value": 1.05
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "compare",
+              "left": {
+                "kind": "metric",
+                "metric": "throttle",
+                "targetId": ""
+              },
+              "operator": "eq",
+              "right": {
+                "kind": "constant",
+                "value": 0
+              }
+            }
+          ]
+        }
+      },
+      "display": {
+        "targetId": "0beb5d83-b2ba-5d5d-9b5f-418cc870e7f3",
+        "min": 1.05,
+        "max": 1.65
+      }
+    }
+  ],
+  "goalMode": "all",
+  "spawn": {
+    "position": {
+      "x": 0.9,
+      "y": 0
+    },
+    "velocity": {
+      "x": 0,
+      "y": 0
+    }
+  },
+  "rocket": {
+    "payloadMass": 0.1,
+    "parts": [
+      {
+        "id": "7ca02985-bac4-5863-88b9-9e0b70333cc3",
+        "name": "훈련 엔진",
+        "area": 0.02,
+        "maxQ": 2,
+        "maxHeat": 2,
+        "ignitionLimit": 4,
+        "turnRate": 2.4,
+        "dryMass": 0.5,
+        "fuelMass": 0.12,
+        "thrust": 0.24,
+        "exhaustSpeed": 6
+      }
+    ]
+  },
+  "rules": {
+    "launchLimit": 1,
+    "maneuverBudget": 0,
+    "maxTime": 25,
+    "worldRadius": 10,
+    "sensorSlots": 0,
+    "attempts": 20,
+    "timelineDuration": 10,
+    "commandLimits": {
+      "ignite": 3,
+      "stop": 3,
+      "turn": 1,
+      "separate": 0,
+      "push": 0
+    }
+  },
+  "camera": {
+    "x": 0.9,
+    "y": 0,
+    "zoom": 220
+  },
+  "referencePlans": [
+    {
+      "launch": {
+        "x": 0,
+        "y": 0
+      },
+      "impulses": [],
+      "engineCommands": [
+        {
+          "id": "go",
+          "time": 0.3,
+          "actorId": "craft",
+          "throttle": 1
+        },
+        {
+          "id": "cut",
+          "time": 0.4,
+          "actorId": "craft",
+          "throttle": 0,
+          "at": "after",
+          "ref": "go",
+          "delay": 1.9
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "samples": 16,
+    "maxPassRate": 1,
+    "seed": 2,
+    "timeLimit": 25
+  },
+  "published": true,
+  "launchAngle": 0,
+  "tutorial": {
+    "lesson": 2,
+    "objective": "조작은 시간선에 예약합니다. 칩을 눌러 값을 바꾸고, 끌어서 시각을 옮기고, 필요 없는 칩은 지웁니다. 발사하면 예약대로 실행됩니다.",
+    "steps": [
+      {
+        "id": "remove",
+        "label": "잘못 놓인 회전 칩 지우기",
+        "detail": "시간선의 '회전' 칩은 기수를 행성 쪽으로 돌립니다. 칩을 눌러 카드 아래의 삭제를 누르세요.",
+        "target": ".timeline-event.turn",
+        "check": {
+          "plan": "removed-start"
+        }
+      },
+      {
+        "id": "time",
+        "label": "시간선에서 시각 고르기",
+        "detail": "시간선의 빈 곳을 누르면 그 시각이 골라집니다. 위쪽 숫자가 고른 시각입니다.",
+        "target": "#timeline-track",
+        "check": {
+          "action": "choose-time"
+        }
+      },
+      {
+        "id": "ignite",
+        "label": "출력 예약하기",
+        "detail": "아래 줄의 '출력'을 누르면 고른 시각에 엔진 켜기 칩이 생깁니다.",
+        "target": "[data-tool=\"ignite\"]",
+        "check": {
+          "plan": "ignite"
+        }
+      },
+      {
+        "id": "edit",
+        "label": "출력 세기 바꿔 보기",
+        "detail": "출력 칩을 누르고 카드의 출력 막대를 움직여 보세요. 100%가 가장 셉니다. 다 해 보면 다시 100%로 두세요.",
+        "target": "[data-edit=\"output\"] || .timeline-event.ignite",
+        "check": {
+          "action": "edit"
+        }
+      },
+      {
+        "id": "move",
+        "label": "칩을 끌어 시각 옮기기",
+        "detail": "출력 칩을 좌우로 끌면 실행 시각이 바뀝니다. 너무 늦으면 땅에 닿기 전에 못 올라갑니다.",
+        "target": ".timeline-event.ignite",
+        "check": {
+          "action": "move"
+        }
+      },
+      {
+        "id": "stop",
+        "label": "끄기를 연소 시간으로 예약하기",
+        "detail": "'끄기'를 누르고 카드에서 '연소 시간'을 고르세요. 켠 뒤 몇 초 동안 태울지 정합니다. 엔진을 끄지 않으면 연료가 떨어질 때까지 올라갑니다.",
+        "target": "[data-cut=\"length\"] || [data-tool=\"stop\"]",
+        "check": {
+          "plan": "stop-length"
+        }
+      },
+      {
+        "id": "launch",
+        "label": "발사하기",
+        "detail": "'발사'를 누르면 예약이 시간선 순서대로 실행됩니다.",
+        "target": "#launch",
+        "check": {
+          "action": "launch"
+        }
+      },
+      {
+        "id": "win",
+        "label": "엔진을 끈 채 높이 띠에서 2초 머무르기",
+        "detail": "띠에 못 미치면 연소 시간을 늘리고, 지나치면 줄이세요.",
+        "target": "#world",
+        "check": {
+          "won": true
+        }
+      }
+    ],
+    "summary": "예약 추가 · 값 바꾸기 · 옮기기 · 지우기 · 연소 시간 끄기",
+    "startPlan": {
+      "launch": {
+        "x": 0,
+        "y": 0
+      },
+      "impulses": [],
+      "engineCommands": [
+        {
+          "id": "mistake",
+          "time": 0.3,
+          "actorId": "craft",
+          "heading": {
+            "frame": "inward",
+            "angle": 0
+          }
+        }
+      ]
+    }
+  },
+  "learning": {
+    "briefing": "로켓은 공중에 멈춘 채 시작해 곧 떨어집니다. 엔진은 스스로 켜지지 않습니다. 언제 켜고 언제 끌지 시간선에 예약하세요.",
+    "instruments": [],
+    "cues": []
+  }
+}

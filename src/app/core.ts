@@ -1,4 +1,6 @@
 import type { Stage, RoutePlan, Run } from '../world/types.ts';
+/** Types the isolated screens (tutorial, settings) may use without reaching into the model. */
+export type { Stage, RoutePlan, TutorialStep } from '../world/types.ts';
 export type Settings = {
   /** Master volume 0..1. */
   volume: number;

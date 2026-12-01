@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest';
 import { goalExplanation, missionGoalsHtml } from '../src/screens/flight/goal-guide';
 import { parseStage } from '../src/stages/validation';
-import source from '../data/stages/34643eaf-0363-4898-b617-63e79ba47d97.json';
+// The first training lesson as it was until 2026-12-01: a full-lap orbit goal kept as a fixture.
+import source from './fixtures/orbit-lap-training.json';
 
 const stage = parseStage(source);
 it('목표 범위·유지 시간·분리 상태를 수식 대신 결과 상태로 설명한다', () => {

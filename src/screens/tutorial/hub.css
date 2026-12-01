@@ -55,4 +55,76 @@
       grid-template-columns: 1fr;
     }
   }
+  /*
+   * The course: a quiet numbered list with room to breathe (user, 2026-12-01: dense cards
+   * read badly). Number, title, one or two lines of what it is about, and a status word.
+   */
+  .tutorial-intro {
+    max-width: 640px;
+    margin: 8px 0 0;
+    line-height: 1.6;
+    color: var(--n-100);
+  }
+  .tutorial-count {
+    margin: 6px 0 0;
+    font-size: var(--fs-1);
+    color: var(--n-200);
+  }
+  .tutorial-grid.tutorial-course {
+    list-style: none;
+    padding: 0;
+    max-width: 1080px;
+    gap: 14px;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  }
+  .tutorial-course > li {
+    display: grid;
+  }
+  .tutorial-course .tutorial-card {
+    position: relative;
+    grid-template-columns: 40px 1fr;
+    align-content: start;
+    gap: 6px 12px;
+    padding: 18px 20px;
+    min-height: 112px;
+  }
+  .tutorial-course .tutorial-card > :not(.tutorial-number) {
+    grid-column: 2;
+  }
+  .tutorial-course .tutorial-number {
+    grid-row: span 3;
+    font-size: var(--fs-4, 26px);
+    line-height: 1;
+    opacity: 0.85;
+  }
+  .tutorial-course .tutorial-card strong {
+    font-size: var(--fs-2, 17px);
+    line-height: 1.3;
+  }
+  .tutorial-course .tutorial-objective {
+    font-size: var(--fs-1);
+    line-height: 1.55;
+    opacity: 0.85;
+  }
+  .tutorial-course .tutorial-objective {
+    word-break: keep-all;
+  }
+  .tutorial-course .tutorial-status {
+    margin-top: 6px;
+    font-size: var(--fs-1, 14px);
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+  .tutorial-course .tutorial-card.next {
+    border-color: var(--amber, #f4cf84);
+  }
+  .tutorial-course .tutorial-card.next .tutorial-status {
+    color: var(--amber, #f4cf84);
+  }
+  .tutorial-course .tutorial-card.done .tutorial-status {
+    color: var(--green-400, #7fc47f);
+  }
+  .tutorial-course .tutorial-stamp {
+    display: none;
+  }
 }

@@ -139,6 +139,19 @@ export type Probe = {
   /** Only after this reservation acted (unset: the whole flight). */
   after?: string;
 };
+/**
+ * One step of a training lesson. `check` says what completes it: a control the player
+ * used on screen (`action`), something now in the plan (`plan`), something the flight did
+ * (`flight`), or the lesson's goal (`won`). `target` is where the guide points: CSS
+ * selectors separated by `||`, the first one visible wins.
+ */
+export type TutorialStep = {
+  id: string;
+  label: string;
+  detail?: string;
+  target?: string;
+  check?: { action: string } | { plan: string } | { flight: string } | { won: true };
+};
 export type Stage = {
   version: 2;
   /** Presentation metadata; never changes physical goals or completion UUIDs. */
@@ -147,7 +160,11 @@ export type Stage = {
   tutorial?: {
     lesson: number;
     objective: string;
-    steps: { id: string; label: string; detail?: string; target?: string }[];
+    steps: TutorialStep[];
+    /** The controls the lesson teaches, as one short line for the course list. */
+    summary?: string;
+    /** The plan the lesson starts from (a mistake to remove, a burn already set up). */
+    startPlan?: RoutePlan;
   };
   learning?: import('./evidence').LearningDesign;
   randomization?: import('./variation').VariationBank;

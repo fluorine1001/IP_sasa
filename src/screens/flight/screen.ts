@@ -768,7 +768,11 @@ export function playScreen(app: App, args: PlayArgs, session?: FlightSession): S
     return out;
   }
   let approachMemo: { key: string; value: OrbitSketch['approach'] } | undefined;
-  const defaultPlan = () => defaultPlanFor(stage);
+  // A lesson starts from its own plan (a mistake to remove, a burn already set up).
+  const defaultPlan = () =>
+    structuredClone(
+      args.tutorial && stage.tutorial?.startPlan ? stage.tutorial.startPlan : defaultPlanFor(stage),
+    );
   // Reservations no longer wait on one another: an older linked plan becomes placed times.
   let plan: RoutePlan = unchainPlan(
       stage,
@@ -832,7 +836,10 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight with-label')}
   }
   el('rate-range').addEventListener(
     'input',
-    (event) => setRate(rateOf(Number((event.target as HTMLInputElement).value))),
+    (event) => {
+      setRate(rateOf(Number((event.target as HTMLInputElement).value)));
+      lesson?.record('rate');
+    },
     { signal },
   );
   document.addEventListener(
@@ -849,7 +856,9 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight with-label')}
     .querySelector('.resources')!
     .insertAdjacentHTML('beforeend', '<div id="vehicle-map"></div>');
   let vehicleViewKey = '';
-  const lesson = training ? tutorialLesson(app.root, training.steps, signal) : undefined;
+  const lesson = training
+    ? tutorialLesson(app.root, stage, unchainPlan(stage, defaultPlan()), signal)
+    : undefined;
   let lastPlan = JSON.stringify(plan);
   /* Undo / redo for the plan. Each change is a step; changes within half a second (a
    * slider drag, a handle drag) merge into one, so a step is what the player meant. */
@@ -1303,10 +1312,8 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight with-label')}
     if (!lesson?.complete() || !trainingWon || trainingSaved) return;
     trainingSaved = true;
     args.onSolved?.(structuredClone(plan));
-    if (!el('result').hidden) {
-      el('result').querySelector('h2')!.textContent = '통합 훈련 완료';
-      el('result').querySelector('.badge')!.textContent = '목표 달성 · 실습 완료';
-    }
+    const stamp = el('result').querySelector('.result-stamp');
+    if (!el('result').hidden && stamp) stamp.textContent = '훈련 완료';
   }
   function stash() {
     if (run) {
@@ -1862,6 +1869,7 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight with-label')}
     lastMiss = flightMisses(stage, run.goals, lastTrial.frames, lastTrial.scheduledPlan)[0];
     el('result').innerHTML = resultSummary(stage, run, trials.at(-2)?.scheduledPlan, {
       hasNext: !!args.next,
+      nextLabel: training ? '다음 훈련' : undefined,
       attempt: trials.length,
       miss: lastMiss,
       previousMiss,
@@ -1924,11 +1932,15 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight with-label')}
       },
       pause: togglePause,
       skip: skipToEnd,
-      follow: cycleCamera,
+      follow: () => {
+        cycleCamera();
+        lesson?.record('follow');
+      },
       abort: () => {
         if (replayIndex < 0 && run && (run.status === 'running' || run.status === 'impact')) {
           run.status = 'aborted';
           run.reason = '비행 중단';
+          lesson?.record('abort');
           finish();
         }
       },
@@ -2213,6 +2225,10 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight with-label')}
           );
         });
         announceCommands();
+        if (lesson) {
+          if (run.landed) lesson.record('landed');
+          if (run.detached.some((d) => d.status === 'landed')) lesson.record('other-landed');
+        }
         for (const goal of objectiveGoals(stage))
           if (goalStatus(goal, run) === '놓침' && !missedGoals.has(goal.id)) {
             missedGoals.add(goal.id);
@@ -2221,6 +2237,7 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight with-label')}
         if (run.rocket?.airborne) {
           if (run.rocket.throttle === 0 && length(run.velocity) > 0.02) lesson?.record('coast');
           if (run.rocket.partIndex > 0) lesson?.record('separate');
+          if (run.detached.some((d) => d.payload)) lesson?.record('deployed');
           if (run.rocket.partIndex > 0 && run.rocket.throttle > 0) lesson?.record('upper-engine');
           const normal = {
             x: Math.cos(stage.launchAngle ?? 0),
@@ -2316,19 +2333,10 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight with-label')}
         area.width,
         area.height,
       );
-      const commands = plan.engineCommands ?? [];
-      const separate = commands.find((c) => c.separate);
       lesson?.update({
         phase: replayIndex >= 0 ? 'replay' : !run ? 'plan' : ended ? 'ended' : 'flight',
         craft: { x: craft.x + area.x, y: craft.y + area.y },
-        planned: {
-          separation: !!separate,
-          ignition:
-            !!separate &&
-            commands.some((c) => !c.separate && (c.throttle ?? 0) > 0 && c.time >= separate.time),
-          turn: commands.some((c) => !!c.direction),
-          stop: commands.some((c) => c.throttle === 0),
-        },
+        plan,
       });
       canvas.dataset.selectedTrial = String(compareIndex);
       timeline.update();

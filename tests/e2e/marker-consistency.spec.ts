@@ -3,7 +3,8 @@ import { test, expect } from '@playwright/test';
 test('예약 표식의 시각 축과 아이콘 비율은 계획·비행·재생에서 유지한다', async ({ page }) => {
   await page.goto('/');
   await page.locator('#tutorials').click();
-  await page.locator('.tutorial-card').click();
+  // The turning lesson: turns can be reserved.
+  await page.locator('[data-lesson="2"]').click();
   await setRange(page, '#timeline-time', '4');
   await page.locator('[data-tool="turn"]').click();
   await page.locator('[data-close]').click();

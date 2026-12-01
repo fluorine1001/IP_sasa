@@ -245,4 +245,108 @@
       max-height: calc(100dvh - var(--deck-offset, 220px) - var(--training-shelf-bottom) - 12px);
     }
   }
+  /*
+   * Calm reading order (user, 2026-12-01: the list of every step was too dense): one step,
+   * large, with room around it; a row of dots for where the lesson is; the next step as one
+   * quiet line; the full list only on request, one step per line.
+   */
+  #training-panel #training-details > summary {
+    display: none;
+  }
+  #training-handle {
+    flex-wrap: nowrap;
+  }
+  #training-progress {
+    white-space: nowrap;
+  }
+  .training-title {
+    flex: 1;
+    white-space: nowrap;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+    font-weight: 800;
+  }
+  .training-title small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
+    opacity: 0.7;
+  }
+  #training-progress {
+    margin-left: auto;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.75;
+  }
+  #training-panel .training-content {
+    padding: 14px 18px 16px;
+  }
+  #training-dots {
+    display: flex;
+    gap: 6px;
+    margin: 0 0 12px;
+  }
+  #training-dots i {
+    flex: 1;
+    max-width: 28px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--n-500, #565b63);
+  }
+  #training-dots i.complete {
+    background: var(--green-400, #7fc47f);
+  }
+  #training-dots i.current {
+    background: var(--amber, #f4cf84);
+  }
+  #training-panel #training-current b {
+    font-size: var(--fs-3, 19px);
+    line-height: 1.35;
+  }
+  #training-panel #training-current p {
+    margin: 8px 0 0;
+    line-height: 1.6;
+  }
+  #training-upnext {
+    margin: 12px 0 0;
+    font-size: var(--fs-1);
+    color: var(--n-200);
+    opacity: 0.8;
+  }
+  #training-upnext:empty {
+    display: none;
+  }
+  #training-panel .training-actions {
+    margin: 14px 0 0;
+  }
+  .training-all {
+    margin-top: 12px;
+    border-top: 1px solid var(--n-500, #565b63);
+    padding-top: 10px;
+  }
+  .training-all summary {
+    cursor: pointer;
+    font-size: var(--fs-1);
+    color: var(--n-200);
+  }
+  #training-panel ol.training-steps {
+    display: block;
+    margin: 8px 0 0;
+    padding-left: 1.4em;
+  }
+  #training-panel ol.training-steps li {
+    margin: 0 0 6px;
+    font-size: var(--fs-1);
+    line-height: 1.5;
+    color: var(--n-200);
+  }
+  #training-panel ol.training-steps li.complete {
+    color: var(--green-400, #7fc47f);
+  }
+  #training-panel ol.training-steps li.current {
+    color: var(--amber, #f4cf84);
+    font-weight: 700;
+  }
 }

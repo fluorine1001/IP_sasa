@@ -1,20 +1,34 @@
 import { escape } from '../../app/core';
-import { practiceGroups, practiceProgress } from './progress';
+import type { RoutePlan, Stage, TutorialStep } from '../../app/core';
+import { stepDone } from './checks';
 import { tutorialMotion } from './motion';
 import './lesson.css';
 
-type Instruction = { id: string; label: string; detail?: string; target?: string };
 type LessonView = {
   phase: 'plan' | 'flight' | 'ended' | 'replay';
   craft: { x: number; y: number };
-  planned: { separation: boolean; ignition: boolean; turn: boolean; stop: boolean };
+  plan: RoutePlan;
 };
-/** Real practice unlocks Next; reading is always controlled by the player. */
-export function tutorialLesson(root: HTMLElement, steps: Instruction[], signal: AbortSignal) {
-  const progress = practiceProgress(),
-    done = progress.done;
+
+/**
+ * A training lesson: the steps of the stage, done by actually using each control
+ * (user, 2026-12-01: every rocket control, followed conveniently and naturally). The
+ * current step is the first one not yet done; it is completed by what the player does —
+ * a control used, a reservation in the plan, an event in the flight — and the guide moves
+ * on by itself, pointing at the next control.
+ */
+export function tutorialLesson(
+  root: HTMLElement,
+  stage: Stage,
+  start: RoutePlan,
+  signal: AbortSignal,
+) {
+  const steps: TutorialStep[] = stage.tutorial?.steps ?? [];
+  const seen = new Set<string>();
+  const done = new Set<string>();
+  let won = false;
   const panel = root.querySelector<HTMLElement>('#training-panel')!;
-  panel.innerHTML = `<header id="training-handle" title="끌어서 이동"><span>⠿ 비행 실습</span><span id="training-progress"></span><button id="training-dock" aria-label="실습 패널 기본 위치" title="기본 위치로">↘</button></header><details id="training-details" open><summary>실습 안내</summary><div class="training-content"><article id="training-current" aria-live="polite"></article><div id="training-tasks"></div><div class="training-actions"><button id="training-locate" aria-label="현재 조작 위치 보기" title="현재 조작 위치 보기">위치 보기</button><button id="training-prev" aria-label="이전 실습">이전</button><button id="training-next">다음 →</button></div><details class="training-more"><summary>더 알아보기</summary><div class="training-scroll" tabindex="0" aria-label="상세 설명, 스크롤 가능"><p id="training-explanation"></p></div><span class="training-scroll-cue" aria-hidden="true">⌄</span></details><details class="training-checklist"><summary>실습 목록</summary><ol>${practiceGroups.map((g, i) => `<li><button data-training-group="${i}">${escape(g.title)}</button></li>`).join('')}</ol></details><span id="training-finish" hidden>✓ 실습 완료</span></div></details>`;
+  panel.innerHTML = `<header id="training-handle" title="끌어서 이동"><span class="training-title">훈련 ${stage.tutorial?.lesson ?? ''}<small>${escape(stage.title)}</small></span><span id="training-progress"></span><button id="training-dock" aria-label="안내 패널 기본 위치" title="기본 위치로">↘</button></header><details id="training-details" open><summary>훈련 안내</summary><div class="training-content"><div id="training-dots" aria-hidden="true"></div><article id="training-current" aria-live="polite"></article><p id="training-upnext"></p><div class="training-actions"><button id="training-locate" aria-label="지금 할 조작 위치 보기" title="지금 할 조작 위치 보기">위치 보기</button><span id="training-finish" hidden>✓ 훈련 완료</span></div><details class="training-all"><summary>전체 단계 보기</summary><ol id="training-tasks" class="training-steps"></ol></details></div></details>`;
   const spotlight = document.createElement('div');
   spotlight.id = 'training-spotlight';
   spotlight.setAttribute('aria-hidden', 'true');
@@ -23,187 +37,43 @@ export function tutorialLesson(root: HTMLElement, steps: Instruction[], signal: 
   root.append(spotlight);
   const details = root.querySelector<HTMLDetailsElement>('#training-details')!;
   panel.dataset.scrollHost = '#training-details';
-  panel
-    .querySelectorAll<HTMLDetailsElement>('.training-more,.training-checklist')
-    .forEach((section) =>
-      section.addEventListener(
-        'toggle',
-        () => {
-          if (section.open)
-            panel
-              .querySelectorAll<HTMLDetailsElement>('.training-more,.training-checklist')
-              .forEach((other) => {
-                if (other !== section) other.open = false;
-              });
-          if (placed) {
-            pinned = true;
-            const top = panel.getBoundingClientRect().top;
-            panel.style.setProperty(
-              '--training-reading-height',
-              Math.max(140, Math.min(425, innerHeight - top - 60)) + 'px',
-            );
-          }
-        },
-        { signal },
-      ),
-    );
   let view: LessonView = {
     phase: 'plan',
     craft: { x: innerWidth / 2, y: innerHeight / 2 },
-    planned: { separation: false, ignition: false, turn: false, stop: false },
+    plan: start,
   };
   let target: HTMLElement | undefined,
     last = '',
     focusStarted = performance.now(),
     placed = false,
-    pinned = false;
+    pinned = false,
+    currentId = '';
   let origin = { x: 8, y: 8 };
   let manuallyDragged = false;
   let dragging: { pointer: number; x: number; y: number; left: number; top: number } | undefined;
-  const visible = (selector: string) =>
-    [...root.querySelectorAll<HTMLElement>(selector)].find(
-      (e) => e.getClientRects().length && !e.closest('[hidden]'),
-    );
-  function instruction() {
-    const group = practiceGroups[progress.index];
-    const next =
-      steps.find((s) => group.actions.includes(s.id) && !done.has(s.id)) ??
-      steps.find((s) => s.id === group.actions[0]);
-    if (!next)
-      return {
-        next,
-        selector: '',
-        title: '훈련을 마쳤습니다',
-        hint: '목표 확인 · 실제 비행 · 기록 비교를 모두 경험했습니다.',
-      };
-    let selector = next.target ?? '#world',
-      title = next.label,
-      hint = (next.detail ?? '')
-        .split(/(?<=[.!?。])\s/)
-        .slice(0, 2)
-        .join(' ');
-    const labels: Record<string, string> = {
-      goals: '성공 조건을 확인하세요',
-      'choose-time': '시간선을 눌러 예약할 시각을 고르세요',
-      reserve: '조작 하나를 예약하세요',
-      edit: '예약 값을 바꿔보세요',
-      move: '예약 표식을 끌어 시각을 옮겨보세요',
-      remove: '연습용 예약을 지우세요',
-      launch: '계획을 확정하고 발사하세요',
-      pause: '시간을 멈춰 상태를 보세요',
-      separate: '분리되는 순간을 관찰하세요',
-      'upper-engine': '다음 엔진의 점화를 보세요',
-      turn: '기체의 회전을 관찰하세요',
-      coast: '엔진을 끈 뒤의 이동을 보세요',
-      vehicle: '분리체를 선택해보세요',
-      observe: '비행을 종료하세요',
-      replay: '기록에서 재생을 시작하세요',
-      seek: '과거의 시각을 찾아보세요',
-      records: '비행 기록을 여세요',
-      copy: '이전 계획을 복사하세요',
-      'single-change': '한 변수만 바꿔 발사하세요',
-      'two-trials': '두 번째 결과를 남기세요',
-      compare: '같은 시각의 기록을 비교하세요',
-      solve: '관측 근거로 목표를 완성하세요',
-    };
-    title = labels[next.id] ?? title;
-    if (next.id === 'choose-time') selector = '#timeline-track';
-    if (next.id === 'reserve') selector = '#engine';
-    if (next.id === 'edit')
-      selector = visible('[data-edit="output"], [data-edit="angle"]')
-        ? '[data-edit="output"], [data-edit="angle"]'
-        : '#timeline-track';
-    // A reservation is moved by dragging its chip on the timeline.
-    if (next.id === 'move')
-      selector = visible('.timeline-event') ? '.timeline-event' : '#timeline-track';
-    if (next.id === 'remove')
-      selector = visible('[data-remove]') ? '[data-remove]' : '#timeline-track';
-    if (next.id === 'launch' && view.phase === 'plan') {
-      const missing = !view.planned.separation
-        ? ['#separate', '아래 단 분리를 예약하세요', '상승 중 분리할 시각은 직접 정하세요.']
-        : !view.planned.ignition
-          ? [
-              '#engine',
-              '분리 뒤 점화를 예약하세요',
-              '다음 단은 자동으로 켜지지 않습니다. 분리 뒤의 시각에 출력을 예약하세요.',
-            ]
-          : !view.planned.turn
-            ? [
-                '[data-tool="turn"]',
-                '회전 방향을 예약하세요',
-                '기체가 향할 방향을 정하세요. 기존 속도는 즉시 바뀌지 않습니다.',
-              ]
-            : !view.planned.stop
-              ? [
-                  '[data-tool="stop"]',
-                  '엔진 끄기를 예약하세요',
-                  '끄기 시각은 직접 정하세요. 꺼진 뒤에도 관성과 중력으로 이동합니다.',
-                ]
-              : ['#launch', title, '예약은 발사 후 잠깁니다. 이제 실제 비행으로 확인하세요.'];
-      [selector, title, hint] = missing;
+  const visible = (selector: string) => {
+    try {
+      return [...root.querySelectorAll<HTMLElement>(selector)].find(
+        (e) => e.getClientRects().length && !e.closest('[hidden]'),
+      );
+    } catch {
+      return undefined;
     }
-    if (['separate', 'upper-engine', 'turn', 'coast'].includes(next.id)) {
-      selector = view.phase === 'ended' ? '#launch' : '#world';
-      if (view.phase === 'ended') {
-        title = '계획으로 돌아가 다시 확인하세요';
-        hint = next.detail ?? '';
-      }
-    }
-    if (next.id === 'preview') {
-      selector = visible('[data-trial-view]') ? '[data-trial-view]' : '#notes';
-      title = '기록의 경로를 선택하세요';
-    }
-    if (next.id === 'replay')
-      selector = visible('[data-trial-replay]') ? '[data-trial-replay]' : '#notes';
-    if (next.id === 'copy')
-      selector =
-        view.phase === 'replay'
-          ? '#replay-exit'
-          : visible('[data-trial-copy]')
-            ? '[data-trial-copy]'
-            : '#notes';
-    if (next.id === 'records') selector = view.phase === 'replay' ? '#replay-exit' : '#notes';
-    if (next.id === 'single-change')
-      selector =
-        view.phase === 'ended'
-          ? '#launch'
-          : visible('[data-edit="output"]')
-            ? '[data-edit="output"]'
-            : '#timeline-track';
-    if (next.id === 'compare')
-      selector = visible('#replay-time')
-        ? '#replay-time'
-        : visible('.archive-comparison > summary')
-          ? '.archive-comparison > summary'
-          : '#notes';
-    return { next, selector, title, hint };
-  }
-  const briefs: Record<string, [string, string]> = {
-    goals: [
-      '성공 조건을 확인하세요',
-      '목표는 지도에 보이는 영역과 유지 시간입니다. 성공 조건을 열어 확인한 뒤 돌아오세요.',
-    ],
-    planning: [
-      '예약 하나를 만들고 편집해보세요',
-      '시각 선택 → 출력 예약 → 값 바꾸기 → 표식 옮기기 → 삭제. 직접 해본 조작에 체크가 남습니다.',
-    ],
-    flight: [
-      '비행을 멈추고 두 기체를 살펴보세요',
-      '분리·다음 엔진 점화·회전·관성 비행은 한 비행 안에서 일어납니다. 잠시 멈춰 상태를 보고, 분리체도 선택해보세요.',
-    ],
-    records: [
-      '지나간 비행을 다시 살펴보세요',
-      '기록의 경로 그림은 점선만 표시합니다. 재생을 누르면 과거 영상이 시작됩니다. 재생 바를 움직여 사건 전후를 비교하세요.',
-    ],
-    experiment: [
-      '하나를 바꾸고 두 기록을 비교하세요',
-      '기록의 계획을 복사하고 출력·시각·방향 중 하나만 바꿔 발사하세요. 같은 시각의 두 결과에서 무엇이 달라졌는지 확인합니다.',
-    ],
-    solve: [
-      '관측한 이유로 목표를 해결하세요',
-      '낮았는지, 너무 빨랐는지, 영역을 지나쳤는지 실제 기록을 보세요. 한 가지를 바꿔 원인을 좁혀가세요.',
-    ],
   };
+  /** The first visible of the step's `||`-separated targets; the craft when none is. */
+  function targetFor(step: TutorialStep | undefined) {
+    for (const selector of (step?.target ?? '#world').split('||').map((s) => s.trim()))
+      if (selector) {
+        const found = visible(selector);
+        if (found) return found;
+      }
+    return visible('#world');
+  }
+  function refresh() {
+    for (const step of steps)
+      if (!done.has(step.id) && stepDone(step, { plan: view.plan, start, seen }, won))
+        done.add(step.id);
+  }
   function clampPosition(left: number, top: number) {
     const deck = root.querySelector('.flight-deck')?.getBoundingClientRect();
     const maxY = Math.max(
@@ -251,77 +121,50 @@ export function tutorialLesson(root: HTMLElement, steps: Instruction[], signal: 
     panel.classList.add('training-arriving');
     update();
   }
-  function select(index: number) {
-    progress.select(index);
-    last = '';
-    highlight();
-    root.dispatchEvent(new CustomEvent('training-navigation'));
-  }
-  function update(nextView = view) {
-    view = nextView;
-    const i = instruction(),
-      group = practiceGroups[progress.index],
-      brief = briefs[group.id];
-    const title = brief?.[0] ?? i.title,
-      hint = brief?.[1] ?? i.hint;
-    const key = progress.index + '|' + [...done].join('|') + title + hint;
+  function update(nextView: Partial<LessonView> = {}) {
+    view = { ...view, ...nextView };
+    refresh();
+    const current = steps.find((s) => !done.has(s.id));
+    if ((current?.id ?? '') !== currentId) {
+      // A step finished: point at the next control at once.
+      const first = currentId === '' && done.size === 0;
+      currentId = current?.id ?? '';
+      if (!first) {
+        focusStarted = performance.now();
+        placed = false;
+        pinned = false;
+        manuallyDragged = false;
+        panel.classList.add('training-arriving');
+      }
+    }
+    const key = currentId + '|' + [...done].join('|');
     if (key !== last) {
       last = key;
       root.querySelector('#training-progress')!.textContent =
-        progress.index + 1 + ' / ' + practiceGroups.length;
-      root.querySelector('#training-current')!.innerHTML =
-        `<b>${escape(title)}</b><p>${escape(hint)}</p>`;
-      const labels: Record<string, string> = {
-        'choose-time': '시각',
-        reserve: '추가',
-        edit: '값',
-        move: '이동',
-        remove: '삭제',
-        pause: '정지',
-        separate: '분리',
-        'upper-engine': '점화',
-        vehicle: '기체 선택',
-        observe: '종료',
-        preview: '경로',
-        replay: '재생',
-        seek: '시각 이동',
-        copy: '복사',
-        'single-change': '한 변수',
-        'two-trials': '두 비행',
-        compare: '비교',
-      };
-      root.querySelector('#training-tasks')!.innerHTML =
-        group.actions.length > 1
-          ? group.actions
-              .map(
-                (id) =>
-                  `<span data-training-step="${id}" class="${done.has(id) ? 'complete' : ''}">${done.has(id) ? '✓' : '○'} ${escape(labels[id] ?? steps.find((s) => s.id === id)?.label ?? id)}</span>`,
-              )
-              .join('')
-          : '';
-      root.querySelector('#training-explanation')!.textContent = steps
-        .filter(
+        Math.min(done.size + (current ? 1 : 0), steps.length) + ' / ' + steps.length;
+      root.querySelector('#training-current')!.innerHTML = current
+        ? `<b>${escape(current.label)}</b>${current.detail ? `<p>${escape(current.detail)}</p>` : ''}`
+        : `<b>모든 단계를 마쳤습니다</b><p>${escape(stage.tutorial?.objective ?? '')}</p>`;
+      // Only the step after this one, so the path ahead is known without a wall of text.
+      const after = current
+        ? steps.slice(steps.indexOf(current) + 1).find((s) => !done.has(s.id))
+        : undefined;
+      root.querySelector('#training-upnext')!.textContent = after ? '다음 · ' + after.label : '';
+      root.querySelector('#training-tasks')!.innerHTML = steps
+        .map(
           (s) =>
-            group.actions.includes(s.id) ||
-            (group.id === 'flight' && ['turn', 'coast'].includes(s.id)),
+            `<li data-training-step="${escape(s.id)}" class="${done.has(s.id) ? 'complete' : s.id === currentId ? 'current' : ''}">${escape(s.label)}</li>`,
         )
-        .map((s) => s.detail)
-        .join('\n\n');
-      for (let n = 0; n < practiceGroups.length; n++) {
-        const b = root.querySelector<HTMLButtonElement>(`[data-training-group="${n}"]`)!;
-        b.classList.toggle('complete', progress.groupComplete(n));
-        b.setAttribute('aria-current', String(n === progress.index));
-        b.disabled = !progress.unlocked(n);
-      }
-      (root.querySelector('#training-prev') as HTMLButtonElement).disabled = progress.index === 0;
-      const next = root.querySelector<HTMLButtonElement>('#training-next')!;
-      next.disabled = !progress.groupComplete() || progress.index === practiceGroups.length - 1;
-      next.title = progress.groupComplete()
-        ? '다음 실습으로'
-        : '실습을 마치면 다음으로 이동할 수 있습니다';
-      (root.querySelector('#training-finish') as HTMLElement).hidden = !progress.complete();
+        .join('');
+      root.querySelector('#training-dots')!.innerHTML = steps
+        .map(
+          (s) =>
+            `<i class="${done.has(s.id) ? 'complete' : s.id === currentId ? 'current' : ''}" title="${escape(s.label)}"></i>`,
+        )
+        .join('');
+      (root.querySelector('#training-finish') as HTMLElement).hidden = !!current;
     }
-    const nextTarget = i.selector ? visible(i.selector) : undefined;
+    const nextTarget = targetFor(current);
     if (target !== nextTarget) {
       target?.classList.remove('training-focus');
       target = nextTarget;
@@ -341,13 +184,6 @@ export function tutorialLesson(root: HTMLElement, steps: Instruction[], signal: 
       panel.style.top = '8px';
       root.style.setProperty('--training-shelf-bottom', `${panel.offsetHeight + 20}px`);
     } else root.style.removeProperty('--training-shelf-bottom');
-    const scroll = root.querySelector<HTMLElement>('.training-scroll')!;
-    const cue = root.querySelector<HTMLElement>('.training-scroll-cue')!;
-    cue.style.display =
-      scroll.scrollHeight > scroll.clientHeight + 2 &&
-      scroll.scrollTop + scroll.clientHeight < scroll.scrollHeight - 3
-        ? 'block'
-        : 'none';
     const { expand, ease, settle } = tutorialMotion(elapsed);
     const fade = Math.max(0, Math.min(1, (expand - 0.8) / 0.2));
     const active =
@@ -368,7 +204,7 @@ export function tutorialLesson(root: HTMLElement, steps: Instruction[], signal: 
       y = view.craft.y;
       radius = 85;
     }
-    spotlight.dataset.target = target?.id || i.selector;
+    spotlight.dataset.target = target?.id || current?.target || '';
     for (const id of ['training-cutout', 'training-ring']) {
       const circle = spotlight.querySelector('#' + id)!;
       circle.setAttribute('cx', String(x));
@@ -464,21 +300,7 @@ export function tutorialLesson(root: HTMLElement, steps: Instruction[], signal: 
       }
     }
   }
-  root
-    .querySelector('#training-prev')!
-    .addEventListener('click', () => select(progress.index - 1), { signal });
-  root.querySelector('#training-next')!.addEventListener(
-    'click',
-    () => {
-      if (progress.groupComplete()) select(progress.index + 1);
-    },
-    { signal },
-  );
-  root
-    .querySelectorAll<HTMLButtonElement>('[data-training-group]')
-    .forEach((b) =>
-      b.addEventListener('click', () => select(Number(b.dataset.trainingGroup)), { signal }),
-    );
+
   root.querySelector('#training-locate')!.addEventListener(
     'click',
     () => {
@@ -586,13 +408,12 @@ export function tutorialLesson(root: HTMLElement, steps: Instruction[], signal: 
   return {
     update,
     record(id: string) {
-      if (!done.has(id) && steps.some((s) => s.id === id)) {
-        progress.record(id);
-        update();
-      }
+      if (seen.has(id)) return;
+      seen.add(id);
+      if (id === 'solve') won = true;
+      update();
     },
-    complete: () => progress.complete(),
-    pending: () =>
-      steps.filter((s) => !done.has(s.id) && practiceGroups.some((g) => g.actions.includes(s.id))),
+    /** Every step done (the goal step included, when the lesson has one). */
+    complete: () => steps.every((s) => done.has(s.id)),
   };
 }

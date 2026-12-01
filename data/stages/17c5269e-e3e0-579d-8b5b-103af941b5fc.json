@@ -1,0 +1,265 @@
+{
+  "version": 2,
+  "track": "tutorial",
+  "id": "17c5269e-e3e0-579d-8b5b-103af941b5fc",
+  "title": "방향 돌리기",
+  "description": "행성을 도는 로켓의 기수를 진행 방향으로 돌린 뒤 밀어서 바깥 띠까지 궤도를 키우세요.",
+  "order": 103,
+  "theme": "training",
+  "bodies": [
+    {
+      "id": "8cb402fb-8c2d-544f-8a44-47bd0247f0f9",
+      "name": "훈련 행성",
+      "kind": "planet",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "radius": 0.6,
+      "mu": 0.08,
+      "color": "#65978b",
+      "hiddenGravity": false,
+      "estimateMu": 0.08
+    }
+  ],
+  "objects": [],
+  "goals": [
+    {
+      "id": "6906e1fd-4595-553d-aeee-ae5f76b0ecc4",
+      "title": "엔진을 끈 채 바깥 띠에서 2초 머무르기",
+      "position": {
+        "x": -1.65,
+        "y": 0
+      },
+      "startTime": 0,
+      "endTime": 30,
+      "dependsOn": [],
+      "condition": {
+        "kind": "hold",
+        "duration": 2,
+        "child": {
+          "kind": "all",
+          "children": [
+            {
+              "kind": "all",
+              "children": [
+                {
+                  "kind": "compare",
+                  "left": {
+                    "kind": "metric",
+                    "metric": "distance",
+                    "targetId": "8cb402fb-8c2d-544f-8a44-47bd0247f0f9"
+                  },
+                  "operator": "gte",
+                  "right": {
+                    "kind": "constant",
+                    "value": 1.5
+                  }
+                },
+                {
+                  "kind": "compare",
+                  "left": {
+                    "kind": "metric",
+                    "metric": "distance",
+                    "targetId": "8cb402fb-8c2d-544f-8a44-47bd0247f0f9"
+                  },
+                  "operator": "lte",
+                  "right": {
+                    "kind": "constant",
+                    "value": 1.8
+                  }
+                }
+              ]
+            },
+            {
+              "kind": "compare",
+              "left": {
+                "kind": "metric",
+                "metric": "throttle",
+                "targetId": ""
+              },
+              "operator": "eq",
+              "right": {
+                "kind": "constant",
+                "value": 0
+              }
+            }
+          ]
+        }
+      },
+      "display": {
+        "targetId": "8cb402fb-8c2d-544f-8a44-47bd0247f0f9",
+        "min": 1.5,
+        "max": 1.8
+      }
+    }
+  ],
+  "goalMode": "all",
+  "spawn": {
+    "position": {
+      "x": 1,
+      "y": 0
+    },
+    "velocity": {
+      "x": 0,
+      "y": 0.282842712474619
+    }
+  },
+  "rocket": {
+    "payloadMass": 0.1,
+    "parts": [
+      {
+        "id": "53edc749-687e-529f-b71a-5dce237a80f9",
+        "name": "궤도 엔진",
+        "area": 0.02,
+        "maxQ": 2,
+        "maxHeat": 2,
+        "ignitionLimit": 4,
+        "turnRate": 2.4,
+        "dryMass": 0.4,
+        "fuelMass": 0.1,
+        "thrust": 0.03,
+        "exhaustSpeed": 3
+      }
+    ]
+  },
+  "rules": {
+    "launchLimit": 1,
+    "maneuverBudget": 0,
+    "maxTime": 30,
+    "worldRadius": 10,
+    "sensorSlots": 0,
+    "attempts": 20,
+    "timelineDuration": 12,
+    "commandLimits": {
+      "ignite": 3,
+      "stop": 3,
+      "turn": 3,
+      "separate": 0,
+      "push": 0
+    }
+  },
+  "camera": {
+    "x": 0,
+    "y": 0,
+    "zoom": 140
+  },
+  "referencePlans": [
+    {
+      "launch": {
+        "x": 0,
+        "y": 0
+      },
+      "impulses": [],
+      "engineCommands": [
+        {
+          "id": "aim",
+          "time": 0.2,
+          "actorId": "craft",
+          "heading": {
+            "frame": "prograde",
+            "angle": 0
+          }
+        },
+        {
+          "id": "go",
+          "time": 2,
+          "actorId": "craft",
+          "throttle": 1
+        },
+        {
+          "id": "cut",
+          "time": 2.1,
+          "actorId": "craft",
+          "throttle": 0,
+          "at": "after",
+          "ref": "go",
+          "delay": 1.2
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "samples": 16,
+    "maxPassRate": 1,
+    "seed": 3,
+    "timeLimit": 30
+  },
+  "published": true,
+  "launchAngle": -1.5707963267948966,
+  "tutorial": {
+    "lesson": 3,
+    "objective": "회전은 기체가 향하는 쪽만 바꿉니다. 엔진은 기수가 향한 쪽으로 밉니다. 진행 방향으로 밀면 궤도의 반대편이 높아집니다.",
+    "steps": [
+      {
+        "id": "turn",
+        "label": "회전 예약하기",
+        "detail": "아래 줄의 '회전'을 누르면 기수를 돌리는 칩이 생깁니다.",
+        "target": "[data-tool=\"turn\"]",
+        "check": {
+          "plan": "turn"
+        }
+      },
+      {
+        "id": "prograde",
+        "label": "방향을 '진행 방향'으로",
+        "detail": "회전 카드의 '방향'에서 '진행 방향'을 고르세요. 로켓이 움직이는 쪽으로 기수를 맞추고 그대로 유지합니다. 지도 위 화살표를 끌어 직접 가리킬 수도 있습니다.",
+        "target": "select[data-pick=\"frame\"] || .timeline-event.turn",
+        "check": {
+          "plan": "turn-prograde"
+        }
+      },
+      {
+        "id": "ignite",
+        "label": "회전 뒤에 출력 예약하기",
+        "detail": "회전 칩보다 뒤에 출력을 놓으세요. 출력은 회전이 끝나 기수가 맞춰진 뒤에 켜집니다.",
+        "target": "[data-tool=\"ignite\"]",
+        "check": {
+          "plan": "ignite"
+        }
+      },
+      {
+        "id": "stop",
+        "label": "끄기 예약하기",
+        "detail": "짧게 밀고 끄세요. 오래 밀수록 궤도의 반대편이 더 높아집니다.",
+        "target": "[data-tool=\"stop\"]",
+        "check": {
+          "plan": "stop"
+        }
+      },
+      {
+        "id": "launch",
+        "label": "발사하기",
+        "detail": "'발사'로 계획을 실행합니다.",
+        "target": "#launch",
+        "check": {
+          "action": "launch"
+        }
+      },
+      {
+        "id": "coast",
+        "label": "엔진을 끈 뒤의 움직임 보기",
+        "detail": "엔진이 꺼져도 로켓은 계속 나아가고, 행성의 중력이 길을 휘게 합니다. 밀었던 곳의 반대편에서 가장 높아집니다.",
+        "target": "#world",
+        "check": {
+          "flight": "coast"
+        }
+      },
+      {
+        "id": "win",
+        "label": "엔진을 끈 채 바깥 띠에서 2초 머무르기",
+        "detail": "띠에 못 미치면 더 오래, 지나치면 더 짧게 미세요.",
+        "target": "#world",
+        "check": {
+          "won": true
+        }
+      }
+    ],
+    "summary": "회전 · 진행 방향 · 관성 비행"
+  },
+  "learning": {
+    "briefing": "로켓은 지금 움직이는 방향의 반대쪽을 보고 있습니다. 그대로 엔진을 켜면 느려져 행성으로 떨어집니다. 먼저 돌리고, 다 돌아간 뒤에 켜세요.",
+    "instruments": [],
+    "cues": []
+  }
+}

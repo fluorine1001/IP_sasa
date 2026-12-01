@@ -518,6 +518,12 @@
   body.game-ui .tutorial-hub .tutorial-grid {
     max-width: 640px;
   }
+  /* The course of nine lessons: three across on a wide screen, with air between them. */
+  body.game-ui .tutorial-hub .tutorial-grid.tutorial-course {
+    max-width: 1040px;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 16px;
+  }
 
   /* ---------- Flight manual ---------- */
   body.game-ui .help-grid {

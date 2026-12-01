@@ -5,7 +5,8 @@ test('예약 한도에 도달한 단 분리 버튼은 유휴 갱신 중 활성 �
 }) => {
   await page.goto('/');
   await page.locator('#tutorials').click();
-  await page.locator('.tutorial-card').first().click();
+  // The staging lesson has one separation to reserve.
+  await page.locator('[data-lesson="4"]').click();
   const separate = page.locator('[data-tool="separate"]');
   // Use the real palette limit so repeated HUD updates exercise both callers.
   while (await separate.isEnabled()) await separate.click();

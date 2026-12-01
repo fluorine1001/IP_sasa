@@ -50,7 +50,14 @@ export function issues(stage: Stage, allowIncomplete = false): string[] {
           !step.label?.trim() ||
           (step.detail !== undefined &&
             (typeof step.detail !== 'string' || step.detail.length > 2000)) ||
-          (step.target !== undefined && !/^#[a-z][a-z0-9-]*$/.test(step.target)),
+          (step.target !== undefined &&
+            (typeof step.target !== 'string' ||
+              step.target.length > 240 ||
+              /[<>{}]/.test(step.target))) ||
+          (step.check !== undefined &&
+            (typeof step.check !== 'object' ||
+              Object.keys(step.check).length !== 1 ||
+              !['action', 'plan', 'flight', 'won'].includes(Object.keys(step.check)[0]))),
       )
     )
       out.push('튜토리얼 단계와 조작 체크를 확인하세요.');

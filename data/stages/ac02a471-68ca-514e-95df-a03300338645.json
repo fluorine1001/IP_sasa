@@ -1,0 +1,250 @@
+{
+  "version": 2,
+  "track": "tutorial",
+  "id": "ac02a471-68ca-514e-95df-a03300338645",
+  "title": "속도 줄여 내려앉기",
+  "description": "떨어지는 로켓을 움직임 반대쪽으로 돌리고, 지면 가까이에서 엔진을 켜 천천히 내려앉으세요.",
+  "order": 106,
+  "theme": "training",
+  "bodies": [
+    {
+      "id": "09149579-7657-5b6a-8f9e-a15d71552b78",
+      "name": "훈련 위성",
+      "kind": "moon",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "radius": 0.3,
+      "mu": 0.008,
+      "color": "#a7a39a",
+      "hiddenGravity": false,
+      "estimateMu": 0.008
+    }
+  ],
+  "objects": [],
+  "goals": [
+    {
+      "id": "6317404b-e541-5185-a6e7-2623a42343c7",
+      "title": "훈련 위성에 안전하게 착륙",
+      "position": {
+        "x": 0.3,
+        "y": 0
+      },
+      "startTime": 0,
+      "endTime": 30,
+      "dependsOn": [],
+      "condition": {
+        "kind": "hold",
+        "duration": 0.2,
+        "child": {
+          "kind": "all",
+          "children": [
+            {
+              "kind": "compare",
+              "left": {
+                "kind": "metric",
+                "metric": "landed",
+                "targetId": "09149579-7657-5b6a-8f9e-a15d71552b78"
+              },
+              "operator": "gte",
+              "right": {
+                "kind": "constant",
+                "value": 1
+              }
+            },
+            {
+              "kind": "compare",
+              "left": {
+                "kind": "metric",
+                "metric": "touchdownSafe",
+                "targetId": ""
+              },
+              "operator": "gte",
+              "right": {
+                "kind": "constant",
+                "value": 1
+              }
+            }
+          ]
+        }
+      },
+      "display": {
+        "targetId": "09149579-7657-5b6a-8f9e-a15d71552b78",
+        "min": 0.3,
+        "max": 0.3
+      }
+    }
+  ],
+  "goalMode": "all",
+  "spawn": {
+    "position": {
+      "x": 0.95,
+      "y": 0
+    },
+    "velocity": {
+      "x": -0.04,
+      "y": 0.03
+    }
+  },
+  "rocket": {
+    "payloadMass": 0.1,
+    "parts": [
+      {
+        "id": "475ac142-d8e0-55ab-a600-0f9baad2cb22",
+        "name": "착륙선",
+        "area": 0.02,
+        "maxQ": 2,
+        "maxHeat": 2,
+        "ignitionLimit": 4,
+        "turnRate": 2.4,
+        "dryMass": 0.3,
+        "fuelMass": 0.1,
+        "thrust": 0.12,
+        "exhaustSpeed": 2,
+        "maxLandingSpeed": 0.1
+      }
+    ]
+  },
+  "rules": {
+    "launchLimit": 1,
+    "maneuverBudget": 0,
+    "maxTime": 30,
+    "worldRadius": 10,
+    "sensorSlots": 0,
+    "attempts": 20,
+    "timelineDuration": 12,
+    "commandLimits": {
+      "ignite": 3,
+      "stop": 3,
+      "turn": 3,
+      "separate": 0,
+      "push": 0
+    }
+  },
+  "camera": {
+    "x": 0.4,
+    "y": 0.2,
+    "zoom": 260
+  },
+  "referencePlans": [
+    {
+      "launch": {
+        "x": 0,
+        "y": 0
+      },
+      "impulses": [],
+      "engineCommands": [
+        {
+          "id": "aim",
+          "time": 0.3,
+          "actorId": "craft",
+          "heading": {
+            "frame": "retrograde",
+            "angle": 0
+          }
+        },
+        {
+          "id": "go",
+          "time": 1,
+          "actorId": "craft",
+          "throttle": 1,
+          "at": "altitude",
+          "altitude": 0.2,
+          "body": "09149579-7657-5b6a-8f9e-a15d71552b78"
+        },
+        {
+          "id": "cut",
+          "time": 1.1,
+          "actorId": "craft",
+          "throttle": 0,
+          "at": "speed",
+          "altitude": 0.02
+        },
+        {
+          "id": "upright",
+          "time": 1.2,
+          "actorId": "craft",
+          "heading": {
+            "frame": "outward",
+            "angle": 0
+          }
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "samples": 16,
+    "maxPassRate": 1,
+    "seed": 6,
+    "timeLimit": 30
+  },
+  "published": true,
+  "launchAngle": 2.45,
+  "tutorial": {
+    "lesson": 6,
+    "objective": "진행 반대로 밀면 느려집니다. 점화는 \"지면 위 높이까지 내려올 때\"에, 끄기는 \"속력\"에 맞출 수 있습니다. 착륙 계기가 속력과 기울기를 한계와 함께 보여 줍니다.",
+    "steps": [
+      {
+        "id": "retro",
+        "label": "기수를 '진행 반대'로 돌리기",
+        "detail": "회전을 예약하고 방향을 '진행 반대'로 고르세요. 움직임 반대쪽으로 밀면 느려집니다.",
+        "target": "[data-tool=\"turn\"] || select[data-pick=\"frame\"]",
+        "check": {
+          "plan": "turn-retrograde"
+        }
+      },
+      {
+        "id": "low",
+        "label": "출력을 지면 접근에 붙이기",
+        "detail": "출력을 예약해 시간선의 '지면 접근' 표시 위에 놓으세요. 카드의 '내려오며 지날 높이'로 몇 u 위에서 켤지 정합니다.",
+        "target": ".moment.low || [data-match] || [data-tool=\"ignite\"]",
+        "check": {
+          "plan": "attach-altitude"
+        }
+      },
+      {
+        "id": "speed-cut",
+        "label": "끄기를 속력으로 정하기",
+        "detail": "끄기 카드에서 '속력'을 고르고 거의 멈출 만큼 작게 정하세요. 느려지면 엔진이 꺼집니다.",
+        "target": "[data-cut=\"speed\"] || [data-tool=\"stop\"]",
+        "check": {
+          "plan": "stop-speed"
+        }
+      },
+      {
+        "id": "upright",
+        "label": "끈 뒤에 '바깥쪽'으로 세우기",
+        "detail": "회전을 하나 더 예약해 방향을 '바깥쪽'으로 고르세요. 기체가 똑바로 서서 닿습니다. 크게 기운 채 닿으면 넘어집니다.",
+        "target": "[data-tool=\"turn\"] || select[data-pick=\"frame\"]",
+        "check": {
+          "plan": "turn-outward"
+        }
+      },
+      {
+        "id": "launch",
+        "label": "발사하기",
+        "detail": "오른쪽 계기 아래 '지면 상대속도' 판이 내려올 때의 속력과 기울기를 한계와 함께 보여 줍니다.",
+        "target": "#launch",
+        "check": {
+          "action": "launch"
+        }
+      },
+      {
+        "id": "win",
+        "label": "훈련 위성에 안전하게 착륙",
+        "detail": "너무 빨리 닿으면 더 높이서 켜고, 공중에서 멈춘 뒤 떨어지면 더 낮게 켜세요.",
+        "target": "#landing-readout || #world",
+        "check": {
+          "won": true
+        }
+      }
+    ],
+    "summary": "진행 반대 · 지면 접근 점화 · 속력으로 끄기 · 세우기"
+  },
+  "learning": {
+    "briefing": "그대로 떨어지면 너무 빨리 부딪칩니다. 기체 한계(속력·기울기) 안에서 닿아야 착륙입니다.",
+    "instruments": [],
+    "cues": []
+  }
+}

@@ -1,99 +1,126 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { readFileSync, readdirSync } from 'node:fs';
 import { enterPlan, setRange, moveSelectedTo } from './helpers';
 const authoredStages = readdirSync('data/stages')
   .filter((f) => f.endsWith('.json'))
   .map((f) => JSON.parse(readFileSync('data/stages/' + f, 'utf8')));
-const training = authoredStages.find((s) => s.track === 'tutorial');
+const lessons = authoredStages
+  .filter((s) => s.track === 'tutorial')
+  .sort((a, b) => a.tutorial.lesson - b.tutorial.lesson);
 
-test('메인 메뉴의 튜토리얼은 본편과 분리된 실제 훈련 스테이지를 연다', async ({ page }) => {
+async function openLesson(page: Page, n: number) {
+  await page.goto('/');
+  await page.locator('#tutorials').click();
+  await page.locator(`[data-lesson="${n - 1}"]`).click();
+  await expect(page.locator('#training-panel')).toBeVisible();
+}
+const current = (page: Page) => page.locator('#training-current b');
+const edit = (page: Page, key: string, value: number) =>
+  page
+    .locator(`#command-popover [data-edit="${key}"]`)
+    .first()
+    .evaluate((e: HTMLInputElement, v) => {
+      e.value = String(v);
+      e.dispatchEvent(new Event('input', { bubbles: true }));
+      e.dispatchEvent(new Event('change', { bubbles: true }));
+    }, value);
+
+test('튜토리얼은 본편과 다른 훈련 9개를 순서대로 보여 주고 다음 훈련을 표시한다', async ({
+  page,
+}) => {
   await page.goto('/');
   await page.getByRole('button', { name: '튜토리얼', exact: true }).click();
   await expect(page.getByRole('heading', { name: '튜토리얼', exact: true })).toBeVisible();
-  await expect(page.locator('.tutorial-card')).toHaveCount(1);
-  await expect(page.locator('.tutorial-contract')).toHaveCount(0);
-  await page.locator('.tutorial-card').first().click();
-  await expect(page.locator('#training-panel')).toBeVisible();
-  await expect(page.locator('#training-panel')).toContainText('성공 조건을 확인하세요');
-  await expect(page.locator('#toast')).toHaveCount(0);
-  await expect(page.locator('#timeline-track')).toBeVisible();
+  await expect(page.locator('.tutorial-card')).toHaveCount(9);
+  await expect(page.locator('.tutorial-card.next')).toHaveCount(1);
+  await expect(page.locator('.tutorial-card').first()).toHaveClass(/next/);
+  await page.locator('#continue').click();
+  await expect(page.locator('#training-panel')).toContainText('훈련 1');
+  await expect(current(page)).toHaveText('성공 조건 확인하기');
+  await expect(page.locator('#training-progress')).toHaveText('1 / 7');
 });
 
-test('단일 훈련에서 실제 편집·분리·재점화·재생·한 변수 비교를 마쳐야 완료된다', async ({
+test('훈련 1: 조작을 하면 안내가 스스로 다음 단계로 넘어가고, 수료 뒤 다음 훈련으로 이어진다', async ({
   page,
 }) => {
-  test.setTimeout(150000);
-  await page.goto('/');
-  await page.locator('#tutorials').click();
-  await page.locator('.tutorial-card').click();
+  test.setTimeout(120000);
+  await openLesson(page, 1);
   await page.locator('#goal-details').click();
-  await expect(page.locator('#mission-goals')).toContainText('1바퀴 끝까지 돌기');
   await page.locator('#goal-close').click();
-  await expect(page.locator('#training-progress')).toHaveText('1 / 7');
-  await page.locator('#training-next').click();
-  await setRange(page, '#timeline-time', '2.4');
-  await page.locator('[data-tool="ignite"]').click();
-  await page.locator('[data-edit="output"]').fill('50');
-  await moveSelectedTo(page, 2.8);
-  await page.locator('[data-remove]').click();
-  await expect(page.locator('#training-progress')).toHaveText('2 / 7');
-  await page.locator('#training-next').click();
-  await enterPlan(page, training, training.referencePlans[0]);
-  await page.locator('#launch').click();
-  await page.locator('#training-next').click();
-  await page.locator('#pause').click();
-  await expect(page.locator('[data-training-step="pause"]')).toHaveClass(/complete/);
-  await page.locator('#pause').click();
-  await expect(page.locator('.timeline-event.separate.executed')).toHaveCount(1);
-  // One camera control: body → each flying piece → free.
-  await page.locator('#follow').click();
-  // A full lap after separation flies about 31 s at 1x.
-  await expect(page.locator('#result')).toContainText(/임무 완료|통합 훈련 완료/, {
-    timeout: 45000,
-  });
-  expect(await page.evaluate(() => localStorage.getItem('orbit-tutorial-completed-v1'))).toBeNull();
-  await page.locator('#training-next').click();
-  await page.locator('#notes').click();
-  await page.locator('[data-trial-view="0"]').click();
-  await page.locator('[data-trial-replay="0"]').click();
-  await page.locator('#replay-toggle').click();
-  await page.locator('#flight-scrub').fill('1.4');
-  await page.locator('#replay-exit').click();
-  await page.locator('#training-next').click();
-  await page.locator('#notes').click();
-  await page.locator('[data-trial-copy="0"]').click();
-  // One change: the launch power.
+  await expect(current(page)).toHaveText('발사 연소 줄이기');
+  await expect(page.locator('[data-training-step="goals"]')).toHaveClass(/complete/);
   await page.locator('.timeline-event.fixed').first().click();
-  await page
-    .locator('#command-popover [data-edit="launch-power"]')
-    .first()
-    .evaluate((e: HTMLInputElement) => {
-      e.value = '90';
-      e.dispatchEvent(new Event('input', { bubbles: true }));
-    });
+  await edit(page, 'launch-dv', lessons[0].referencePlans[0].launchDv);
   await page.locator('[data-close]').click();
+  await expect(current(page)).toHaveText('발사하기');
   await page.locator('#launch').click();
-  await page.waitForTimeout(1200);
-  await page.locator('#abort').click();
-  await expect(page.locator('#result')).toBeVisible();
-  await page.locator('#replay-exit').click();
-  await page.locator('#notes').click();
-  await page.locator('[data-trial-view="0"]').click();
-  await expect(page.locator('.evidence-table').first()).toContainText('실제 최고 높이');
-  await page.locator('#replay-time').fill('1.3');
-  await expect(page.locator('#comparison-readouts')).toContainText('1.30초');
-  await page.locator('#close-notes').click();
-  await page.locator('#training-next').click();
-  await expect(page.locator('#training-progress')).toHaveText('7 / 7');
+  await expect(current(page)).toHaveText('시간 멈추기');
+  await page.locator('#pause').click();
+  await expect(current(page)).toHaveText('배속 바꾸기');
+  await page.locator('#pause').click();
+  await setRange(page, '#rate-range', '1');
+  await expect(current(page)).toHaveText('시점 바꾸기');
+  await page.locator('#follow').click();
+  await expect(page.locator('#result')).toContainText(/훈련 완료|임무 완료/, { timeout: 30000 });
   await expect(page.locator('#training-finish')).toBeVisible();
   await expect
     .poll(() => page.evaluate(() => localStorage.getItem('orbit-tutorial-completed-v1')))
-    .toContain(training.id);
+    .toContain(lessons[0].id);
   expect(await page.evaluate(() => localStorage.getItem('orbit-completed-v1'))).toBeNull();
-  await page.screenshot({ path: 'test-results/screens/integrated-tutorial-complete.png' });
+  await page.locator('#result-next').click();
+  await expect(page.locator('#training-panel')).toContainText('훈련 2');
+  await expect(current(page)).toHaveText('잘못 놓인 회전 칩 지우기');
 });
 
-test('본편에는 튜토리얼 실습 안내가 나오지 않는다', async ({ page }) => {
+test('훈련 2: 지우기·시각 고르기·출력·값 바꾸기·옮기기·연소 시간 끄기를 차례로 익힌다', async ({
+  page,
+}) => {
+  test.setTimeout(90000);
+  await openLesson(page, 2);
+  await page.locator('.timeline-event.turn').first().click();
+  await page.locator('[data-remove]').click();
+  await expect(current(page)).toHaveText('시간선에서 시각 고르기');
+  await setRange(page, '#timeline-time', '0.30');
+  await expect(current(page)).toHaveText('출력 예약하기');
+  await page.locator('[data-tool="ignite"]').click();
+  await expect(current(page)).toHaveText('출력 세기 바꿔 보기');
+  await edit(page, 'output', 60);
+  await edit(page, 'output', 100);
+  await expect(current(page)).toHaveText('칩을 끌어 시각 옮기기');
+  await moveSelectedTo(page, 0.35);
+  await page.locator('[data-close]').click();
+  await expect(current(page)).toHaveText('끄기를 연소 시간으로 예약하기');
+  await setRange(page, '#timeline-time', '0.40');
+  await page.locator('[data-tool="stop"]').click();
+  await page.locator('#command-popover [data-cut="length"]').click();
+  await edit(page, 'trigger-delay', 1.9);
+  await page.locator('[data-close]').click();
+  await expect(current(page)).toHaveText('발사하기');
+  await page.locator('#launch').click();
+  await expect(page.locator('#result')).toContainText(/훈련 완료|임무 완료/, { timeout: 30000 });
+  await expect(page.locator('#training-finish')).toBeVisible();
+});
+
+// The plan steps of the other lessons, entered the player's way: every plan step is ticked
+// and the reference flight wins.
+for (const n of [3, 4, 5, 6, 7, 8])
+  test(`훈련 ${n}: 계획 단계가 실제 화면 조작으로 채워지고 기준 계획이 성공한다`, async ({
+    page,
+  }) => {
+    test.setTimeout(150000);
+    const stage = lessons[n - 1];
+    await openLesson(page, n);
+    await enterPlan(page, stage, stage.referencePlans[0]);
+    for (const step of stage.tutorial.steps.filter(
+      (s: { check?: object }) => s.check && 'plan' in s.check,
+    ))
+      await expect(page.locator(`[data-training-step="${step.id}"]`)).toHaveClass(/complete/);
+    await setRange(page, '#rate-range', '2');
+    await page.locator('#launch').click();
+    await expect(page.locator('#result')).toContainText(/훈련 완료|임무 완료/, { timeout: 60000 });
+  });
+
+test('본편에는 튜토리얼 안내가 나오지 않는다', async ({ page }) => {
   await page.goto('/');
   await page.locator('#start').click();
   await expect(page.locator('.stage-card')).toHaveCount(
@@ -102,19 +129,12 @@ test('본편에는 튜토리얼 실습 안내가 나오지 않는다', async ({ 
   );
   await page.locator('.stage-card').first().click();
   await expect(page.locator('#training-panel')).toHaveCount(0);
-  await page.locator('#goal-details').click();
-  await expect(page.locator('#mission-goals')).toContainText('성공 조건');
-  await expect(page.locator('#mission-goals')).not.toContainText('다음 실습');
 });
 
 for (const width of [1440, 390])
-  test(`통합 훈련의 안내·목표·편집창이 겹치지 않고 조작 가능하다 (${width}px)`, async ({
-    page,
-  }) => {
+  test(`훈련 안내는 가리키는 조작과 관제석을 가리지 않는다 (${width}px)`, async ({ page }) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 1000 });
-    await page.goto('/');
-    await page.locator('#tutorials').click();
-    await page.locator('.tutorial-card').click();
+    await openLesson(page, 1);
     await expect
       .poll(async () => {
         const guide = (await page.locator('#training-panel').boundingBox())!;
@@ -129,22 +149,10 @@ for (const width of [1440, 390])
       .toBe(true);
     await page.locator('#training-locate').click();
     await expect(page.locator('#goal-details')).toHaveClass(/training-focus/);
-    await expect(page.locator('#training-cutout')).toHaveAttribute('fill', 'black');
-    await expect(page.locator('#training-ring')).toHaveAttribute('fill', 'none');
     expect(
       await page.locator('#training-spotlight').evaluate((e) => getComputedStyle(e).pointerEvents),
     ).toBe('none');
     await page.locator('#goal-details').click();
     await expect(page.locator('#mission-goals')).toBeVisible();
-    await page.keyboard.press('Space');
-    await expect(page.locator('#world')).toHaveAttribute('data-phase', 'plan');
-    if (await page.locator('#mission-goals').isVisible()) await page.locator('#goal-close').click();
-    // Camera controls do nothing before launch, so the plan phase does not show them.
-    await expect(page.locator('#follow')).toBeHidden();
-    for (const id of ['launch', 'notes']) {
-      const rect = (await page.locator('#' + id).boundingBox())!;
-      expect(rect.x).toBeGreaterThanOrEqual(0);
-      expect(rect.x + rect.width).toBeLessThanOrEqual(width);
-    }
-    await page.screenshot({ path: `test-results/screens/integrated-tutorial-${width}.png` });
+    await page.screenshot({ path: `test-results/screens/tutorial-${width}.png` });
   });

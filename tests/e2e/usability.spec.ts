@@ -14,7 +14,7 @@ test('전체 화면은 설정·화면에서 켜고 끄며 단추 이름도 바�
 async function tutorial(page: import('@playwright/test').Page) {
   await page.goto('/');
   await page.locator('#tutorials').click();
-  await page.locator('.tutorial-card').click();
+  await page.locator('[data-lesson="0"]').click();
 }
 test('게임 설명은 선택되지 않고 입력창의 편집은 유지한다', async ({ page }) => {
   await tutorial(page);
@@ -33,49 +33,17 @@ test('게임 설명은 선택되지 않고 입력창의 편집은 유지한다',
     'text',
   );
 });
-test('실습 완료와 설명 이동은 별개이며 앞뒤로 다시 읽을 수 있다', async ({ page }) => {
+test('강조는 잠시 뒤 사라지고 전체 단계 목록은 패널 안에서만 펼쳐진다', async ({ page }) => {
   await tutorial(page);
-  await expect(page.locator('#training-next')).toBeDisabled();
-  await page.locator('#goal-details').click();
-  await page.locator('#goal-close').click();
-  await expect(page.locator('#training-progress')).toHaveText('1 / 7');
-  await page.locator('#training-next').click();
-  await setRange(page, '#timeline-time', '3');
-  await page.locator('#engine').click();
-  await page.locator('[data-edit="output"]').fill('55');
-  await expect(page.locator('#training-progress')).toHaveText('2 / 7');
-  await expect(page.locator('#training-current')).toContainText('예약 하나를');
-  await page.locator('[data-close]').click();
-  await page.locator('#training-prev').click();
-  await expect(page.locator('#training-progress')).toHaveText('1 / 7');
-  await page.locator('#training-next').click();
-  await expect(page.locator('[data-training-step="edit"]')).toHaveClass(/complete/);
-});
-test('강조만 사라지고 상세 설명은 고정 범위에서 휠로 스크롤한다', async ({ page }) => {
-  await tutorial(page);
-  await page.locator('#goal-details').click();
-  await page.locator('#goal-close').click();
-  await page.locator('.training-checklist > summary').click();
-  await page.locator('[data-training-group="1"]').click();
-  await page.locator('.training-checklist > summary').click();
   await expect(page.locator('#training-spotlight')).toBeHidden({ timeout: 5000 });
-  await expect(page.locator('#training-panel')).toBeVisible();
   const before = (await page.locator('#training-panel').boundingBox())!;
-  await page.locator('.training-more > summary').click();
+  await page.locator('.training-all > summary').click();
   const after = (await page.locator('#training-panel').boundingBox())!;
-  expect(Math.abs(before.y - after.y)).toBeLessThan(2);
   expect(after.height).toBeGreaterThan(before.height);
-  expect(after.height).toBeLessThanOrEqual(480);
-  const inner = page.locator('.training-scroll');
-  await inner.hover();
-  await page.mouse.wheel(0, 180);
-  await expect.poll(() => inner.evaluate((e) => e.scrollTop)).toBeGreaterThan(0);
-  await page.locator('.training-checklist > summary').hover();
-  await page.mouse.wheel(0, 200);
-  await expect
-    .poll(() => page.locator('#training-details').evaluate((e) => e.scrollTop))
-    .toBeGreaterThan(0);
-  expect(await inner.evaluate((e) => getComputedStyle(e).scrollbarColor)).not.toBe('auto');
+  expect(after.y).toBeGreaterThanOrEqual(0);
+  const deck = (await page.locator('.flight-deck').boundingBox())!;
+  expect(after.y + after.height).toBeLessThanOrEqual(deck.y + 2);
+  await expect(page.locator('[data-training-step="goals"]')).toHaveClass(/current/);
 });
 test('패널 본문을 끌어 발사 패널 위에 놓고 최소화·복원할 수 있다', async ({ page }) => {
   await tutorial(page);

@@ -120,12 +120,11 @@ test('작은 화면에서 설명은 남고 계획·예약 팝업은 그 아래�
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await page.locator('#tutorials').click();
-  await page.locator('.tutorial-card').click();
-  await page.locator('#goal-details').click();
-  await page.locator('#goal-close').click();
-  await page.locator('#training-next').click();
+  // The timeline lesson: it starts with one wrong reservation and lets the player add more.
+  await page.locator('[data-lesson="1"]').click();
   await page.locator('[data-tool="ignite"]').click();
   await expect(page.locator('#command-popover')).toBeVisible();
-  await expect(page.locator('.timeline-event:not(.fixed)')).toHaveCount(1);
+  await expect(page.locator('.timeline-event:not(.fixed)')).toHaveCount(2);
+  await expect(page.locator('#training-panel')).toBeVisible();
   await page.screenshot({ path: 'test-results/screens/tutorial-stacked-390.png' });
 });

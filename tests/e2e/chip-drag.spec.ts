@@ -63,3 +63,29 @@ test('끄는 예약 칩은 잡은 자리 그대로 마우스를 따라간다', a
     if (await close.isVisible()) await close.click();
   }
 });
+
+test('Delete 키로 고른 예약을 지운다', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/?editor=1');
+  await page.getByText('스테이지 파일', { exact: true }).click();
+  await page.locator('#stage-source').selectOption(powered.id);
+  await page.getByText('스테이지 파일', { exact: true }).click();
+  await testAuthorPlan(page);
+  const chip = page.locator('.timeline-event:not(.fixed):not([hidden])').first();
+  const id = (await chip.getAttribute('data-event'))!;
+  const before = await page.locator('.timeline-event').count();
+  await chip.click();
+  await expect(page.locator('#command-popover')).toBeVisible();
+  // Not while typing in a field of the card.
+  const slider = page.locator('#command-popover input[type="range"]').first();
+  if (await slider.count()) {
+    await slider.focus();
+    await page.keyboard.press('Delete');
+    await expect(page.locator(`.timeline-event[data-event="${id}"]`)).toHaveCount(1);
+    await chip.click();
+  }
+  await page.keyboard.press('Delete');
+  await expect(page.locator(`.timeline-event[data-event="${id}"]`)).toHaveCount(0);
+  expect(await page.locator('.timeline-event').count()).toBeLessThan(before);
+  await expect(page.locator('#command-popover')).toBeHidden();
+});

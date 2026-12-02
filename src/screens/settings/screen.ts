@@ -63,6 +63,8 @@ const KEYS: [string, string][] = [
   ['<kbd>E</kbd>', '끝까지 바로 비행'],
   ['<kbd>Ctrl</kbd> <kbd>Z</kbd>', '계획 되돌리기'],
   ['<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Z</kbd>', '계획 다시 하기'],
+  ['<kbd>←</kbd> <kbd>→</kbd>', '고른 예약 옮기기 (Shift: 1초씩)'],
+  ['<kbd>Delete</kbd>', '고른 예약 지우기'],
   ['<kbd>C</kbd>', '시점 바꾸기 (본체 → 분리체 → 자유)'],
   ['<kbd>1</kbd> · <kbd>4</kbd>', '1배속 · 4배속'],
   ['<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>', '지도 이동'],

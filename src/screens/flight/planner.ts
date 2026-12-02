@@ -1795,6 +1795,21 @@ export function timelinePlanner(
     },
     { signal },
   );
+  // Delete (or Backspace, the Mac's delete key) removes the selected chip, as its card's
+  // 삭제 button does.
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key !== 'Delete' && e.key !== 'Backspace') return;
+      if (!editable() || !selected || selected === 'launch' || drag) return;
+      if ((e.target as HTMLElement).matches?.('input, select, textarea, [contenteditable]')) return;
+      if (!command(selected) && !push(selected)) return;
+      e.preventDefault();
+      if (popup.hidden) open(selected);
+      popup.querySelector<HTMLButtonElement>('[data-remove]')?.click();
+    },
+    { signal },
+  );
   function finish(e: PointerEvent, cancel = false) {
     if (!drag || drag.pointer !== e.pointerId) return;
     if (moveFrame) {

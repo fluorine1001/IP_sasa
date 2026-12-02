@@ -66,6 +66,7 @@ const KEYS: [string, string][] = [
   ['<kbd>←</kbd> <kbd>→</kbd>', '고른 예약 옮기기 (Shift: 1초씩)'],
   ['<kbd>Delete</kbd>', '고른 예약 지우기'],
   ['<kbd>C</kbd>', '시점 바꾸기 (본체 → 분리체 → 자유)'],
+  ['<kbd>H</kbd>', '패널 모두 접기 · 펴기'],
   ['<kbd>1</kbd> · <kbd>4</kbd>', '1배속 · 4배속'],
   ['<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>', '지도 이동'],
   ['<kbd>휠</kbd>', '지도 확대 · 축소'],

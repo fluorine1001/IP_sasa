@@ -339,3 +339,111 @@
     font-size: var(--fs-sm);
   }
 }
+
+@layer legacy {
+  /* Fold keys (2026-12-02): every panel folds to its title so the map gets the room. */
+  body.game-ui .panel-fold {
+    position: absolute;
+    z-index: 3;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 26px;
+    min-height: 0;
+    padding: 0;
+    border: 1px solid var(--edge);
+    border-radius: 6px;
+    background: var(--slate-hi);
+    color: var(--ink);
+    box-shadow: var(--sh-1);
+    cursor: pointer;
+    /* Some panels let the map take the pointer through them; the key always takes it. */
+    pointer-events: auto;
+  }
+  body.game-ui .panel-fold:hover {
+    filter: brightness(1.15);
+  }
+  body.game-ui .panel-fold svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  body.game-ui .folded > .panel-fold svg {
+    transform: rotate(180deg);
+  }
+  body.game-ui .mission-panel > .panel-fold {
+    top: 12px;
+    right: 40px;
+  }
+  body.game-ui .resources > .panel-fold {
+    top: 8px;
+    right: 36px;
+  }
+  /* The deck's key is a tab on its top edge; open, its arrow points down (fold down). */
+  body.game-ui .flight-deck > .panel-fold {
+    top: -15px;
+    left: 50%;
+    width: 44px;
+    height: 22px;
+    transform: translateX(-50%);
+  }
+  body.game-ui .flight-deck > .panel-fold svg {
+    transform: rotate(180deg);
+  }
+  body.game-ui .flight-deck.folded > .panel-fold svg {
+    transform: none;
+  }
+
+  body.game-ui .mission-panel.folded > :not(.badge, h2, .panel-fold) {
+    display: none !important;
+  }
+  body.game-ui .mission-panel.folded {
+    padding-bottom: 4px;
+  }
+  body.game-ui .mission-panel.folded h2 {
+    margin-bottom: 0;
+  }
+  body.game-ui .resources > .fold-title {
+    display: none;
+  }
+  body.game-ui .resources.folded {
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+  }
+  body.game-ui .resources.folded > :not(.panel-fold, .fold-title) {
+    display: none !important;
+  }
+  body.game-ui .resources.folded > .fold-title {
+    display: block;
+    padding: 2px 70px 2px 0;
+    font-size: var(--fs-xs);
+    font-weight: 900;
+    letter-spacing: 0.04em;
+    color: var(--amber);
+    white-space: nowrap;
+  }
+  body.game-ui .flight-deck.folded #timeline-host {
+    display: none;
+  }
+  /* Phones: the narrow readout panel has no room beside its first line; the key gets a
+     row of its own at the top. */
+  @media (max-width: 650px) {
+    body.game-ui .resources > .panel-fold {
+      top: 6px;
+      right: 8px;
+      width: 34px;
+      height: 24px;
+    }
+    body.game-ui .resources:not(.folded) {
+      padding-top: 36px;
+    }
+    body.game-ui .resources.folded > .fold-title {
+      padding-right: 44px;
+    }
+  }
+}

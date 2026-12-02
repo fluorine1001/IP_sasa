@@ -62,7 +62,15 @@ import { syncLaunch } from '../../world/launch.ts';
 import { defaultPlan as defaultPlanFor } from '../../stages/default-plan';
 import { dynamicView } from '../../world/dynamics.ts';
 import { atmosphericState } from '../../world/rocket.ts';
-import { controls, escape, type App, type PlayArgs, type Screen } from '../../app/core.ts';
+import {
+  controls,
+  escape,
+  readSaved,
+  writeSaved,
+  type App,
+  type PlayArgs,
+  type Screen,
+} from '../../app/core.ts';
 import { eventSound } from '../../audio/engine';
 import { flightSoundDirector } from '../../audio/flight-director';
 import { sub, scale, length, unit, rotate, type Vec } from '../../physics/vector.ts';
@@ -1042,7 +1050,7 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight with-label')}
   el('goal-close').onclick = () => goalDialog.close();
   app.root.insertAdjacentHTML(
     'beforeend',
-    `<dialog id="pause-menu" class="ui-dialog ui-panel pause-menu" aria-label="${t('pause.title')}"><h2 class="ui-h2">${t('pause.title')}</h2><div class="pause-actions"><button id="pause-resume" class="ui-btn primary lg">${t('pause.resume')}</button><button id="pause-briefing" class="ui-btn">${t('pause.briefing')}</button><button id="pause-settings" class="ui-btn">${t('pause.settings')}</button><button id="pause-exit" class="ui-btn">${t('pause.exit')}</button></div><label class="pause-row"><span>${t('settings.master')}</span><input id="pause-volume" type="range" min="0" max="1" step=".05" value="${app.settings.volume}"></label><label class="pause-row"><span>${t('settings.orbitTool')}</span><input id="pause-orbit" type="checkbox" ${app.settings.orbitTool ? 'checked' : ''}></label><h3 class="ui-h3">${t('pause.keys')}</h3><dl class="pause-keys"><dt><kbd>Space</kbd></dt><dd>발사 · 일시정지</dd><dt><kbd>R</kbd></dt><dd>다시 발사</dd><dt><kbd>E</kbd></dt><dd>끝까지 바로 비행</dd><dt><kbd>Ctrl</kbd> <kbd>Z</kbd></dt><dd>계획 되돌리기</dd><dt><kbd>Delete</kbd></dt><dd>고른 예약 지우기</dd><dt><kbd>C</kbd></dt><dd>시점 바꾸기 (본체 → 분리체 → 자유)</dd><dt><kbd>1</kbd> <kbd>4</kbd></dt><dd>1배속 · 4배속</dd><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · 휠</dt><dd>지도 이동 · 확대</dd><dt><kbd>Esc</kbd></dt><dd>이 메뉴</dd></dl></dialog><dialog id="settings-dialog" class="flight-settings" aria-label="${t('pause.settings')}"></dialog>`,
+    `<dialog id="pause-menu" class="ui-dialog ui-panel pause-menu" aria-label="${t('pause.title')}"><h2 class="ui-h2">${t('pause.title')}</h2><div class="pause-actions"><button id="pause-resume" class="ui-btn primary lg">${t('pause.resume')}</button><button id="pause-briefing" class="ui-btn">${t('pause.briefing')}</button><button id="pause-settings" class="ui-btn">${t('pause.settings')}</button><button id="pause-exit" class="ui-btn">${t('pause.exit')}</button></div><label class="pause-row"><span>${t('settings.master')}</span><input id="pause-volume" type="range" min="0" max="1" step=".05" value="${app.settings.volume}"></label><label class="pause-row"><span>${t('settings.orbitTool')}</span><input id="pause-orbit" type="checkbox" ${app.settings.orbitTool ? 'checked' : ''}></label><h3 class="ui-h3">${t('pause.keys')}</h3><dl class="pause-keys"><dt><kbd>Space</kbd></dt><dd>발사 · 일시정지</dd><dt><kbd>R</kbd></dt><dd>다시 발사</dd><dt><kbd>E</kbd></dt><dd>끝까지 바로 비행</dd><dt><kbd>Ctrl</kbd> <kbd>Z</kbd></dt><dd>계획 되돌리기</dd><dt><kbd>Delete</kbd></dt><dd>고른 예약 지우기</dd><dt><kbd>C</kbd></dt><dd>시점 바꾸기 (본체 → 분리체 → 자유)</dd><dt><kbd>H</kbd></dt><dd>패널 모두 접기 · 펴기</dd><dt><kbd>1</kbd> <kbd>4</kbd></dt><dd>1배속 · 4배속</dd><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · 휠</dt><dd>지도 이동 · 확대</dd><dt><kbd>Esc</kbd></dt><dd>이 메뉴</dd></dl></dialog><dialog id="settings-dialog" class="flight-settings" aria-label="${t('pause.settings')}"></dialog>`,
   );
   const pauseMenu = el('pause-menu') as HTMLDialogElement;
   function openPause() {
@@ -2098,6 +2106,49 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight with-label')}
     app.root.style.setProperty('--mission-bottom', bottom + 10 + 'px');
   });
   missionObserver.observe(app.root.querySelector('.mission-panel')!);
+  // Panels fold away to their title so the map gets the room (user, 2026-12-02): a fold key
+  // on each, H folds or opens them all. Remembered between missions.
+  const PANEL_FOLDS = 'apollo-panel-folds-v1';
+  const panels: [string, string, string][] = [
+    ['mission', '.mission-panel', '임무'],
+    ['resources', '.resources', '계기 · 기체'],
+    ['deck', '.flight-deck', '시간선'],
+  ];
+  const folds = readSaved<Record<string, boolean>>(PANEL_FOLDS, {});
+  const setFold = (key: string, folded: boolean) => {
+    const [, selector, name] = panels.find(([k]) => k === key)!;
+    const panel = app.root.querySelector<HTMLElement>(selector);
+    const button = panel?.querySelector<HTMLButtonElement>(':scope > .panel-fold');
+    if (!panel || !button) return;
+    panel.classList.toggle('folded', folded);
+    button.setAttribute('aria-expanded', String(!folded));
+    button.setAttribute('aria-label', `${name} ${folded ? '펼치기' : '접기'} (H)`);
+    button.title = button.getAttribute('aria-label')!;
+    folds[key] = folded;
+    writeSaved(PANEL_FOLDS, folds);
+  };
+  for (const [key, selector, name] of panels) {
+    const panel = app.root.querySelector<HTMLElement>(selector);
+    if (!panel) continue;
+    panel.insertAdjacentHTML(
+      'afterbegin',
+      `<button type="button" class="panel-fold" data-raw data-fold="${key}" aria-expanded="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>${key === 'resources' ? `<span class="fold-title" aria-hidden="true">${name}</span>` : ''}`,
+    );
+    setFold(key, !!folds[key]);
+  }
+  app.root.addEventListener(
+    'click',
+    (e) => {
+      const button = (e.target as HTMLElement).closest<HTMLButtonElement>('.panel-fold');
+      if (!button) return;
+      setFold(button.dataset.fold!, button.getAttribute('aria-expanded') === 'true');
+    },
+    { signal },
+  );
+  const foldAll = () => {
+    const open = panels.some(([key]) => !folds[key]);
+    for (const [key] of panels) setFold(key, open);
+  };
   // A chip being placed or moved on the timeline: show that time on the map.
   app.root.addEventListener(
     'plan-hover',
@@ -2248,6 +2299,7 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight with-label')}
         }
       }
       if (e.code === 'KeyC') cycleCamera();
+      if (e.code === 'KeyH' && !e.ctrlKey && !e.metaKey) foldAll();
       if (e.code === 'Digit1') {
         setRate(1);
       }

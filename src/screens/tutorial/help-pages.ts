@@ -299,6 +299,7 @@ const keys: HelpPage = {
       [
         ['<kbd>C</kbd>', '로켓 따라가기'],
         ['<kbd>Tab</kbd>', '분리된 단 고르기'],
+        ['<kbd>H</kbd>', '패널 모두 접기 · 펴기 (패널마다 접기 단추도 있음)'],
         ['<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>', '지도 이동'],
         ['<kbd>휠</kbd>', '지도 위에서 확대 · 축소, 시간선 위에서 옆으로 넘기기'],
       ],

@@ -221,11 +221,11 @@ export function timelineDuration(stage: Stage) {
 export function missionTimeLimit(stage: Stage) {
   return stage.rules.maxTimeUnlimited ? Infinity : stage.rules.maxTime;
 }
+/** The latest time a reservation may take: the mission's own limit (user, 2026-12-02: every
+ *  time within the mission can be reserved; the timeline is a window that pans across it, its
+ *  `timelineDuration` only the window's width). */
 export function planningTimeLimit(stage: Stage) {
-  return Math.min(
-    stage.rules.timelineUnlimited ? Infinity : timelineDuration(stage),
-    missionTimeLimit(stage),
-  );
+  return missionTimeLimit(stage);
 }
 export function commandUsage(plan: RoutePlan): Record<CommandKind, number> {
   const count = {
@@ -296,9 +296,7 @@ export function planConstraints(stage: Stage, plan: RoutePlan): string[] {
         (c.time > planningTimeLimit(stage) && !isChained(c)),
     )
   )
-    out.push(
-      '조작 시각은 0초부터 타임라인 한도 ' + planningTimeLimit(stage) + '초 안에 지정하세요.',
-    );
+    out.push('조작 시각은 0초부터 임무 시간 ' + planningTimeLimit(stage) + '초 안에 지정하세요.');
   return out;
 }
 

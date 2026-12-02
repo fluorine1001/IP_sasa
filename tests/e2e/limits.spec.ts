@@ -29,24 +29,32 @@ test('개발 에디터의 계획 길이·종류별 한도를 실제 타임라인
   expect(draft.rules.timelineDuration).toBe(12);
   expect(draft.rules.maxTime).toBe(Number(missionTime));
   await page.locator('#test-stage').click();
-  await expect(page.locator('#timeline-clock')).toContainText('/ 12.0초');
+  // The timeline scrolls across the whole mission (2026-12-02): reservations reach the
+  // mission's limit; the timeline length is no longer a limit. Its scale is 80 px per second.
+  await expect(page.locator('#timeline-clock')).toContainText(
+    '/ ' + Number(missionTime).toFixed(1) + '초',
+  );
   await expect(page.locator('[data-tool="stop"]')).toBeDisabled();
   const r = (await page.locator('#timeline-track').boundingBox())!;
   await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2);
   await page.locator('[data-tool="turn"]').click();
-  await expect(page.locator('.timeline-event.turn')).toHaveAttribute('data-time', '6');
+  await expect(page.locator('.timeline-event.turn')).toHaveAttribute(
+    'data-time',
+    String(Math.round((r.width / 2 / 80) * 100) / 100),
+  );
   await expect(page.locator('[data-tool="turn"]')).toBeDisabled();
   await page.locator('[data-remove]').click();
   await expect(page.locator('[data-tool="turn"]')).toBeEnabled();
-  // Placement is a hand control: it cannot go past the planning limit.
+  // Placement is a hand control: it cannot go past the mission's limit.
   const placement = page.locator('#timeline-time');
   await placement.evaluate((e: HTMLInputElement) => {
     e.value = '999';
     e.dispatchEvent(new Event('input', { bubbles: true }));
     e.dispatchEvent(new Event('change', { bubbles: true }));
   });
-  await expect(placement).toHaveValue('12');
-  await expect(page.locator('#flight-scrub')).toHaveValue('12');
+  await expect(placement).toHaveValue(String(Number(missionTime)));
+  await expect(page.locator('#flight-scrub')).toHaveValue(String(Number(missionTime)));
+  await page.locator('#flight-scrub').press('Home');
   await expect(page.locator('#timeline-clock')).toContainText('0.00 /');
   await page.mouse.click(r.x + r.width * 0.7, r.y + r.height / 2);
   await page.locator('[data-tool="separate"]').click();
@@ -103,21 +111,26 @@ test('두 무제한 옵션을 저장하고 시간선을 확장하며 표시 시�
   expect(draft.rules.timelineUnlimited).toBe(true);
   await page.locator('#test-stage').click();
   await expect(page.locator('#timeline-clock')).toContainText('∞');
-  await page.locator('#timeline-extend').click();
-  await page.locator('#timeline-extend').click();
-  await expect(page.locator('#timeline-ticks')).toContainText('2초');
+  // Unlimited: the timeline scrolls on past everything placed so far.
+  await page.locator('#timeline-pan-ahead').click();
   const r = (await page.locator('#timeline-track').boundingBox())!;
-  await page.mouse.click(r.x + r.width * 0.75, r.y + r.height / 2);
+  const ahead = Number(await page.locator('#flight-scrub').getAttribute('min'));
+  expect(ahead).toBeGreaterThan(0);
+  await page.locator('#timeline-pan-back').click();
+  await expect(page.locator('#flight-scrub')).toHaveAttribute('min', '0');
+  await page.mouse.click(r.x + 200, r.y + r.height / 2);
   await page.locator('[data-tool="turn"]').click();
-  await expect(page.locator('.timeline-event.turn')).toHaveAttribute('data-time', '1.5');
+  await expect(page.locator('.timeline-event.turn')).toHaveAttribute('data-time', '2.5');
   await page.locator('[data-close]').click();
   await page.locator('#timeline-time').evaluate((e: HTMLInputElement) => {
     e.step = 'any';
     e.value = '16.37';
     e.dispatchEvent(new Event('input', { bubbles: true }));
   });
-  await expect(page.locator('#flight-scrub')).toHaveAttribute('max', '16.37');
-  await expect(page.locator('.timeline-event.turn')).toHaveAttribute('data-time', '1.5');
+  await expect(page.locator('#flight-scrub')).toHaveValue('16.37');
+  await expect(page.locator('.timeline-event.turn')).toHaveAttribute('data-time', '2.5');
+  // The window followed the chosen time; back to the start to reach the launch chip.
+  await page.locator('#flight-scrub').press('Home');
   await page.locator('[data-event="launch"]').click();
   await page
     .getByRole('slider', { name: '첫 출력', exact: true })
@@ -136,6 +149,6 @@ test('두 무제한 옵션을 저장하고 시간선을 확장하며 표시 시�
   await page.locator('[data-trial-view="0"]').click();
   await page.locator('[data-trial-replay="0"]').click();
   await expect(page.locator('#timeline-clock')).toContainText('∞');
-  await expect(page.locator('.timeline-event.turn')).toHaveAttribute('data-time', '1.5');
+  await expect(page.locator('.timeline-event.turn')).toHaveAttribute('data-time', '2.5');
   await page.screenshot({ path: 'test-results/screens/unlimited-timeline.png' });
 });

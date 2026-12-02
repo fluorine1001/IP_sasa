@@ -88,6 +88,8 @@ export function timelinePlanner(
   selectTime: (time: number) => void,
   action?: (id: string) => void,
   aim?: (id: string, plan: RoutePlan) => string,
+  /** Where the visible window of the timeline starts (it pans across the mission). */
+  start: () => number = () => 0,
 ) {
   const track = root.querySelector<HTMLElement>('#timeline-track')!;
   const palette = root.querySelector<HTMLElement>('#timeline-palette')!;
@@ -192,12 +194,13 @@ export function timelinePlanner(
   };
   const timeAt = (x: number) =>
     Math.min(
-      span(),
+      start() + span(),
       Math.max(
-        0,
+        start(),
         Math.round(
-          ((x - track.getBoundingClientRect().left) / track.getBoundingClientRect().width) *
-            span() *
+          (start() +
+            ((x - track.getBoundingClientRect().left) / track.getBoundingClientRect().width) *
+              span()) *
             100,
         ) / 100,
       ),
@@ -212,7 +215,7 @@ export function timelinePlanner(
   }
   function showGhost(time: number, kind?: Tool) {
     ghost.hidden = false;
-    ghost.style.left = (time / span()) * 100 + '%';
+    ghost.style.left = ((time - start()) / span()) * 100 + '%';
     ghost.innerHTML = (kind ? icon(kind) : '') + '<span>' + time.toFixed(2) + '초</span>';
     // The map shows where the craft was at that time in the last flight.
     root.dispatchEvent(new CustomEvent('plan-hover', { detail: time, bubbles: true }));
@@ -411,7 +414,10 @@ export function timelinePlanner(
     const t = selected === 'launch' ? 0 : ((command(selected) ?? push(selected))?.time ?? 0);
     const left = Math.max(
       12,
-      Math.min(window.innerWidth - width - 12, r.left + (r.width * t) / span() - width / 2),
+      Math.min(
+        window.innerWidth - width - 12,
+        r.left + (r.width * (t - start())) / span() - width / 2,
+      ),
     );
     // A chain re-timing nudges its chip by a pixel; the card does not shiver with it.
     if (Math.abs(left - (parseFloat(popup.style.left) || -99)) >= 3) popup.style.left = left + 'px';
@@ -1707,6 +1713,13 @@ export function timelinePlanner(
         return;
       }
       if (!editable()) return;
+      // Held against either end of the track, a drag pans the timeline that way (to place or
+      // move a reservation beyond the window).
+      if (drag.kind === 'tool' || drag.moved) {
+        const r = track.getBoundingClientRect();
+        const edge = e.clientX > r.right - 10 ? 1 : e.clientX < r.left + 10 ? -1 : 0;
+        if (edge) root.dispatchEvent(new CustomEvent('timeline-edge', { detail: edge }));
+      }
       if (drag.kind === 'tool') {
         if (inside(e.clientX, e.clientY)) showGhost(timeAt(e.clientX), drag.tool);
         else hideGhost();
@@ -1742,7 +1755,7 @@ export function timelinePlanner(
   );
   let moveFrame = 0;
   const clampTime = (t: number) =>
-    Math.round(Math.max(0, Math.min(planningTimeLimit(stage), span(), t)) * 100) / 100;
+    Math.round(Math.max(0, Math.min(planningTimeLimit(stage), t)) * 100) / 100;
   /** The card's read-only time follows its chip while the chip moves. */
   function showPlacedTime(id: string) {
     const readout = popup.querySelector<HTMLElement>('.when-time[data-time-readout]');

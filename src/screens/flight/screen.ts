@@ -321,10 +321,12 @@ export function playScreen(app: App, args: PlayArgs, session?: FlightSession): S
     const key = JSON.stringify(plan);
     if (exact?.key !== key) {
       try {
+        const last = Math.max(0, ...programEvents(plan).map((e) => e.time));
         exact = {
           key,
           run: createRun(stage, structuredClone(plan)),
-          until: planningTimeLimit(stage),
+          // The whole mission, or (unlimited) two timeline lengths past the last reservation.
+          until: Math.min(planningTimeLimit(stage), last + timelineDuration(stage) * 2),
         };
       } catch {
         exact = undefined;
@@ -334,12 +336,19 @@ export function playScreen(app: App, args: PlayArgs, session?: FlightSession): S
     const e = exact;
     if (e.firedAt) return e.firedAt;
     const stop = performance.now() + budgetMs;
+    const ids = [
+      ...(plan.engineCommands ?? []).map((c) => c.id),
+      ...plan.impulses.map((m) => m.id),
+      ...(plan.launchHold && stage.launchBodyId ? [stage.rocket ? 'launch:hold' : 'launch'] : []),
+    ];
     try {
       while (
         (e.run.status === 'running' || e.run.status === 'impact') &&
         e.run.time < e.until - 1e-9
       ) {
         tick(e.run, stage, WORLD_STEP, stage.objects, false, false);
+        // Every reservation has acted: nothing left to learn from flying on.
+        if (ids.every((id) => e.run.firedAt?.[id] !== undefined)) break;
         if (performance.now() > stop) return undefined;
       }
     } catch {
@@ -1217,14 +1226,18 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight with-label')}
   el('dock-replay').append(el('replay-toggle'), el('replay-exit'));
   el('dock-phase').append(el('timeline-mode'));
   el('dock-clock').append(el('timeline-clock'), el('timeline-confidence'));
+  const panRow = app.root.querySelector<HTMLElement>('#timeline-pan-row')!;
   app.root.querySelector('.timeline-heading')!.remove();
   // One toolbar row reads left to right: plan · state | transport | records · launch.
   // The tool palette sits on the status row under the track, beside the clock. The row
   // moves into the timeline section so the planner's delegated pointer handlers still see it.
   app.root.querySelector('.dock-plan-tools')!.append(el('dock-phase'), el('dock-clock'));
+
   const statusRow = app.root.querySelector<HTMLElement>('.dock-status')!;
   el('timeline-palette').before(statusRow);
   statusRow.prepend(el('timeline-palette'));
+  // The timeline's scroll bar (overview and arrow keys) fills the rest of that row.
+  statusRow.append(panRow);
   app.root.querySelectorAll<HTMLDetailsElement>('.dock-popup').forEach((popup) => {
     popup.addEventListener(
       'toggle',
@@ -1858,7 +1871,9 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight with-label')}
     cancelDrag();
     // Where each reservation was drawn before launch: in flight it stays there until it acts
     // (user, 2026-12-02: chips must not jump when the flight starts).
-    exactTimes(Infinity);
+    // Finish learning the plan's timings before launch (bounded: a huge mission falls back to
+    // the estimate for what is not flown yet).
+    exactTimes(400);
     launchEstimates = planEstimates();
     run = createRun(stage, plan, probe);
     run.recordSeries = true;

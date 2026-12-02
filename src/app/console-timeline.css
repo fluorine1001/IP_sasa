@@ -690,3 +690,143 @@
     box-shadow: 0 0 0 2px var(--n-950);
   }
 }
+
+/* Panning the timeline (2026-12-02). The track is a window of fixed width over the whole
+   mission: an overview bar under it shows the mission end to end, the window on it (drag it,
+   or click beside it), every chip as a mark and the playhead; the arrow keys at either end of
+   the track step the window and count the chips beyond. A live flight follows the playhead. */
+@layer components {
+  /* On the status row, after the tool palette: no extra row in the deck. */
+  body.game-ui .flight-deck .timeline-pan-row {
+    display: flex;
+    flex: 1 1 160px;
+    align-items: center;
+    gap: 6px;
+    min-width: 120px;
+    margin-left: auto;
+  }
+  body.game-ui .flight-deck .timeline-pan-row[hidden] {
+    display: none;
+  }
+  body.game-ui .flight-deck .timeline-overview {
+    position: relative;
+    flex: 1;
+    height: 12px;
+    border-radius: 999px;
+    background: #0f1114;
+    box-shadow: inset 0 0 0 1px #ffffff1a;
+    cursor: pointer;
+    touch-action: none;
+  }
+  body.game-ui .flight-deck .timeline-overview.locked {
+    cursor: default;
+  }
+  body.game-ui .flight-deck .overview-marks i {
+    position: absolute;
+    top: 3px;
+    width: 3px;
+    height: 6px;
+    margin-left: -1.5px;
+    border-radius: 1px;
+    background: var(--f-ignite);
+  }
+  body.game-ui .flight-deck .overview-marks i.stop {
+    background: var(--f-stop);
+  }
+  body.game-ui .flight-deck .overview-marks i.turn {
+    background: var(--f-turn);
+  }
+  body.game-ui .flight-deck .overview-marks i.separate {
+    background: var(--f-separate);
+  }
+  body.game-ui .flight-deck .overview-marks i.push {
+    background: var(--f-push);
+  }
+  body.game-ui .flight-deck .overview-marks i.deploy {
+    background: var(--f-deploy);
+  }
+  body.game-ui .flight-deck .overview-cursor {
+    position: absolute;
+    top: -2px;
+    bottom: -2px;
+    width: 2px;
+    margin-left: -1px;
+    background: #f7f3ea;
+    pointer-events: none;
+  }
+  body.game-ui .flight-deck .overview-window {
+    position: absolute;
+    top: -2px;
+    bottom: -2px;
+    min-width: 8px;
+    border: 2px solid var(--k-accent, #ffbe3d);
+    border-radius: 999px;
+    background: #ffbe3d26;
+    cursor: grab;
+  }
+  body.game-ui .flight-deck .timeline-overview.locked .overview-window {
+    cursor: default;
+  }
+  body.game-ui .flight-deck .timeline-overview:active .overview-window {
+    cursor: grabbing;
+  }
+  /* The arrow keys at the overview's ends, with the count of chips beyond each side. */
+  body.game-ui .flight-deck .timeline-pan {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 30px;
+    height: 24px;
+    min-height: 0;
+    padding: 0 0 2px;
+    border: 2px solid #0f1114;
+    border-radius: 6px;
+    background: #2a2f36;
+    color: var(--k-accent, #ffbe3d);
+    font-size: 18px;
+    line-height: 1;
+    box-shadow: 0 2px 0 #08090b;
+  }
+  body.game-ui .flight-deck .timeline-pan:disabled {
+    opacity: 0.35;
+  }
+  body.game-ui .flight-deck .timeline-pan[data-count]:not([data-count=''])::after {
+    content: attr(data-count);
+    position: absolute;
+    top: -9px;
+    display: grid;
+    place-items: center;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 3px;
+    border-radius: 999px;
+    background: var(--k-accent, #ffbe3d);
+    color: #1d1405;
+    font-size: 10px;
+    font-weight: 900;
+  }
+}
+@layer components {
+  /* A phone has no room on the status row: the arrow keys go to the free corner of the
+     deck's top row (beside undo / redo), the overview is left out; a swipe still scrolls. */
+  @media (max-width: 560px) {
+    body.game-ui .flight-deck .timeline-pan-row {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      flex: none;
+      min-width: 0;
+      gap: 6px;
+    }
+    body.game-ui .flight-deck .timeline-overview {
+      display: none;
+    }
+  }
+}
+@layer components {
+  /* A reservation outside the timeline's window is kept in the page but not drawn. */
+  body.game-ui .flight-deck #flight-timeline .timeline-event[hidden] {
+    display: none;
+  }
+}

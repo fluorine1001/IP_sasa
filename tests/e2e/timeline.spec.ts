@@ -68,6 +68,7 @@ test('다시보기는 해당 시도 계획·단 분리·카메라를 복원하�
   await page.locator('#flight-scrub').evaluate((e: HTMLInputElement) => {
     e.value = '3';
     e.dispatchEvent(new Event('input', { bubbles: true }));
+    e.blur();
   });
   await expect(page.locator('#timeline-clock')).toContainText('3.00');
   await page.locator('#flight-scrub').evaluate((e: HTMLInputElement) => {
@@ -89,9 +90,12 @@ test('다시보기의 카메라도 수동 이동과 로켓 추적 복귀를 지�
   await page.locator('#launch').click();
   await expect(page.locator('#result')).toContainText('임무 완료', { timeout: 45000 });
   await expect(page.locator('#world')).toHaveAttribute('data-phase', 'replay');
+  // Home brings the replay (and the scrolled timeline) back to the start, then seek to 3 s.
+  await page.locator('#flight-scrub').press('Home');
   await page.locator('#flight-scrub').evaluate((e: HTMLInputElement) => {
     e.value = '3';
     e.dispatchEvent(new Event('input', { bubbles: true }));
+    e.blur();
   });
   await expect(page.locator('#timeline-clock')).toContainText('3.00');
   await expect(page.locator('#follow')).toHaveText('시점 · 본체');

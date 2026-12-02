@@ -53,21 +53,24 @@ import { burnSpans, chipText, stageColor, textWidth } from './plan-strip';
 import { flightLogHtml, logGroups, type LogAttempt } from './flight-log';
 export { eventIcon } from '../../render/program-icons';
 /** Round-number ticks ("5초", "10초") at a spacing that fits about `slots` labels. */
-export function timeTicks(duration: number, slots: number) {
+export function timeTicks(duration: number, slots: number, start = 0) {
   const target = duration / Math.max(2, Math.min(8, slots));
   const step =
     [0.1, 0.2, 0.25, 0.5, 1, 2, 5, 10, 15, 20, 30, 60, 120, 300, 600].find((s) => s >= target) ??
     Math.ceil(target / 600) * 600;
   const ticks: string[] = [];
-  for (let t = 0; t <= duration + 1e-9; t += step) {
+  for (let t = Math.ceil(start / step - 1e-9) * step; t <= start + duration + 1e-9; t += step) {
     const value = Math.round(t / step) * step;
     const label = Number.isInteger(value)
       ? String(value)
       : value.toFixed(step < 0.25 ? 1 : 2).replace(/0$/, '');
-    ticks.push(`<i style="left:${(value / duration) * 100}%">${label}초</i>`);
+    ticks.push(`<i style="left:${((value - start) / duration) * 100}%">${label}초</i>`);
   }
   return ticks.join('');
 }
+
+/** The timeline's fixed scale: one second of flight is this many pixels, in every stage. */
+export const PX_PER_SECOND = 80;
 
 export function flightTimeline(
   root: HTMLElement,
@@ -85,14 +88,47 @@ export function flightTimeline(
     logFingerprint = '',
     logKey = '',
     selectedTime = 2;
-  let viewDuration = Math.min(timelineDuration(stage), planningTimeLimit(stage));
+  // The timeline scrolls across the whole mission (user, 2026-12-02): every time within the
+  // mission's limit (which may be unlimited) can take a reservation. Its scale is the same in
+  // every stage and every phase, PX_PER_SECOND, so the playhead always moves at one speed; the
+  // window shows as many seconds as the track is wide.
+  let viewDuration = windowSeconds();
+  function windowSeconds() {
+    const width = root.querySelector<HTMLElement>('#timeline-track')?.clientWidth || 1000;
+    return Math.max(2, width / PX_PER_SECOND);
+  }
+  let viewStart = 0,
+    planStart = 0;
   let phase: TimelineState['phase'] = 'plan';
-  const viewports = new Map<string, number>();
   selectedTime = Math.min(selectedTime, viewDuration);
+  /** The furthest time the window may show: the mission's end, or (unlimited) a window past
+   *  everything that matters so far. */
+  function panEnd(state = get()) {
+    const limit = missionTimeLimit(stage);
+    if (Number.isFinite(limit)) return limit;
+    const last = Math.max(0, ...programEvents(state.plan).map((e) => e.time));
+    return (
+      Math.max(last, state.time, state.recordedEnd ?? 0, viewStart + viewDuration) + viewDuration
+    );
+  }
+  function panTo(start: number, state = get()) {
+    const next = Math.max(0, Math.min(panEnd(state) - viewDuration, start));
+    if (Math.abs(next - viewStart) < 1e-9) return false;
+    viewStart = next;
+    if (state.phase === 'plan') planStart = viewStart;
+    return true;
+  }
+  /** Pans just enough that a time is in view (with a little margin). */
+  function reveal(time: number, state = get()) {
+    const margin = viewDuration * 0.06;
+    if (time < viewStart + (viewStart > 0 ? margin : 0)) return panTo(time - margin, state);
+    if (time > viewStart + viewDuration - margin) return panTo(time - viewDuration + margin, state);
+    return false;
+  }
   root.innerHTML =
-    '<section id="flight-timeline" class="flight-timeline" aria-label="비행 타임라인"><div class="timeline-heading"><b id="timeline-mode"></b><span id="timeline-clock"></span><span id="timeline-confidence"><i class="record-key">기록</i><i class="estimate-key">추정</i></span><button id="replay-toggle" hidden>다시보기 일시정지</button><button id="replay-exit" hidden>다시보기 닫기</button></div><div id="timeline-track" class="timeline-track"><div id="timeline-ticks" class="timeline-ticks"></div><div id="timeline-moments" class="timeline-moments" aria-label="예약을 놓을 수 있는 비행 순간"></div><div id="timeline-drop" hidden></div><div class="timeline-rail"></div><div id="timeline-known" hidden></div><div id="timeline-estimated" hidden></div><div id="timeline-burns" class="timeline-burns" aria-hidden="true"></div><div id="timeline-fill"></div><div id="timeline-recorded-end" hidden></div><div id="timeline-markers"></div><div id="timeline-cursor"></div><input id="flight-scrub" aria-label="다시보기 시간 이동" type="range" min="0" max="' +
+    '<section id="flight-timeline" class="flight-timeline" aria-label="비행 타임라인"><div class="timeline-heading"><b id="timeline-mode"></b><span id="timeline-clock"></span><div id="timeline-pan-row" class="timeline-pan-row" hidden><button id="timeline-pan-back" class="timeline-pan back" aria-label="시간선 앞쪽 보기">‹</button><div id="timeline-overview" class="timeline-overview" aria-label="임무 전체 시간 · 보는 구간을 끌어 옮깁니다"><div class="overview-marks"></div><i class="overview-cursor"></i><div class="overview-window"></div></div><button id="timeline-pan-ahead" class="timeline-pan ahead" aria-label="시간선 뒤쪽 보기">›</button></div><span id="timeline-confidence"><i class="record-key">기록</i><i class="estimate-key">추정</i></span><button id="replay-toggle" hidden>다시보기 일시정지</button><button id="replay-exit" hidden>다시보기 닫기</button></div><div id="timeline-track" class="timeline-track"><div id="timeline-ticks" class="timeline-ticks"></div><div id="timeline-moments" class="timeline-moments" aria-label="예약을 놓을 수 있는 비행 순간"></div><div id="timeline-drop" hidden></div><div class="timeline-rail"></div><div id="timeline-known" hidden></div><div id="timeline-estimated" hidden></div><div id="timeline-burns" class="timeline-burns" aria-hidden="true"></div><div id="timeline-fill"></div><div id="timeline-recorded-end" hidden></div><div id="timeline-markers"></div><div id="timeline-cursor"></div><input id="flight-scrub" aria-label="다시보기 시간 이동" type="range" min="0" max="' +
     timelineDuration(stage) +
-    '" step="0.01" value="0"></div><div id="flight-log" class="flight-log" hidden></div><div id="timeline-palette"></div><button id="timeline-extend" hidden>시간선 늘리기 +</button><div class="timeline-caption"><span class="timeline-legend">' +
+    '" step="any" value="0"></div><div id="flight-log" class="flight-log" hidden></div><div id="timeline-palette"></div><button id="timeline-extend" hidden>시간선 늘리기 +</button><div class="timeline-caption"><span class="timeline-legend">' +
     (['ignite', 'stop', 'turn', 'separate'] as const)
       .map((k, i) => '<i>' + eventIcon(k) + ['출력', '끄기', '회전', '분리'][i] + '</i>')
       .join('') +
@@ -107,8 +143,42 @@ export function flightTimeline(
   el('replay-exit').onclick = leaveReplay;
   const slider = el('flight-scrub') as HTMLInputElement;
   slider.oninput = () => {
-    if (editable()) selectTime(Number(slider.value));
+    // Reservation times are kept to hundredths of a second.
+    if (editable()) selectTime(Math.round(Number(slider.value) * 100) / 100);
     else if (get().phase === 'replay') seek(Number(slider.value));
+  };
+  // Keys on the slider move the time anywhere in the mission (or the recording), not only
+  // inside the window: the window scrolls after them.
+  slider.onkeydown = (e) => {
+    const state = get();
+    if (state.phase === 'flight') return;
+    const now = Number(slider.value),
+      end =
+        state.phase === 'replay'
+          ? Math.max(state.recordedEnd ?? 0, state.time)
+          : Math.min(panEnd(state), planningTimeLimit(stage)),
+      step = e.shiftKey ? 1 : 0.01;
+    const next =
+      e.key === 'Home'
+        ? 0
+        : e.key === 'End'
+          ? end
+          : e.key === 'ArrowRight' || e.key === 'ArrowUp'
+            ? now + step
+            : e.key === 'ArrowLeft' || e.key === 'ArrowDown'
+              ? now - step
+              : e.key === 'PageUp'
+                ? now + viewDuration * 0.8
+                : e.key === 'PageDown'
+                  ? now - viewDuration * 0.8
+                  : undefined;
+    if (next === undefined) return;
+    e.preventDefault();
+    const t = Math.round(Math.max(0, Math.min(end, next)) * 100) / 100;
+    if (state.phase === 'replay') {
+      reveal(t, state);
+      seek(t);
+    } else selectTime(t);
   };
   function selectTime(time: number) {
     if (!editable() || !Number.isFinite(time)) return;
@@ -116,7 +186,7 @@ export function flightTimeline(
     // In particular an editor representative must remain the same plan in play.
     selectedTime = Math.max(0, Math.min(planningTimeLimit(stage), time));
     action?.('choose-time');
-    viewDuration = Math.max(viewDuration, selectedTime);
+    reveal(selectedTime);
     planner.deselect();
     update();
     const field = root.querySelector<HTMLInputElement>('[data-time="new"]');
@@ -129,10 +199,66 @@ export function flightTimeline(
     return Math.round(d * 100) / 100;
   }
   const track = el('timeline-track');
-  el('timeline-extend').onclick = () => {
-    viewDuration = Math.min(planningTimeLimit(stage), viewDuration * 2);
-    update();
+  // Scrolling: the wheel or a trackpad swipe over the track, dragging the overview's window
+  // (or clicking beside it), and the arrow keys at either end. A live flight follows the
+  // playhead.
+  const overview = el('timeline-overview');
+  const pannable = () => get().phase !== 'flight';
+  function panBy(dt: number) {
+    if (pannable() && panTo(viewStart + dt)) update();
+  }
+  // The keys sit on the track: their presses must not also pick a time on it.
+  for (const id of ['timeline-pan-back', 'timeline-pan-ahead'])
+    el(id).addEventListener('pointerdown', (e) => e.stopPropagation(), { signal });
+  el('timeline-pan-back').onclick = () => panBy(-viewDuration * 0.8);
+  el('timeline-pan-ahead').onclick = () => panBy(viewDuration * 0.8);
+  track.addEventListener(
+    'wheel',
+    (e) => {
+      // The track scrolls sideways with any wheel or trackpad swipe, like a scroll bar.
+      const dx = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      if (!dx || !pannable()) return;
+      e.preventDefault();
+      panBy((dx / (track.clientWidth || 640)) * viewDuration);
+    },
+    { passive: false, signal },
+  );
+  root.addEventListener(
+    'timeline-edge',
+    (e) => panBy(((e as CustomEvent<number>).detail * viewDuration) / 60),
+    { signal },
+  );
+  let overviewDrag: { x: number; start: number } | undefined;
+  const overviewTime = (x: number) => {
+    const r = overview.getBoundingClientRect();
+    return ((x - r.left) / (r.width || 1)) * panEnd();
   };
+  overview.addEventListener(
+    'pointerdown',
+    (e) => {
+      if (!pannable()) return;
+      e.preventDefault();
+      const thumb = (e.target as HTMLElement).closest('.overview-window');
+      // A click beside the window centres it there; then (or on the window) drag to pan.
+      if (!thumb) panTo(overviewTime(e.clientX) - viewDuration / 2);
+      overviewDrag = { x: e.clientX, start: viewStart };
+      overview.setPointerCapture(e.pointerId);
+      update();
+    },
+    { signal },
+  );
+  overview.addEventListener(
+    'pointermove',
+    (e) => {
+      if (!overviewDrag) return;
+      const r = overview.getBoundingClientRect();
+      if (panTo(overviewDrag.start + ((e.clientX - overviewDrag.x) / (r.width || 1)) * panEnd()))
+        update();
+    },
+    { signal },
+  );
+  overview.addEventListener('pointerup', () => (overviewDrag = undefined), { signal });
+  overview.addEventListener('pointercancel', () => (overviewDrag = undefined), { signal });
   const planner = timelinePlanner(
     root,
     stage,
@@ -146,6 +272,7 @@ export function flightTimeline(
     selectTime,
     action,
     aim,
+    () => viewStart,
   );
   function drawLog(state: TimelineState, duration: number) {
     const host = el('flight-log'),
@@ -166,6 +293,7 @@ export function flightTimeline(
       attempts.map((a) => [a.number, a.duration.toFixed(2)]),
       logKey,
       duration,
+      viewStart,
       cursor.toFixed(2),
       groups.length,
     ]);
@@ -180,6 +308,7 @@ export function flightTimeline(
       cursor,
       index,
       groups.length,
+      viewStart,
     );
     host.querySelector<HTMLButtonElement>('#log-metric')!.onclick = () => {
       logKey = groups[(index + 1) % groups.length].key;
@@ -191,36 +320,20 @@ export function flightTimeline(
     const state = get(),
       plan = state.plan;
     const limit = state.phase === 'plan' ? planningTimeLimit(stage) : missionTimeLimit(stage);
-    const lastTime = Math.max(0, ...programEvents(plan).map((e) => e.time));
-    const viewportKey = JSON.stringify(state.scheduled ?? plan);
+    viewDuration = windowSeconds();
     if (state.phase !== phase) {
-      // A replay keeps the scale the plan was drawn at, widened once (not step by step) only
-      // when the recorded flight ran past it, so the whole flight can be scrubbed.
-      if (state.phase === 'replay')
-        viewDuration = Math.min(
-          limit,
-          Math.max(
-            viewports.get(viewportKey) ?? Math.max(timelineDuration(stage), lastTime),
-            state.recordedEnd ?? 0,
-          ),
-        );
+      // Planning comes back to where it was panned; a flight and a replay start from there
+      // and follow their playhead.
+      if (state.phase === 'plan') viewStart = planStart;
       phase = state.phase;
     }
-    if (state.phase === 'plan') {
-      viewDuration = Math.min(limit, Math.max(viewDuration, lastTime));
-      viewports.set(viewportKey, viewDuration);
-    } else if (state.phase === 'flight') {
-      // A live flight keeps the planning scale: the chips stay exactly where they were placed
-      // (user, 2026-12-02). Past the end of the view the playhead waits at the right edge and
-      // its tag keeps counting; the replay shows the whole flight.
-      viewDuration = Math.max(viewDuration, lastTime);
-      viewports.set(viewportKey, viewDuration);
-    } else {
-      viewDuration = Math.max(viewDuration, lastTime);
-      if (state.time > viewDuration)
-        viewDuration = Math.min(limit, Math.max(viewDuration * 2, state.time + 1, lastTime));
-      viewports.set(viewportKey, viewDuration);
-    }
+    // A live flight, and a playing replay, keep the playhead in view: the window steps on
+    // when it reaches the last quarter, so the chips slide together and never change scale.
+    if (state.phase === 'flight' || (state.phase === 'replay' && state.playing)) {
+      if (state.time > viewStart + viewDuration * 0.75 || state.time < viewStart)
+        panTo(state.time - viewDuration * 0.25, state);
+    } else if (state.phase === 'replay') reveal(state.time, state);
+    else panTo(viewStart, state);
     const duration = viewDuration;
     drawLog(state, duration);
     // Tick density follows the drawn width, so phones get fewer, still legible labels.
@@ -230,6 +343,7 @@ export function flightTimeline(
       state.phase,
       plan,
       duration,
+      viewStart,
       [...(state.applied ?? [])],
       state.scheduled,
       state.estimates,
@@ -238,7 +352,7 @@ export function flightTimeline(
     if (key !== fingerprint) {
       const previousPhase = fingerprint ? JSON.parse(fingerprint)[0] : '';
       fingerprint = key;
-      el('timeline-ticks').innerHTML = timeTicks(duration, trackWidth);
+      el('timeline-ticks').innerHTML = timeTicks(duration, trackWidth, viewStart);
 
       if (previousPhase !== state.phase && state.phase !== 'plan') {
         planner.close();
@@ -247,9 +361,22 @@ export function flightTimeline(
         programEvents(state.scheduled ?? plan).map((e) => e.id.replace(':turn', '')),
       );
       // Packed in the order they appear on the track, so lanes fill left to right.
-      const events = programEvents(plan)
-        .filter((e) => !e.id.endsWith(':turn'))
-        .sort((a, b) => (state.estimates?.[a.id] ?? a.time) - (state.estimates?.[b.id] ?? b.time));
+      const drawnAt = (e: ProgramEvent) => state.estimates?.[e.id] ?? e.time;
+      const all = programEvents(plan).filter((e) => !e.id.endsWith(':turn'));
+      // Only the chips in the window are drawn; the ones before and after are counted on the
+      // arrow keys at either end and shown as marks on the overview.
+      const inView = (t: number) => t >= viewStart - 1e-9 && t <= viewStart + duration + 1e-9;
+      const events = [...all].sort((a, b) => drawnAt(a) - drawnAt(b));
+      const before = all.filter((e) => drawnAt(e) < viewStart - 1e-9).length,
+        after = all.filter((e) => drawnAt(e) > viewStart + duration + 1e-9).length;
+      el('timeline-pan-back').dataset.count = before ? String(before) : '';
+      el('timeline-pan-ahead').dataset.count = after ? String(after) : '';
+      el('timeline-overview').querySelector('.overview-marks')!.innerHTML = all
+        .map(
+          (e) =>
+            `<i class="${e.kind}" style="left:${Math.min(100, (drawnAt(e) / panEnd(state)) * 100)}%"></i>`,
+        )
+        .join('');
       // Chips carry words, so pack them by drawn width: an overlapping chip takes the next lane.
       const width = el('timeline-track').clientWidth || 640,
         compact = width < 560,
@@ -268,15 +395,20 @@ export function flightTimeline(
           // The same width in every phase: a performed command's tick is a badge on the
           // corner, not extra text, so lanes pack the same before and after launch (2026-12-02).
           const at = state.estimates?.[e.id] ?? e.time;
-          const x = Math.min(1, at / duration) * width,
+          const x = Math.min(1, Math.max(0, (at - viewStart) / duration)) * width,
             flip = x + chipWidth > width;
           const a = flip ? x - chipWidth : x,
             b = flip ? x : x + chipWidth;
-          let row = lanes.findIndex((lane) => lane.every(([l, r]) => b + 3 <= l || a >= r + 3));
-          if (row < 0) row = lanes.length < maxLanes ? lanes.length : maxLanes - 1;
-          (lanes[row] ??= []).push([a, b]);
-          usedLanes = Math.max(usedLanes, row + 1);
-          placed.set(e.id, { time: at, row });
+          // A chip outside the window stays in the page, hidden, and takes no lane.
+          const shown = inView(at);
+          let row = 0;
+          if (shown) {
+            row = lanes.findIndex((lane) => lane.every(([l, r]) => b + 3 <= l || a >= r + 3));
+            if (row < 0) row = lanes.length < maxLanes ? lanes.length : maxLanes - 1;
+            (lanes[row] ??= []).push([a, b]);
+            usedLanes = Math.max(usedLanes, row + 1);
+            placed.set(e.id, { time: at, row });
+          }
           const id = e.id.replace(':turn', ''),
             // An event reservation is "applied" once armed; it has acted only when it fired.
             source =
@@ -345,10 +477,12 @@ export function flightTimeline(
             // Matched to a flight moment (not a clock time): a pin on the chip says so.
             (matched ? ' matched' : '') +
             '" style="left:' +
-            Math.min(100, (at / duration) * 100) +
+            Math.min(100, Math.max(0, ((at - viewStart) / duration) * 100)) +
             '%;--lane:' +
             row +
-            '" aria-label="' +
+            '"' +
+            (shown ? '' : ' hidden') +
+            ' aria-label="' +
             escape(label) +
             '" title="' +
             escape(label) +
@@ -373,8 +507,8 @@ export function flightTimeline(
             : undefined;
           const to = placed.get(e.id);
           if (!from || !to) return '';
-          const l = Math.min(100, (from.time / duration) * 100),
-            r = Math.min(100, (to.time / duration) * 100);
+          const l = Math.min(100, Math.max(0, ((from.time - viewStart) / duration) * 100)),
+            r = Math.min(100, Math.max(0, ((to.time - viewStart) / duration) * 100));
           return `<i class="chain-link" aria-hidden="true" style="left:${l}%;width:${Math.max(0.4, r - l)}%;--lane:${Math.max(from.row, to.row)}"></i>`;
         })
         .join('');
@@ -390,24 +524,26 @@ export function flightTimeline(
       let wordEnd = -Infinity;
       const named = new Set<string>();
       el('timeline-moments').innerHTML = moments
-        .filter((m) => m.time <= duration)
+        .filter((m) => inView(m.time))
         .map((m) => {
           const word = m.label.replace(/ 최근접$/, ' 근접');
-          const x = (m.time / duration) * trackPx,
+          const x = ((m.time - viewStart) / duration) * trackPx,
             fits = !named.has(m.label) && x > wordEnd + 6;
           if (fits) named.add(m.label);
           if (fits) wordEnd = x + textWidth(word) + 18;
-          return `<i class="moment ${m.kind}${m.estimate ? ' estimate' : ''}${!m.estimate && m.time > (state.known ?? Infinity) + 1e-9 ? ' stale' : ''}" data-moment="${moments.indexOf(m)}" style="left:${(m.time / duration) * 100}%" title="${escape(m.label)} · ${m.time.toFixed(1)}초${m.estimate ? ' (추정)' : ''}">${fits ? `<span>${escape(word)}</span>` : ''}</i>`;
+          return `<i class="moment ${m.kind}${m.estimate ? ' estimate' : ''}${!m.estimate && m.time > (state.known ?? Infinity) + 1e-9 ? ' stale' : ''}" data-moment="${moments.indexOf(m)}" style="left:${((m.time - viewStart) / duration) * 100}%" title="${escape(m.label)} · ${m.time.toFixed(1)}초${m.estimate ? ' (추정)' : ''}">${fits ? `<span>${escape(word)}</span>` : ''}</i>`;
         })
         .join('');
       el('timeline-track').classList.toggle('has-moments', moments.length > 0);
       el('timeline-track').style.setProperty('--lanes', String(usedLanes));
       el('timeline-track').classList.toggle('compact-chips', compact);
       // Engine-on stretches, coloured by the stage that burns. Bookkeeping, not a forecast.
-      const spans = burnSpans(stage, plan, duration);
+      const spans = burnSpans(stage, plan, viewStart + duration)
+        .filter((span) => span.end > viewStart)
+        .map((span) => ({ ...span, start: Math.max(span.start, viewStart) }));
       el('timeline-burns').innerHTML = spans
         .map((span, i) => {
-          const left = (span.start / duration) * 100,
+          const left = ((span.start - viewStart) / duration) * 100,
             size = ((span.end - span.start) / duration) * 100,
             label = span.stage + 1 + '단 ' + Math.round(span.throttle * 100) + '%',
             room = (size / 100) * width > textWidth(label) + 14;
@@ -442,9 +578,12 @@ export function flightTimeline(
         .join('');
     }
     const cursorTime = editable() ? selectedTime : state.time;
-    const percent = Math.min(100, Math.max(0, (cursorTime / duration) * 100));
+    const percent = Math.min(100, Math.max(0, ((cursorTime - viewStart) / duration) * 100));
     el('timeline-fill').style.width = percent + '%';
     el('timeline-cursor').style.left = percent + '%';
+    // Out of the window, the playhead is not drawn pinned to an edge (the overview shows it).
+    el('timeline-cursor').style.visibility =
+      cursorTime < viewStart - 1e-9 || cursorTime > viewStart + duration + 1e-9 ? 'hidden' : '';
     const cursorLabel = (editable() ? '' : 'T+ ') + cursorTime.toFixed(editable() ? 2 : 1) + '초';
     el('timeline-cursor').dataset.label = cursorLabel;
     // The tag is a pill centred on the playhead, slid inward at either end of the track so
@@ -468,7 +607,10 @@ export function flightTimeline(
           // The tag is a pill centred on the playhead.
           const tagL = at - tagHalf,
             tagR = at + tagHalf;
-          tick.style.visibility = r.right > tagL && r.left < tagR ? 'hidden' : '';
+          tick.style.visibility =
+            el('timeline-cursor').style.visibility !== 'hidden' && r.right > tagL && r.left < tagR
+              ? 'hidden'
+              : '';
         });
     }
     el('flight-timeline').dataset.phase = state.phase;
@@ -476,14 +618,22 @@ export function flightTimeline(
       state.time.toFixed(2) +
       ' / ' +
       (Number.isFinite(limit) ? limit.toFixed(1) + '초' : '∞ · 무제한');
-    el('timeline-extend').hidden =
-      state.phase !== 'plan' || !stage.rules.timelineUnlimited || viewDuration >= limit;
-    el('timeline-extend').textContent =
-      '시간선 늘리기 · ' +
-      viewDuration.toFixed(0) +
-      ' → ' +
-      Math.min(limit, viewDuration * 2).toFixed(0) +
-      '초';
+    // The overview: the whole mission as a bar, the window on it, the chips as marks.
+    {
+      const end = panEnd(state),
+        canPan = end > viewDuration + 1e-6;
+      el('timeline-pan-row').hidden = !canPan;
+      const w = overview.querySelector<HTMLElement>('.overview-window')!;
+      w.style.left = (viewStart / end) * 100 + '%';
+      w.style.width = Math.max(2, (viewDuration / end) * 100) + '%';
+      w.title = viewStart.toFixed(1) + '–' + (viewStart + viewDuration).toFixed(1) + '초 보는 중';
+      overview.querySelector<HTMLElement>('.overview-cursor')!.style.left =
+        Math.min(100, (cursorTime / end) * 100) + '%';
+      overview.classList.toggle('locked', !pannable());
+      (el('timeline-pan-back') as HTMLButtonElement).disabled = !pannable() || viewStart <= 1e-9;
+      (el('timeline-pan-ahead') as HTMLButtonElement).disabled =
+        !pannable() || viewStart + viewDuration >= end - 1e-9;
+    }
     el('timeline-mode').textContent =
       state.phase === 'replay'
         ? '다시보기'
@@ -505,7 +655,10 @@ export function flightTimeline(
     );
     el('replay-exit').className = 'console-button with-label replay-close';
     slider.disabled = state.phase === 'flight';
-    slider.max = String(duration);
+    // The slider lies over the track, so it spans the window (a click on it lands where it
+    // is pointed); its keys reach past the window and the window follows (see onkeydown).
+    slider.min = String(viewStart);
+    slider.max = String(viewStart + duration);
     slider.value = String(cursorTime);
     slider.setAttribute('aria-label', editable() ? '예약 시각 선택' : '다시보기 시간 이동');
     slider.setAttribute('aria-valuetext', cursorTime.toFixed(2) + '초');
@@ -515,7 +668,7 @@ export function flightTimeline(
     const knownEnd = state.phase === 'plan' ? state.known : undefined;
     known.hidden = !(knownEnd !== undefined && knownEnd > 0.05);
     if (!known.hidden) {
-      const size = Math.min(100, (knownEnd! / duration) * 100);
+      const size = Math.min(100, Math.max(0, ((knownEnd! - viewStart) / duration) * 100));
       known.style.width = size + '%';
       const text = '지난 비행 그대로 · ' + knownEnd!.toFixed(1) + '초까지';
       // No words on the bar: the lighter stretch and its end mark say it; the tooltip names it.
@@ -526,14 +679,15 @@ export function flightTimeline(
     el('timeline-confidence').hidden = state.phase !== 'plan' || known.hidden;
     const estimated = el('timeline-estimated');
     estimated.hidden = state.phase !== 'plan';
-    const split = Math.min(100, Math.max(0, ((knownEnd ?? 0) / duration) * 100));
+    const split = Math.min(100, Math.max(0, (((knownEnd ?? 0) - viewStart) / duration) * 100));
     estimated.style.left = split + '%';
     estimated.style.width = 100 - split + '%';
     estimated.title = '추정 구간 · 앞 예약을 바꾸면 다시 비행해 확인합니다';
     el('timeline-explanation').textContent = '';
     const end = el('timeline-recorded-end');
     end.hidden = state.phase !== 'replay';
-    end.style.left = Math.min(100, ((state.recordedEnd ?? 0) / duration) * 100) + '%';
+    end.style.left =
+      Math.min(100, Math.max(0, (((state.recordedEnd ?? 0) - viewStart) / duration) * 100)) + '%';
     end.title = '기록 끝 ' + (state.recordedEnd ?? 0).toFixed(2) + '초';
     planner.sync();
   }

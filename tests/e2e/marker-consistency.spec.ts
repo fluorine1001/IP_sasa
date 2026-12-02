@@ -39,7 +39,7 @@ test('예약 표식의 시각 축과 아이콘 비율은 계획·비행·재생�
 // User, 2026-12-02: chips sat in one place before launch and in another during the flight.
 // A chip matched to a flight moment is now drawn where the flight will really act (the plan
 // is flown here before launch), lanes pack the same in every phase (the done tick is a corner
-// badge), and a live flight keeps the planning scale.
+// badge), and the timeline's scale is fixed (it scrolls with the playhead only near its end).
 const chips = (page: Page) =>
   page.evaluate(() =>
     Object.fromEntries(
@@ -72,13 +72,12 @@ test('예약 칩은 발사 전과 비행 중 같은 자리·줄·너비에 있�
     .toBeGreaterThan(20);
   const before = await chips(page);
   await page.locator('#launch').click();
-  await setRange(page, '#rate-range', '3');
-  // Mid flight, past the matched ignition and past the end of the planning view.
+  // Past the matched ignition (7.2 s), before the window scrolls on.
   await expect
     .poll(async () => parseFloat((await page.locator('#timeline-clock').textContent()) ?? '0'), {
       timeout: 60000,
     })
-    .toBeGreaterThan(30);
+    .toBeGreaterThan(8);
   await page.locator('#pause').click();
   expect(await chips(page)).toEqual(before);
 });

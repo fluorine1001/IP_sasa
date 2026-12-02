@@ -10,22 +10,29 @@ for (const width of [1440, 390]) {
     const scrub = page.getByRole('slider', { name: '예약 시각 선택', exact: true });
     await expect(scrub).toBeEnabled();
     const track = (await page.locator('#timeline-track').boundingBox())!;
+    // The timeline's scale is fixed (80 px per second) and it scrolls across the mission.
+    const at = (fraction: number) =>
+      String(Math.round(((track.width * fraction) / 80) * 100) / 100);
     // Blank rail clicks choose a time without adding a command or running physics.
     await page.mouse.click(track.x + track.width / 2, track.y + 58);
-    await expect(scrub).toHaveValue('9');
+    await expect(scrub).toHaveValue(at(0.5));
     await expect(page.locator('.timeline-event.turn')).toHaveCount(0);
     await expect(page.locator('#timeline-clock')).toContainText('0.00 /');
     await page.mouse.move(track.x + track.width / 2, track.y + 58);
     await page.mouse.down();
     await page.mouse.move(track.x + track.width * 0.75, track.y + 58, { steps: 8 });
     await page.mouse.up();
-    await expect(scrub).toHaveValue('13.5');
+    await expect(scrub).toHaveValue(at(0.75));
     await scrub.press('ArrowRight');
-    await expect(scrub).toHaveValue('13.51');
+    await expect(scrub).toHaveValue(String(Math.round((Number(at(0.75)) + 0.01) * 100) / 100));
     await scrub.press('Home');
     await expect(scrub).toHaveValue('0');
+    // End reaches the mission's last second; the window scrolls there.
     await scrub.press('End');
-    await expect(scrub).toHaveValue('18');
+    await expect(scrub).toHaveValue((await scrub.getAttribute('max'))!);
+    await expect(page.locator('#timeline-ticks')).toContainText(
+      `${Math.floor(Number(await scrub.getAttribute('max')) / 10) * 10}초`,
+    );
     const precise = page.locator('#timeline-time');
     await precise.evaluate((e: HTMLInputElement) => {
       e.value = '6.17';

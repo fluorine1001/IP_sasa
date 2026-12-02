@@ -40,7 +40,11 @@ test('시간선에 조작을 끌어 배치하고 각도 슬라이더·시각 이
   await page.mouse.down();
   await page.mouse.move(rail.x + rail.width / 2, rail.y + rail.height / 2, { steps: 8 });
   await page.mouse.up();
-  await expect(page.locator('.timeline-event.turn')).toHaveAttribute('data-time', '9');
+  // The timeline's scale is fixed: 80 px per second.
+  await expect(page.locator('.timeline-event.turn')).toHaveAttribute(
+    'data-time',
+    String(Math.round((rail.width / 2 / 80) * 100) / 100),
+  );
   await page.locator('[data-close]').click();
   await page.mouse.click(rail.x + rail.width * 0.7, rail.y + rail.height / 2);
   await page.locator('[data-tool="stop"]').click();

@@ -45,7 +45,9 @@ it('예약 한도는 초기 발사를 제외하고 복합 명령의 각 조작�
   p.engineCommands = [];
   expect(canAddCommand(s, p, 'turn')).toBe(true);
 });
-it('예약 창이 끝나도 전체 임무 시간까지 관성 비행을 관측한다', () => {
+// User, 2026-12-02: the timeline scrolls; every time within the mission can be reserved, so
+// the timeline length is no longer a limit on reservations.
+it('타임라인 길이를 넘는 시각도 임무 시간 안이면 예약되고, 전체 임무 시간까지 관측한다', () => {
   const s = structuredClone(stage),
     p = empty();
   s.rules.timelineDuration = 0.5;
@@ -55,7 +57,9 @@ it('예약 창이 끝나도 전체 임무 시간까지 관성 비행을 관측�
   expect(run.time).toBeCloseTo(0.8);
   expect(run.applied.has('off')).toBe(true);
   p.engineCommands[0].time = 0.51;
-  expect(createRun(s, p).reason).toContain('타임라인');
+  expect(createRun(s, p).reason).toBe('');
+  p.engineCommands[0].time = s.rules.maxTime + 1;
+  expect(createRun(s, p).reason).toContain('임무 시간');
   expect(s.rules.maxTime).toBeGreaterThan(0.8);
 });
 it('기존 스테이지는 전체 시간을 쓰고 선택 규칙을 지우면 기본값으로 돌아간다', () => {

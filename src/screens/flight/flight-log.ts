@@ -155,10 +155,15 @@ export function flightLogHtml(
   cursor: number,
   index: number,
   count: number,
+  /** Where the timeline's window starts: the graph shows the same stretch of time. */
+  start = 0,
 ) {
   const lines = attempts.map((a) => seriesOf(stage, a, group));
+  const end = start + duration;
   const values = lines.flatMap((s) =>
-    (s?.v ?? []).filter((_, i) => s!.t[i] <= duration + 1e-9 && Number.isFinite(s!.v[i])),
+    (s?.v ?? []).filter(
+      (_, i) => s!.t[i] >= start - 1e-9 && s!.t[i] <= end + 1e-9 && Number.isFinite(s!.v[i]),
+    ),
   );
   const marks = group.thresholds.map((t) => t.target);
   let lo = Math.min(...values, ...marks),
@@ -167,13 +172,14 @@ export function flightLogHtml(
   if (hi - lo < 1e-9) ((lo -= 1), (hi += 1));
   const pad = (hi - lo) * 0.12;
   ((lo -= pad), (hi += pad));
-  const x = (t: number) => (t / duration) * 1000,
+  const x = (t: number) => ((t - start) / duration) * 1000,
     y = (v: number) => 100 - ((v - lo) / (hi - lo)) * 100;
   const path = (s: MeasuredSeries | undefined) => {
     if (!s) return '';
     let d = '',
       pen = false;
-    for (let i = 0; i < s.t.length && s.t[i] <= duration + 1e-9; i++) {
+    for (let i = 0; i < s.t.length && s.t[i] <= end + 1e-9; i++) {
+      if (s.t[i] < start - 1e-9) continue;
       if (!Number.isFinite(s.v[i])) {
         pen = false;
         continue;
@@ -215,7 +221,7 @@ export function flightLogHtml(
         : `<span class="log-reading${i ? ' previous' : ''}"><i></i>${a.number}차 기록 없음</span>`;
     })
     .join('');
-  const cursorX = Math.min(100, (cursor / duration) * 100);
+  const cursorX = Math.min(100, Math.max(0, ((cursor - start) / duration) * 100));
   return `<div class="log-head"><button id="log-metric" class="log-metric" title="그래프 측정값 바꾸기" aria-label="그래프 측정값: ${escape(group.label)} (${index + 1}/${count})"><b>${escape(group.label)}</b>${count > 1 ? `<small>${index + 1}/${count}</small>` : ''}</button><span class="log-readings" aria-live="off">${cursor.toFixed(2)}초 ${readings}</span></div><div class="log-plot" aria-hidden="true"><svg viewBox="0 0 1000 100" preserveAspectRatio="none">${band}${thresholdLines}${lines
     .map((s, i) => `<path class="log-line${i ? ' previous' : ''}" d="${path(s)}"/>`)
     .reverse()

@@ -1,4 +1,4 @@
-// The app icon: leaving the Earth for the Moon. Drawn with the game's own art (the painted
+// The app icon: leaving the Earth for the Moon (drawn, then mirrored, inside a white border). Drawn with the game's own art (the painted
 // bodies, the night sky, the flight rocket sprite and its exhaust) so it matches the game.
 // One upward-bulging arc runs from the Earth's surface to the Moon's: the part already flown
 // trails out of the exhaust and fades toward the Earth, the planned part continues ahead of
@@ -136,7 +136,8 @@ function rocket(ctx: Ctx, x: number, y: number, heading: number, len: number) {
   ctx.restore();
 }
 
-export function drawIcon(ctx: Ctx) {
+/** The scene inside the tile, as first drawn (Earth low left, Moon high right). */
+function scene(ctx: Ctx) {
   ctx.clearRect(0, 0, S, S);
   ctx.save();
   tile(ctx);
@@ -225,9 +226,28 @@ export function drawIcon(ctx: Ctx) {
     ROCKET,
   );
   ctx.restore();
+}
 
-  tile(ctx);
-  ctx.lineWidth = 20;
+export function drawIcon(ctx: Ctx) {
+  // Mirrored left to right (2026-12-02): Earth low right, Moon high left, the rocket flying
+  // leftward. The light, drawn with the scene, mirrors with it (from the upper right).
+  const art = document.createElement('canvas');
+  art.width = art.height = S;
+  scene(art.getContext('2d')!);
+  ctx.clearRect(0, 0, S, S);
+  ctx.save();
+  ctx.translate(S, 0);
+  ctx.scale(-1, 1);
+  ctx.drawImage(art, 0, 0);
+  ctx.restore();
+
+  // A white border outside the tile, a dark ink line on its inner edge, a faint inner rim.
+  tile(ctx, -9);
+  ctx.lineWidth = 18;
+  ctx.strokeStyle = '#ffffff';
+  ctx.stroke();
+  tile(ctx, 3);
+  ctx.lineWidth = 8;
   ctx.strokeStyle = '#0b0e20';
   ctx.stroke();
   tile(ctx, 14);

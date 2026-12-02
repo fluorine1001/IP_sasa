@@ -233,7 +233,7 @@ export function paintBody(ctx: CanvasRenderingContext2D, b: Body, r: number) {
   }
   const base = earthy(b.color || '#8a8f80');
   if (b.kind === 'star') return star(ctx, r, base, b, line);
-  if (r < 5) {
+  if (r < 2.5) {
     ctx.beginPath();
     ctx.arc(0, 0, Math.max(1.5, r), 0, 7);
     ctx.fillStyle = base;

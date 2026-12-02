@@ -70,7 +70,10 @@ export function earthy(c: string, amount = 0.35) {
 }
 
 /** Ink line width for an object drawn `size` px across. */
-export const inkWidth = (size: number) => Math.max(1.2, Math.min(4, size * 0.035));
+/** Outline width for a drawing `size` px across. It stays the same fraction of the
+ * drawing over the whole zoom range, so zooming does not thin or thicken the line; only
+ * a hairline floor and a generous ceiling hold it at the extremes. */
+export const inkWidth = (size: number) => Math.max(1.2, Math.min(24, size * 0.035));
 
 /** A circle with a hand-drawn wobble (low-frequency radius noise). */
 export function wobblyCircle(
@@ -170,9 +173,11 @@ export function grime(
   seed: string | number,
   density = 1,
 ) {
-  if (area < 8) return;
+  if (area < 2) return;
   const rand = seeded('grime' + seed);
-  const n = Math.min(260, Math.round(area * area * 0.004 * density) + 12);
+  // A fixed count per drawing: the specks scale with it, so the texture looks the same
+  // at every zoom instead of thickening as the drawing grows.
+  const n = Math.round(110 * density);
   ctx.save();
   for (let i = 0; i < n; i++) {
     const x = (rand() * 2 - 1) * area,

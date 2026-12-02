@@ -123,6 +123,8 @@ export function timelinePlanner(
         snapshot?: string;
         /** Shift held: the chip moves a tenth as far as the pointer, from here. */
         fine?: { x: number; time: number };
+        /** Where on the chip it was taken, in seconds from the time the chip is drawn at. */
+        grab?: number;
         moved: boolean;
         pointer: number;
         capture: HTMLElement;
@@ -1677,7 +1679,10 @@ export function timelinePlanner(
       else if (marker && marker.dataset.event !== 'launch') {
         const id = marker.dataset.event!.replace(':turn', ''),
           c = command(id) ?? push(id);
-        if (c)
+        if (c) {
+          // The chip is drawn at its execution time when the test flight knows it; keep the
+          // spot under the pointer where it was taken, so the chip does not jump to the pointer.
+          const shown = get().estimates?.[marker.dataset.event!] ?? c.time;
           drag = {
             kind: 'move',
             id,
@@ -1685,10 +1690,12 @@ export function timelinePlanner(
             y: e.clientY,
             original: c.time,
             snapshot: JSON.stringify(c),
+            grab: timeAt(e.clientX) - shown,
             moved: false,
             pointer: e.pointerId,
             capture: track,
           };
+        }
       }
       if (drag) {
         drag.capture.setPointerCapture(e.pointerId);
@@ -1727,7 +1734,8 @@ export function timelinePlanner(
         const c = command(drag.id) ?? push(drag.id);
         // Shift: fine placement, a tenth of the pointer's travel (one pixel is too coarse on a
         // long timeline); releasing Shift picks up from where the chip is.
-        let at = timeAt(e.clientX);
+        if (!track.dataset.held) track.dataset.held = drag.id;
+        let at = clampTime(timeAt(e.clientX) - (drag.grab ?? 0));
         if (e.shiftKey && c) {
           drag.fine ??= { x: e.clientX, time: c.time };
           const width = track.getBoundingClientRect().width || 1;
@@ -1797,6 +1805,10 @@ export function timelinePlanner(
     const d = drag;
     drag = undefined;
     hideGhost();
+    if (track.dataset.held) {
+      delete track.dataset.held;
+      update();
+    }
     if (d.capture.hasPointerCapture(e.pointerId)) d.capture.releasePointerCapture(e.pointerId);
     if (cancel || (!editable() && d.kind !== 'scrub')) {
       if (d.kind === 'move') {

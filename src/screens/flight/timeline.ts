@@ -84,6 +84,9 @@ export function flightTimeline(
   action?: (id: string) => void,
   aim?: (id: string, plan: RoutePlan) => string,
 ) {
+  /** Lanes from the last render, and the ones frozen while a chip is dragged. */
+  let lastRows = new Map<string, number>();
+  let heldRows: Map<string, number> | undefined;
   let fingerprint = '',
     logFingerprint = '',
     logKey = '',
@@ -361,7 +364,14 @@ export function flightTimeline(
         programEvents(state.scheduled ?? plan).map((e) => e.id.replace(':turn', '')),
       );
       // Packed in the order they appear on the track, so lanes fill left to right.
-      const drawnAt = (e: ProgramEvent) => state.estimates?.[e.id] ?? e.time;
+      // A chip being dragged is drawn where it is placed (under the pointer), not at the
+      // execution time the plan's test flight is still working out, and every chip keeps the
+      // lane it had when the drag began, so nothing shifts under the pointer.
+      const held = el('timeline-track').dataset.held || '';
+      if (held && !heldRows) heldRows = new Map(lastRows);
+      if (!held) heldRows = undefined;
+      const drawnAt = (e: ProgramEvent) =>
+        e.id === held ? e.time : (state.estimates?.[e.id] ?? e.time);
       const all = programEvents(plan).filter((e) => !e.id.endsWith(':turn'));
       // Only the chips in the window are drawn; the ones before and after are counted on the
       // arrow keys at either end and shown as marks on the overview.
@@ -394,7 +404,7 @@ export function flightTimeline(
             (text.value ? textWidth(text.value) + (compact ? 0 : 5) : 0);
           // The same width in every phase: a performed command's tick is a badge on the
           // corner, not extra text, so lanes pack the same before and after launch (2026-12-02).
-          const at = state.estimates?.[e.id] ?? e.time;
+          const at = drawnAt(e);
           const x = Math.min(1, Math.max(0, (at - viewStart) / duration)) * width,
             flip = x + chipWidth > width;
           const a = flip ? x - chipWidth : x,
@@ -403,8 +413,12 @@ export function flightTimeline(
           const shown = inView(at);
           let row = 0;
           if (shown) {
-            row = lanes.findIndex((lane) => lane.every(([l, r]) => b + 3 <= l || a >= r + 3));
-            if (row < 0) row = lanes.length < maxLanes ? lanes.length : maxLanes - 1;
+            const kept = heldRows?.get(e.id);
+            if (kept !== undefined) row = kept;
+            else {
+              row = lanes.findIndex((lane) => lane.every(([l, r]) => b + 3 <= l || a >= r + 3));
+              if (row < 0) row = lanes.length < maxLanes ? lanes.length : maxLanes - 1;
+            }
             (lanes[row] ??= []).push([a, b]);
             usedLanes = Math.max(usedLanes, row + 1);
             placed.set(e.id, { time: at, row });
@@ -497,6 +511,7 @@ export function flightTimeline(
           );
         })
         .join('');
+      if (!held) lastRows = new Map([...placed].map(([id, p]) => [id, p.row]));
       // Dependencies drawn: a bracket from a reservation to each one that follows it.
       const links = events
         .map((e) => {

@@ -36,15 +36,22 @@ test('시간선에 조작을 끌어 배치하고 각도 슬라이더·시각 이
   await page.screenshot({ path: 'test-results/screens/timeline-angle-planning.png' });
   await page.locator('[data-close]').click();
   const marker = (await page.locator('.timeline-event.turn').boundingBox())!;
-  await page.mouse.move(marker.x + marker.width / 2, marker.y + marker.height / 2);
+  const before = Number(await page.locator('.timeline-event.turn').getAttribute('data-time'));
+  const grabX = marker.x + marker.width / 2;
+  await page.mouse.move(grabX, marker.y + marker.height / 2);
   await page.mouse.down();
   await page.mouse.move(rail.x + rail.width / 2, rail.y + rail.height / 2, { steps: 8 });
   await page.mouse.up();
-  // The timeline's scale is fixed: 80 px per second.
-  await expect(page.locator('.timeline-event.turn')).toHaveAttribute(
-    'data-time',
-    String(Math.round((rail.width / 2 / 80) * 100) / 100),
+  // The timeline's scale is fixed: 80 px per second. The chip keeps the spot where it was
+  // taken under the pointer, so it moves by the pointer's travel.
+  const moved = Number(await page.locator('.timeline-event.turn').getAttribute('data-time'));
+  // (The chip is drawn at its execution time, which can be later than its placed time when
+  // it waits for the reservation before it; it is moved from where it is drawn.)
+  const drawnBefore = (marker.x - rail.x) / 80;
+  expect(Math.abs(moved - (drawnBefore + (rail.x + rail.width / 2 - grabX) / 80))).toBeLessThan(
+    0.03,
   );
+  expect(before).toBeGreaterThan(0);
   await page.locator('[data-close]').click();
   await page.mouse.click(rail.x + rail.width * 0.7, rail.y + rail.height / 2);
   await page.locator('[data-tool="stop"]').click();

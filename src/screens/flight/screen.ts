@@ -41,6 +41,7 @@ import { goalMiss } from '../../world/goal-miss';
 import { loadReadout } from './load-readout';
 import { altitude, brakingHtml, orbitHtml, telemetryHtml, telemetryIdle } from './telemetry';
 import { tutorialLesson } from '../tutorial/lesson';
+import { settingsScreen } from '../settings/screen';
 import { chapterOf, missionNumber } from '../../stages/chapters';
 import { t } from '../../i18n';
 import { briefingHtml, markBriefed, shouldAutoBrief, stageTable } from './briefing';
@@ -1041,7 +1042,7 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight with-label')}
   el('goal-close').onclick = () => goalDialog.close();
   app.root.insertAdjacentHTML(
     'beforeend',
-    `<dialog id="pause-menu" class="ui-dialog ui-panel pause-menu" aria-label="${t('pause.title')}"><h2 class="ui-h2">${t('pause.title')}</h2><div class="pause-actions"><button id="pause-resume" class="ui-btn primary lg">${t('pause.resume')}</button><button id="pause-briefing" class="ui-btn">${t('pause.briefing')}</button><button id="pause-exit" class="ui-btn">${t('pause.exit')}</button></div><label class="pause-row"><span>${t('settings.master')}</span><input id="pause-volume" type="range" min="0" max="1" step=".05" value="${app.settings.volume}"></label><label class="pause-row"><span>${t('settings.orbitTool')}</span><input id="pause-orbit" type="checkbox" ${app.settings.orbitTool ? 'checked' : ''}></label><h3 class="ui-h3">${t('pause.keys')}</h3><dl class="pause-keys"><dt><kbd>Space</kbd></dt><dd>발사 · 일시정지</dd><dt><kbd>R</kbd></dt><dd>다시 발사</dd><dt><kbd>E</kbd></dt><dd>끝까지 바로 비행</dd><dt><kbd>Ctrl</kbd> <kbd>Z</kbd></dt><dd>계획 되돌리기</dd><dt><kbd>Delete</kbd></dt><dd>고른 예약 지우기</dd><dt><kbd>C</kbd></dt><dd>시점 바꾸기 (본체 → 분리체 → 자유)</dd><dt><kbd>1</kbd> <kbd>4</kbd></dt><dd>1배속 · 4배속</dd><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · 휠</dt><dd>지도 이동 · 확대</dd><dt><kbd>Esc</kbd></dt><dd>이 메뉴</dd></dl></dialog>`,
+    `<dialog id="pause-menu" class="ui-dialog ui-panel pause-menu" aria-label="${t('pause.title')}"><h2 class="ui-h2">${t('pause.title')}</h2><div class="pause-actions"><button id="pause-resume" class="ui-btn primary lg">${t('pause.resume')}</button><button id="pause-briefing" class="ui-btn">${t('pause.briefing')}</button><button id="pause-settings" class="ui-btn">${t('pause.settings')}</button><button id="pause-exit" class="ui-btn">${t('pause.exit')}</button></div><label class="pause-row"><span>${t('settings.master')}</span><input id="pause-volume" type="range" min="0" max="1" step=".05" value="${app.settings.volume}"></label><label class="pause-row"><span>${t('settings.orbitTool')}</span><input id="pause-orbit" type="checkbox" ${app.settings.orbitTool ? 'checked' : ''}></label><h3 class="ui-h3">${t('pause.keys')}</h3><dl class="pause-keys"><dt><kbd>Space</kbd></dt><dd>발사 · 일시정지</dd><dt><kbd>R</kbd></dt><dd>다시 발사</dd><dt><kbd>E</kbd></dt><dd>끝까지 바로 비행</dd><dt><kbd>Ctrl</kbd> <kbd>Z</kbd></dt><dd>계획 되돌리기</dd><dt><kbd>Delete</kbd></dt><dd>고른 예약 지우기</dd><dt><kbd>C</kbd></dt><dd>시점 바꾸기 (본체 → 분리체 → 자유)</dd><dt><kbd>1</kbd> <kbd>4</kbd></dt><dd>1배속 · 4배속</dd><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · 휠</dt><dd>지도 이동 · 확대</dd><dt><kbd>Esc</kbd></dt><dd>이 메뉴</dd></dl></dialog><dialog id="settings-dialog" class="flight-settings" aria-label="${t('pause.settings')}"></dialog>`,
   );
   const pauseMenu = el('pause-menu') as HTMLDialogElement;
   function openPause() {
@@ -1056,6 +1057,29 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight with-label')}
     pauseMenu.close();
     openBriefing();
   };
+  // The full settings sheet, over the flight (user, 2026-12-02): its back key (or Esc)
+  // returns to the pause menu with the flight as it was.
+  const settingsDialog = el('settings-dialog') as HTMLDialogElement;
+  let settingsSheet: { dispose?: () => void } | undefined;
+  const closeSettings = () => {
+    settingsSheet?.dispose?.();
+    settingsSheet = undefined;
+    settingsDialog.replaceChildren();
+    if (settingsDialog.open) settingsDialog.close();
+    (el('pause-volume') as HTMLInputElement).value = String(app.settings.volume);
+    (el('pause-orbit') as HTMLInputElement).checked = app.settings.orbitTool;
+    updateHud();
+    openPause();
+  };
+  el('pause-settings').onclick = () => {
+    pauseMenu.close();
+    settingsSheet = settingsScreen(app, { host: settingsDialog, back: closeSettings });
+    settingsDialog.showModal();
+  };
+  settingsDialog.addEventListener('cancel', (e) => {
+    e.preventDefault();
+    closeSettings();
+  });
   el('pause-exit').onclick = () => {
     pauseMenu.close();
     exit();
@@ -2194,7 +2218,7 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight with-label')}
     (e) => {
       if (!app.root.isConnected) return;
       if ((e.target as HTMLElement).matches('input,select,textarea')) return;
-      if (goalDialog.open || pauseMenu.open) return;
+      if (goalDialog.open || pauseMenu.open || settingsDialog.open) return;
       if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code))
         e.preventDefault();
       keys.add(e.code);

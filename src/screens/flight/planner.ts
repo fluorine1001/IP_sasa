@@ -1780,6 +1780,7 @@ export function timelinePlanner(
     (e) => {
       if (e.code !== 'ArrowLeft' && e.code !== 'ArrowRight') return;
       if (!editable() || !selected || selected === 'launch' || drag) return;
+      if (document.querySelector('dialog[open]')) return;
       if ((e.target as HTMLElement).matches?.('input, select, textarea')) return;
       const c = command(selected) ?? push(selected);
       if (!c) return;
@@ -1802,6 +1803,7 @@ export function timelinePlanner(
     (e) => {
       if (e.key !== 'Delete' && e.key !== 'Backspace') return;
       if (!editable() || !selected || selected === 'launch' || drag) return;
+      if (document.querySelector('dialog[open]')) return;
       if ((e.target as HTMLElement).matches?.('input, select, textarea, [contenteditable]')) return;
       if (!command(selected) && !push(selected)) return;
       e.preventDefault();

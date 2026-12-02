@@ -72,9 +72,12 @@ const KEYS: [string, string][] = [
   ['<kbd>Esc</kbd>', '일시정지 메뉴'],
 ];
 
-export function settingsScreen(app: App): Screen {
+/** In a flight the same sheet opens over the game (`embed`): it draws into `host`, has no
+ *  sky of its own, and its back key returns to the flight (user, 2026-12-02). */
+export function settingsScreen(app: App, embed?: { host: HTMLElement; back: () => void }): Screen {
   const abort = new AbortController(),
-    s = app.settings;
+    s = app.settings,
+    root: HTMLElement = embed?.host ?? app.root;
   let tab: Tab = (readSaved<string>('apollo-settings-tab', 'video') as Tab) ?? 'video';
   if (!TABS.some(([id]) => id === tab)) tab = 'video';
   const percent = (v: number) => `${Math.round(v * 100)}%`;
@@ -214,7 +217,7 @@ export function settingsScreen(app: App): Screen {
     }
   };
   const render = () => {
-    app.root.innerHTML = `<canvas class="space" aria-hidden="true"></canvas><main class="menu-sheet settings-sheet"><header class="settings-head"><h1>${t('settings.title')}</h1><button id="back" class="ui-btn back-btn" aria-label="${t('common.back')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5l-7 7 7 7M4 12h16"/></svg><span class="ux-tip back-tip" aria-hidden="true">${t('common.back')}</span></button></header>
+    root.innerHTML = `${embed ? '' : '<canvas class="space" aria-hidden="true"></canvas>'}<main class="menu-sheet settings-sheet"><header class="settings-head"><h1>${t('settings.title')}</h1><button id="back" class="ui-btn back-btn" aria-label="${t('common.back')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5l-7 7 7 7M4 12h16"/></svg><span class="ux-tip back-tip" aria-hidden="true">${t('common.back')}</span></button></header>
 <div class="settings-body"><nav class="settings-tabs" role="tablist" aria-label="설정 분류">${TABS.map(
       ([id, label]) =>
         `<button role="tab" data-tab="${id}" aria-selected="${id === tab}">${icon(id)}<span class="tab-label">${label}</span></button>`,
@@ -225,9 +228,9 @@ export function settingsScreen(app: App): Screen {
   };
   render();
   const el = <T extends HTMLElement = HTMLInputElement>(id: string) =>
-    app.root.querySelector<T>('#' + id);
+    root.querySelector<T>('#' + id);
   const save = () => app.saveSettings();
-  app.root.addEventListener(
+  root.addEventListener(
     'input',
     (e) => {
       const input = e.target as HTMLInputElement;
@@ -236,7 +239,7 @@ export function settingsScreen(app: App): Screen {
           '--fill',
           `${fill(Number(input.min), Number(input.max), Number(input.value))}%`,
         );
-      const out = app.root.querySelector<HTMLOutputElement>(`output[for="${input.id}"]`);
+      const out = root.querySelector<HTMLOutputElement>(`output[for="${input.id}"]`);
       const v = Number(input.value);
       switch (input.id) {
         case 'volume':
@@ -281,7 +284,7 @@ export function settingsScreen(app: App): Screen {
     },
     { signal: abort.signal },
   );
-  app.root.addEventListener(
+  root.addEventListener(
     'click',
     (e) => {
       const target = e.target as HTMLElement;
@@ -289,10 +292,10 @@ export function settingsScreen(app: App): Screen {
       if (tabButton) {
         tab = tabButton.dataset.tab as Tab;
         writeSaved('apollo-settings-tab', tab);
-        app.root
+        root
           .querySelectorAll<HTMLButtonElement>('[data-tab]')
           .forEach((b) => b.setAttribute('aria-selected', String(b === tabButton)));
-        app.root.querySelectorAll<HTMLElement>('[data-page]').forEach((p) => {
+        root.querySelectorAll<HTMLElement>('[data-page]').forEach((p) => {
           p.hidden = p.dataset.page !== tab;
         });
         return;
@@ -321,9 +324,9 @@ export function settingsScreen(app: App): Screen {
   document.addEventListener('fullscreenchange', syncFullscreen, { signal: abort.signal });
   let armed = false;
   controls(
-    app.root,
+    root,
     {
-      back: () => app.go('title'),
+      back: () => (embed ? embed.back() : app.go('title')),
       'fullscreen-toggle': () => {
         if (document.fullscreenElement) void document.exitFullscreen?.().catch(() => {});
         else void document.documentElement.requestFullscreen?.().catch(() => {});
@@ -343,9 +346,10 @@ export function settingsScreen(app: App): Screen {
     },
     abort.signal,
   );
-  const canvas = app.root.querySelector<HTMLCanvasElement>('canvas.space')!;
+  const canvas = root.querySelector<HTMLCanvasElement>('canvas.space');
   return {
     frame: () => {
+      if (!canvas) return;
       const { ctx, w, h } = prepare(canvas);
       backdrop(ctx, w, h, { x: 0, y: 0, zoom: 1 });
     },

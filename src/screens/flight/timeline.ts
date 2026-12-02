@@ -87,6 +87,10 @@ export function flightTimeline(
   /** Lanes from the last render, and the ones frozen while a chip is dragged. */
   let lastRows = new Map<string, number>();
   let heldRows: Map<string, number> | undefined;
+  /** Where chips were drawn at the last render, and the drawing frozen during a drag. */
+  let lastAt = new Map<string, number>();
+  let heldAt: Map<string, number> | undefined;
+  let heldEstimates: Record<string, number> | undefined;
   let fingerprint = '',
     logFingerprint = '',
     logKey = '',
@@ -350,6 +354,7 @@ export function flightTimeline(
       [...(state.applied ?? [])],
       state.scheduled,
       state.estimates,
+      el('timeline-track').dataset.held ?? '',
       state.phase === 'replay' ? programEvents(plan).map((e) => e.time <= state.time + 1e-8) : [],
     ]);
     if (key !== fingerprint) {
@@ -364,14 +369,53 @@ export function flightTimeline(
         programEvents(state.scheduled ?? plan).map((e) => e.id.replace(':turn', '')),
       );
       // Packed in the order they appear on the track, so lanes fill left to right.
-      // A chip being dragged is drawn where it is placed (under the pointer), not at the
-      // execution time the plan's test flight is still working out, and every chip keeps the
-      // lane it had when the drag began, so nothing shifts under the pointer.
+      // Where each chip is drawn.
+      // - A reservation placed at a clock time is drawn at that time, always: moving another
+      //   chip never moves it (user, 2026-12-02). If it will act later because it waits for
+      //   the reservation before it, a dashed tail on the band runs to where it really acts.
+      // - One put on a flight moment (or a burn length after its ignition) is drawn where the
+      //   plan's test flight finds that moment.
+      // - While a chip is dragged it is drawn where it is placed, under the pointer; the
+      //   chips tied to it move with it; every other chip stays where it was drawn when the
+      //   drag began, in the lane it had (the test flight catches up when the drag ends).
       const held = el('timeline-track').dataset.held || '';
-      if (held && !heldRows) heldRows = new Map(lastRows);
-      if (!held) heldRows = undefined;
-      const drawnAt = (e: ProgramEvent) =>
-        e.id === held ? e.time : (state.estimates?.[e.id] ?? e.time);
+      if (held && !heldRows) {
+        heldRows = new Map(lastRows);
+        heldAt = new Map(lastAt);
+        heldEstimates = { ...(state.estimates ?? {}) };
+      }
+      if (!held) heldRows = heldAt = heldEstimates = undefined;
+      const estimates = heldEstimates ?? state.estimates ?? {};
+      const sourceOf = (eventId: string) => {
+        const id = eventId.replace(':turn', '');
+        return (
+          plan.engineCommands?.find((c) => c.id === id) ?? plan.impulses.find((m) => m.id === id)
+        );
+      };
+      const tie = (eventId: string) => {
+        const s = sourceOf(eventId);
+        return s
+          ? ((('burn' in s && s.burn) || s) as { at?: string; ref?: string; delay?: number })
+          : undefined;
+      };
+      const onMoment = (e: ProgramEvent) => !!tie(e.id)?.at;
+      const heldTime = held
+        ? (plan.engineCommands?.find((c) => c.id === held)?.time ??
+          plan.impulses.find((m) => m.id === held)?.time)
+        : undefined;
+      const drawnAt = (e: ProgramEvent): number => {
+        if (e.id === held) return e.time;
+        if (e.id === 'launch') return estimates.launch ?? e.time;
+        if (!onMoment(e)) return e.time;
+        if (held) {
+          const t = tie(e.id);
+          if (t?.at === 'after' && t.ref === held && heldTime !== undefined)
+            return heldTime + (t.delay ?? 0);
+          const kept = heldAt?.get(e.id);
+          if (kept !== undefined) return kept;
+        }
+        return estimates[e.id] ?? e.time;
+      };
       const all = programEvents(plan).filter((e) => !e.id.endsWith(':turn'));
       // Only the chips in the window are drawn; the ones before and after are counted on the
       // arrow keys at either end and shown as marks on the overview.
@@ -487,7 +531,9 @@ export function flightTimeline(
             (flip ? ' flip' : '') +
             (e.id === 'launch' ? ' fixed' : '') +
             (state.phase !== 'plan' ? (applied ? ' executed' : ' pending') : '') +
-            (state.estimates?.[e.id] !== undefined && state.phase === 'plan' ? ' estimated' : '') +
+            (onMoment(e) && estimates[e.id] !== undefined && state.phase === 'plan'
+              ? ' estimated'
+              : '') +
             // Matched to a flight moment (not a clock time): a pin on the chip says so.
             (matched ? ' matched' : '') +
             '" style="left:' +
@@ -511,7 +557,23 @@ export function flightTimeline(
           );
         })
         .join('');
-      if (!held) lastRows = new Map([...placed].map(([id, p]) => [id, p.row]));
+      if (!held) {
+        lastRows = new Map([...placed].map(([id, p]) => [id, p.row]));
+        lastAt = new Map([...placed].map(([id, p]) => [id, p.time]));
+      }
+      // Clock-time reservations that will act later than placed (waiting for the one before):
+      // a dashed tail along the band from the chip's time to where it really acts.
+      const waits = events
+        .filter((e) => e.id !== held && e.id !== 'launch' && !onMoment(e) && placed.has(e.id))
+        .map((e) => {
+          const real = estimates[e.id];
+          if (real === undefined || real <= e.time + 0.05) return '';
+          const l = Math.min(100, Math.max(0, ((e.time - viewStart) / duration) * 100)),
+            r = Math.min(100, Math.max(0, ((real - viewStart) / duration) * 100));
+          if (r <= l) return '';
+          return `<i class="wait-link" aria-hidden="true" style="left:${l}%;width:${r - l}%" title="앞 예약을 기다려 ${real.toFixed(2)}초에 실행"></i>`;
+        })
+        .join('');
       // Dependencies drawn: a bracket from a reservation to each one that follows it.
       const links = events
         .map((e) => {
@@ -527,7 +589,7 @@ export function flightTimeline(
           return `<i class="chain-link" aria-hidden="true" style="left:${l}%;width:${Math.max(0.4, r - l)}%;--lane:${Math.max(from.row, to.row)}"></i>`;
         })
         .join('');
-      el('timeline-markers').innerHTML = links + chips;
+      el('timeline-markers').innerHTML = links + waits + chips;
       // The flight's moments (apsis, launch end, closest pass, descent): drop a chip on one
       // to put the reservation on that moment. Thin marks with a short word; dashed = estimate.
       const moments = state.phase === 'plan' ? (state.flightEvents ?? []) : [];

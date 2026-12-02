@@ -830,3 +830,26 @@
     display: none;
   }
 }
+
+@layer legacy {
+  /* A clock-time reservation that waits for the one before it: a dashed tail just above the
+     band from the chip's stem to where it really acts, ending in a short tick. */
+  body.game-ui .flight-deck #flight-timeline .wait-link {
+    position: absolute;
+    top: calc(var(--ruler) + var(--lanes, 1) * var(--lane-h) - 3px);
+    height: 0;
+    border-top: 2px dashed var(--ink);
+    opacity: 0.8;
+    pointer-events: none;
+    z-index: 1;
+  }
+  body.game-ui .flight-deck #flight-timeline .wait-link::after {
+    content: '';
+    position: absolute;
+    right: -1px;
+    top: -6px;
+    width: 2px;
+    height: 10px;
+    background: var(--ink);
+  }
+}

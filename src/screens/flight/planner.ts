@@ -1680,9 +1680,10 @@ export function timelinePlanner(
         const id = marker.dataset.event!.replace(':turn', ''),
           c = command(id) ?? push(id);
         if (c) {
-          // The chip is drawn at its execution time when the test flight knows it; keep the
-          // spot under the pointer where it was taken, so the chip does not jump to the pointer.
-          const shown = get().estimates?.[marker.dataset.event!] ?? c.time;
+          // Keep the spot under the pointer where the chip was taken (measured from its
+          // anchored edge, which marks its time), so the chip does not jump to the pointer.
+          const box = marker.getBoundingClientRect();
+          const anchor = marker.classList.contains('flip') ? box.right : box.left;
           drag = {
             kind: 'move',
             id,
@@ -1690,7 +1691,7 @@ export function timelinePlanner(
             y: e.clientY,
             original: c.time,
             snapshot: JSON.stringify(c),
-            grab: timeAt(e.clientX) - shown,
+            grab: timeAt(e.clientX) - timeAt(anchor),
             moved: false,
             pointer: e.pointerId,
             capture: track,

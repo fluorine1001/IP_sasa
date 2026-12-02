@@ -29,6 +29,12 @@ test('끄는 예약 칩은 잡은 자리 그대로 마우스를 따라간다', a
     if (room < 60) continue;
     const grabX = box.x + box.width * 0.75,
       grabY = box.y + box.height / 2;
+    const others = new Map<string, { x: number; y: number }>();
+    for (const o of await page.locator('.timeline-event:not([hidden])').all()) {
+      const oid = (await o.getAttribute('data-event'))!;
+      const b = await o.boundingBox();
+      if (oid !== id && b) others.set(oid, { x: b.x, y: b.y });
+    }
     await page.mouse.move(grabX, grabY);
     await page.mouse.down();
     const step = Math.min(40, room / 3);
@@ -39,6 +45,18 @@ test('끄는 예약 칩은 잡은 자리 그대로 마우스를 따라간다', a
       // 0.01 s rounding = 0.8 px; allow a couple of pixels.
       expect(Math.abs(now.x - (box.x + step * k))).toBeLessThan(3);
       expect(Math.abs(now.y - box.y)).toBeLessThan(1);
+      // No other chip moves, except one tied to this chip (a burn length after its ignition).
+      for (const [other, was] of others) {
+        const tied = await page
+          .locator(`.timeline-event[data-event="${other}"]`)
+          .evaluate((e) => e.classList.contains('stop') && !e.classList.contains('matched'));
+        if (tied) continue;
+        const b = await page.locator(`.timeline-event[data-event="${other}"]`).boundingBox();
+        if (!b) continue;
+        expect(Math.abs(b.x - was.x) + Math.abs(b.y - was.y), `chip ${other} moved`).toBeLessThan(
+          1,
+        );
+      }
     }
     await page.mouse.up();
     const close = page.locator('#command-popover [data-close]');

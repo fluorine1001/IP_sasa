@@ -97,9 +97,7 @@ const lessons = [];
         launch: { x: 1, y: 0 },
         launchDv: 0.45,
         impulses: [],
-        engineCommands: [
-          { id: 'mistake', time: 0.3, actorId: 'craft', heading: { frame: 'inward', angle: 0 } },
-        ],
+        engineCommands: [{ id: 'mistake', time: 0.3, actorId: 'craft', rotate: 180 }],
       },
       reference: {
         launch: { x: 1, y: 0 },
@@ -107,7 +105,7 @@ const lessons = [];
         impulses: [],
         engineCommands: [
           { id: 'drop', time: 0.6, actorId: 'craft', separate: true },
-          { id: 'aim', time: 0.65, actorId: 'craft', heading: { frame: 'prograde', angle: 0 } },
+          { id: 'aim', time: 0.65, actorId: 'craft', rotate: 0 },
           { id: 'up', time: 0.7, actorId: 'craft', throttle: 1 },
           {
             id: 'ucut',
@@ -123,7 +121,7 @@ const lessons = [];
             id: 'bturn',
             time: 0.7,
             actorId: booster.id,
-            heading: { frame: 'retrograde', angle: 0 },
+            rotate: 0,
             at: 'apoapsis',
             body: p.id,
           },
@@ -137,12 +135,6 @@ const lessons = [];
             body: p.id,
           },
           { id: 'bcut', time: 0.9, actorId: booster.id, throttle: 0, at: 'speed', altitude: 0.01 },
-          {
-            id: 'bstand',
-            time: 1.0,
-            actorId: booster.id,
-            heading: { frame: 'outward', angle: 0 },
-          },
         ],
       },
       steps: [
@@ -202,12 +194,12 @@ const lessons = [];
         },
         {
           part: B,
-          id: 'prograde',
-          label: "방향을 '진행 방향'으로",
+          id: 'dial',
+          label: '원판으로 돌릴 각도 정하기',
           detail:
-            "회전 카드의 '방향'에서 '진행 방향'을 고르세요. 로켓이 움직이는 쪽으로 기수를 맞추고 그대로 유지합니다. 지도 위 화살표를 끌어 직접 가리킬 수도 있습니다.",
-          target: 'select[data-pick="frame"] || .timeline-event.turn',
-          check: { plan: 'turn-prograde' },
+            '회전 카드의 원판에서 위쪽이 그 순간 기수가 향한 쪽입니다. 화살표를 끌면 그만큼 돌아갑니다(←/→로 0.5°씩). 이번 로켓은 곧게 오르니 한 번 돌려 본 뒤 0°로 되돌려 두세요.',
+          target: '[data-edit="rotate"] || .timeline-event.turn',
+          check: { action: 'edit' },
         },
         {
           part: B,
@@ -284,11 +276,11 @@ const lessons = [];
         {
           part: C,
           id: 'retro',
-          label: "부스터 기수를 '진행 반대'로",
+          label: '부스터 기수는 위로 둔 채',
           detail:
-            "같은 카드의 '방향'에서 '진행 반대'를 고르세요. 움직임 반대쪽으로 밀어야 느려집니다.",
-          target: 'select[data-pick="frame"] || .timeline-event.turn',
-          check: { plan: 'turn-retrograde' },
+            '부스터는 곧게 올랐다 그대로 떨어지므로 기수가 위를 향합니다. 이 상태로 켜면 낙하를 늦춥니다. 회전 각도는 0°로 두세요. 기울어 내려온다면 다시보기에서 기운 쪽을 보고 반대로 조금 돌립니다.',
+          target: '[data-edit="rotate"] || .timeline-event.turn',
+          check: { plan: 'other-actor' },
         },
         {
           part: C,
@@ -316,15 +308,6 @@ const lessons = [];
             "부스터에게 끄기를 예약하고 카드에서 '속력'을 고른 뒤 거의 멈출 만큼 작게 정하세요. 느려지면 엔진이 꺼집니다.",
           target: '[data-cut="speed"] || [data-tool="stop"]',
           check: { plan: 'stop-speed' },
-        },
-        {
-          part: C,
-          id: 'upright',
-          label: "끈 뒤에 '바깥쪽'으로 세우기",
-          detail:
-            "부스터에게 회전을 하나 더 예약해 방향을 '바깥쪽'으로 고르세요. 똑바로 서서 닿습니다. 크게 기운 채 닿으면 넘어집니다.",
-          target: '[data-tool="turn"] || select[data-pick="frame"]',
-          check: { plan: 'turn-outward' },
         },
         {
           part: D,
@@ -399,7 +382,7 @@ const lessons = [];
         id: 'match',
         time: 3,
         vector: { x: 0.1, y: 0 },
-        heading: { frame: 'match', angle: 0, targetId: beaconId },
+        rotate: 90,
         magnitude: 0.1,
         at: 'near',
         altitude: 0.3,
@@ -411,7 +394,7 @@ const lessons = [];
     lesson({
       key: 'cold-gas-records',
       lesson: 2,
-      summary: '발사 방향 · 발사 시점 · 추진 · 속도 맞추기 · 다시보기 · 비교',
+      summary: '발사 방향 · 발사 시점 · 추진 · 추진 방향 · 다시보기 · 비교',
       title: '냉가스 기체와 비행 기록',
       description:
         '행성을 도는 표지가 알맞은 곳에 올 때 발사하고, 가까워지면 표지와 속도를 맞춰 곁에 머무르세요. 빗나가면 기록을 보고 한 가지만 고칩니다.',
@@ -487,12 +470,12 @@ const lessons = [];
         },
         {
           part: A,
-          id: 'match',
-          label: "방향을 '목표와 속도 맞추기'로",
+          id: 'push-dial',
+          label: '추진 방향 돌리기',
           detail:
-            "추진 카드의 방향에서 '목표와 속도 맞추기'를 고르세요. 표지에 대한 움직임을 줄이는 쪽으로 뿜습니다.",
-          target: 'select[data-pick="frame"] || .timeline-event.push',
-          check: { plan: 'push-match' },
+            '추진 카드의 원판에서 위쪽이 기수입니다. 아직 한 번도 뿜지 않은 기체는 행성 바깥쪽을 향합니다. 화살표를 반시계로 90°쯤 돌려 표지가 도는 쪽으로 뿜게 하세요. 맞는 각도는 다시보기에서 표지와 어떻게 엇갈렸는지 보고 고칩니다.',
+          target: '[data-edit="rotate"] || .timeline-event.push',
+          check: { plan: 'push-turned' },
         },
         {
           part: A,

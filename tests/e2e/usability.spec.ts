@@ -82,14 +82,15 @@ test('예약 삭제는 표식 위 팝업에 있고 출력·방향은 그림으�
   await expect(page.locator('#command-popover .actor-diagram')).toContainText('본체');
   await page.locator('[data-close]').click();
   await page.locator('[data-tool="turn"]').click();
-  await page.locator('#command-popover select[data-pick="frame"]').selectOption('map');
-  expect((await page.locator('.direction-dial svg').boundingBox())!.width).toBeGreaterThan(150);
-  await expect(page.locator('[data-direction]')).toHaveCount(0);
-  const dial = (await page.locator('.direction-dial svg').boundingBox())!;
-  // Equal screen offsets right and down from the dial's centre: 45° below the right.
-  await page.mouse.click(dial.x + dial.width / 2 + 40, dial.y + dial.height / 2 + 40);
-  await expect(page.locator('[data-edit="angle"]')).toHaveValue('-45');
-  await expect(page.locator('.dial-pointer')).toHaveAttribute('transform', 'rotate(135 90 90)');
+  const svg = page.locator('#command-popover .dir-dial[data-dial-for="rotate"] svg');
+  const dial = (await svg.boundingBox())!;
+  expect(dial.width).toBeGreaterThan(150);
+  // The dial's centre is the craft; up is the nose. Equal offsets right and up: 45° clockwise.
+  const cx = dial.x + (84 / 168) * dial.width,
+    cy = dial.y + (74 / 148) * dial.height;
+  await page.mouse.click(cx + 30, cy - 30);
+  await expect(page.locator('#command-popover [data-edit="rotate"]')).toHaveValue('-45');
+  await expect(svg).toHaveAttribute('aria-valuenow', '-45');
   await page.screenshot({ path: 'test-results/screens/visual-direction-control.png' });
 });
 test('계획 버튼 경계에 마우스를 놓아도 버튼 위치가 반복 변하지 않는다', async ({ page }) => {

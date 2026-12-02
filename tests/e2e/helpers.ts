@@ -1,5 +1,6 @@
 import { toControls } from '../fixtures/to-controls';
 import { unchainPlan } from '../../src/stages/unchain';
+import { noseRelative } from '../../src/stages/nose-relative';
 import { expect, type Page } from '@playwright/test';
 import { rmSync } from 'node:fs';
 import path from 'node:path';
@@ -154,24 +155,9 @@ async function enterEventPlan(page: Page, stage: Stage, plan: RoutePlan) {
       .catch(() => null);
     if (made) ids.set(c.id, made);
     if (c.actorId && c.actorId !== 'craft') await edit(page, 'actor', c.actorId);
-    if (c.burn) {
-      await choose(page, 'frame', c.burn.heading.frame);
-      if (c.burn.heading.targetId) await edit(page, 'match-target', c.burn.heading.targetId);
-    } else if (tool === 'turn' && c.heading) {
-      await choose(page, 'frame', c.heading.frame);
-      if (c.heading.targetId) await edit(page, 'match-target', c.heading.targetId);
-    } else if (item.kind === 'push' && c.heading) {
-      await choose(page, 'frame', c.heading.frame);
-      if (c.heading.targetId) await edit(page, 'match-target', c.heading.targetId);
-    } else if (item.kind === 'push' && c.rotate === undefined) {
-      // A fixed map direction (pushes default to the nose now).
-      await choose(page, 'frame', 'map');
-      await edit(page, 'angle', (Math.atan2(c.vector.y, c.vector.x) * 180) / Math.PI);
-    } else if (item.kind === 'push' && c.rotate) await edit(page, 'rotate', c.rotate);
-    if (tool === 'turn' && c.direction) {
-      await choose(page, 'frame', 'map');
-      await edit(page, 'angle', (Math.atan2(c.direction.y, c.direction.x) * 180) / Math.PI);
-    }
+    // Turns and pushes are set only as an angle from the nose (older directions are
+    // restated that way before entry).
+    if ((tool === 'turn' || item.kind === 'push') && c.rotate) await edit(page, 'rotate', c.rotate);
     // A cut carries its length; any other moment is set as dropping the chip on a timeline
     // mark would (the marks appear after a flight, so tests set the moment directly).
     if (trigger.at === 'after' && trigger.ref !== 'launch')
@@ -212,8 +198,6 @@ async function enterEventPlan(page: Page, stage: Stage, plan: RoutePlan) {
           ),
         [await selectedId(page), c.time] as const,
       );
-    const heading = c.burn?.heading ?? c.heading;
-    if (heading && heading.frame !== 'map') await edit(page, 'tilt', heading.angle);
     if (c.burn) await edit(page, 'dv', c.burn.dv);
     if (item.kind === 'push')
       await edit(page, 'push', c.magnitude ?? Math.hypot(c.vector.x, c.vector.y));
@@ -226,7 +210,7 @@ async function enterEventPlan(page: Page, stage: Stage, plan: RoutePlan) {
 /** Test-only entry of author verification inputs through actual UI; no solution button. */
 export async function enterPlan(page: Page, stage: Stage, plan: RoutePlan) {
   // Players have 회전 · 출력 · 끄기, not Δv burns: older witnesses are entered that way.
-  plan = unchainPlan(stage, toControls(stage, plan));
+  plan = noseRelative(stage, unchainPlan(stage, toControls(stage, plan)));
   const eventPlan =
     plan.launchDv !== undefined ||
     !!plan.launchHold ||

@@ -59,14 +59,6 @@ export function planHas(feature: string, plan: RoutePlan, start: RoutePlan): boo
       return any(isTurn);
     case 'turn-self':
       return any((c) => isTurn(c) && c.rotate !== undefined);
-    case 'turn-map':
-      return any((c) => isTurn(c) && !c.heading && c.rotate === undefined);
-    case 'turn-prograde':
-    case 'turn-retrograde':
-    case 'turn-outward':
-    case 'turn-inward':
-    case 'turn-match':
-      return any((c) => c.heading?.frame === feature.slice(5));
     case 'separate':
       return any((c) => !!c.separate);
     case 'ignite-after-separate': {
@@ -89,8 +81,10 @@ export function planHas(feature: string, plan: RoutePlan, start: RoutePlan): boo
       return any((c) => c.at === 'after' && c.ref === 'launch');
     case 'push':
       return plan.impulses.some((m) => isNew(start, m.id));
-    case 'push-match':
-      return plan.impulses.some((m) => isNew(start, m.id) && m.heading?.frame === 'match');
+    case 'push-turned':
+      return plan.impulses.some(
+        (m) => isNew(start, m.id) && m.rotate !== undefined && Math.abs(m.rotate) >= 1,
+      );
     case 'removed-start':
       return (start.engineCommands ?? []).some(
         (c) => !(plan.engineCommands ?? []).some((x) => x.id === c.id),

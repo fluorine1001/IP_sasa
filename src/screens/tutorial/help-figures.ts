@@ -66,7 +66,7 @@ function planFigure() {
     `<defs>${arrowHead('h-plan', C.amber)}</defs>${ruler(x0, x1, y, 5)}
     <rect x="${px(0.6)}" y="${y + 56}" width="${px(3.2) - px(0.6)}" height="6" rx="3" fill="${C.ignite}"/>
     ${chip(px(0.6), y + 6, 104, C.ignite, '출력 100%', y + 62)}
-    ${chip(px(1.9), y + 30, 108, C.turn, '회전 진행 방향', y + 62)}
+    ${chip(px(1.9), y + 30, 108, C.turn, '회전 +30°', y + 62)}
     ${chip(px(3.2), y + 6, 58, C.stop, '끄기', y + 62)}
     <g opacity="0.9"><line x1="${px(4.4)}" y1="${y}" x2="${px(4.4)}" y2="${y + 64}" stroke="${C.amber}" stroke-width="2" stroke-dasharray="4 3"/>
     <path d="M${px(4.4) - 7} ${y + 30}l7 -7 7 7" fill="none" stroke="${C.amber}" stroke-width="0"/>

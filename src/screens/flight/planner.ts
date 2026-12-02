@@ -29,10 +29,10 @@ import { addDials, dial } from './dial';
 import { chainTime, detachChain, setLaunchEnd, settleChains } from '../../world/chain';
 import { plannedChanges } from '../../world/plan-preview';
 import { atLaunchEnd, shiftReservations } from '../../stages/unchain';
+import { noseRelative } from '../../stages/nose-relative';
 import { EVENT_NAMES, triggerFor, type FlightEvent } from '../../world/flight-events';
 import { previousInOrder } from '../../world/event-schedule';
 
-const frames: HeadingFrame[] = ['prograde', 'retrograde', 'outward', 'inward'];
 /** Button words, short enough for a three-across choice group (full names in the diagram). */
 /** When a reservation acts, in words a player would say. */
 /** The base direction's name drawn on a direction dial. */
@@ -354,7 +354,7 @@ export function timelinePlanner(
   function rotationInfo(id: string) {
     const p = get().plan,
       c = command(id);
-    if (!c?.direction) return '';
+    if (!c?.direction && c?.rotate === undefined) return '';
     const ordered = [...(p.engineCommands ?? [])].sort((a, b) => a.time - b.time);
     let previous = p.launch,
       index = 0;
@@ -365,15 +365,18 @@ export function timelinePlanner(
     }
     if (c.actorId !== 'craft')
       index = stage.rocket?.parts.findIndex((part) => part.id === c.actorId) ?? 0;
-    const angle = Math.abs(
-      Math.atan2(
-        previous.x * c.direction.y - previous.y * c.direction.x,
-        previous.x * c.direction.x + previous.y * c.direction.y,
-      ),
-    );
+    const angle = c.direction
+      ? Math.abs(
+          Math.atan2(
+            previous.x * c.direction.y - previous.y * c.direction.x,
+            previous.x * c.direction.x + previous.y * c.direction.y,
+          ),
+        )
+      : (Math.abs(c.rotate!) * Math.PI) / 180;
     const rate = attitudeRate(stage, index);
     return (
-      '<small class="rotation-spec">목표 방향까지 회전 · ' +
+      '<small class="rotation-spec">' +
+      (c.direction ? '목표 방향까지 회전 · ' : '다 돌기까지 ') +
       (rate > 0 ? (angle / rate).toFixed(1) + '초 내외' : '—') +
       '</small>'
     );
@@ -668,12 +671,13 @@ export function timelinePlanner(
               .join('') +
             '</div>';
       }
-      if (c?.burn || impulse || kind === 'turn')
-        fields += frameButtons(
-          relative,
-          !!impulse || kind === 'turn',
-          kind === 'turn' ? c : (impulse ?? undefined),
-        );
+      // A turn or a push is set only from where the nose points then (user, 2026-12-02).
+      // A plan saved with an older kind of direction keeps it until it is switched over.
+      if (!c?.burn && (impulse || kind === 'turn') && (c ?? impulse)!.rotate === undefined)
+        fields +=
+          '<div class="match-row legacy-aim"><span>예전 방식 방향: ' +
+          escape(relative ? FRAME_LONG[relative.frame] : FRAME_LONG.map) +
+          '</span><button type="button" data-frame="self">지금 기수 기준으로 바꾸기</button></div>';
       // Relative to the nose: how far from where it points now (0° = the current facing).
       const fromNose = c?.rotate ?? impulse?.rotate;
       if (fromNose !== undefined)
@@ -757,7 +761,8 @@ export function timelinePlanner(
         void pair;
         fields += '<p>엔진 분사를 멈춥니다. 관성과 중력은 계속 작용합니다.</p>';
       }
-      if (c?.direction) fields += '<div id="rotation-info">' + rotationInfo(id) + '</div>';
+      if (c?.direction || (kind === 'turn' && c?.rotate !== undefined))
+        fields += '<div id="rotation-info">' + rotationInfo(id) + '</div>';
     }
     const discreteOnly = id !== 'launch' && kind === 'separate';
     if (c?.releasePayload)
@@ -1254,6 +1259,28 @@ export function timelinePlanner(
         return;
       }
       const frame = button.dataset.frame;
+      if (frame === 'self') {
+        // An older direction becomes the angle the hull really turned through when it
+        // acted (0° when it never did).
+        const target = command(selected) ?? push(selected);
+        const now = noseRelative(stage, get().plan, selected);
+        const done = [...(now.engineCommands ?? []), ...now.impulses].find(
+          (x) => x.id === selected,
+        );
+        if (target && done) {
+          target.heading = undefined;
+          if ('throttle' in target || 'actorId' in target)
+            (target as { direction?: unknown }).direction = undefined;
+          target.rotate = done.rotate;
+          if ('magnitude' in done && done.magnitude !== undefined)
+            (target as { magnitude?: number }).magnitude = done.magnitude;
+        }
+        action?.('edit');
+        changed();
+        update();
+        open(selected);
+        return;
+      }
       if (frame) {
         const c = command(selected),
           impulse = push(selected);
@@ -1445,23 +1472,7 @@ export function timelinePlanner(
       `<input type="range" data-edit="${key}" min="0.001" max="${top}" step="0.001" data-nudge-rel="0.02" data-share="${max}" value="${value}" aria-label="${label} 조절"><span class="range-ends">작게<span>가능한 전부</span></span></label>`
     );
   }
-  function frameButtons(h: Heading | undefined, allowMap: boolean, turn?: { rotate?: number }) {
-    return (
-      pick(
-        'frame',
-        '방향',
-        [
-          // A turn is first of all "this much from where it points now".
-          ...(turn ? ([['self', FRAME_LONG.self]] as const) : []),
-          ...frames.map((f) => [f, FRAME_LONG[f]] as const),
-          // Meeting something: a burn against the motion relative to it.
-          ...(matchTargets().length ? ([['match', FRAME_LONG.match]] as const) : []),
-          ...(allowMap ? ([['map', FRAME_LONG.map]] as const) : []),
-        ],
-        turn?.rotate !== undefined ? 'self' : (h?.frame ?? 'map'),
-      ) + (h && h.frame !== 'match' ? bodyPick('framebody', h.body) : '')
-    );
-  }
+
   /**
    * What this item actually met in the flight on record: measurements only, in the
    * order a player checks them. No judgement, no suggested change.

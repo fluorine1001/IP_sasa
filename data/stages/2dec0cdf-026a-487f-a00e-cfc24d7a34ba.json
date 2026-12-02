@@ -186,10 +186,7 @@
           "id": "a0",
           "time": 0,
           "actorId": "craft",
-          "heading": {
-            "frame": "outward",
-            "angle": -90
-          }
+          "rotate": -90
         },
         {
           "id": "a1b",

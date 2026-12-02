@@ -148,10 +148,7 @@
           "id": "p0",
           "time": 0,
           "actorId": "craft",
-          "heading": {
-            "frame": "retrograde",
-            "angle": 0
-          }
+          "rotate": -90
         },
         {
           "id": "p1b",

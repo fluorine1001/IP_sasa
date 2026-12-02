@@ -162,10 +162,7 @@
           "id": "brakea",
           "time": 0,
           "actorId": "craft",
-          "heading": {
-            "frame": "outward",
-            "angle": 0
-          }
+          "rotate": 0
         },
         {
           "id": "brakeb",

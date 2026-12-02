@@ -223,10 +223,7 @@
           "id": "aim",
           "time": 0.65,
           "actorId": "craft",
-          "heading": {
-            "frame": "prograde",
-            "angle": 0
-          }
+          "rotate": 0
         },
         {
           "id": "up",
@@ -253,10 +250,7 @@
           "id": "bturn",
           "time": 0.7,
           "actorId": "a5f9d9fe-0543-5f68-9e41-60fa3a4cf81b",
-          "heading": {
-            "frame": "retrograde",
-            "angle": 0
-          },
+          "rotate": 0,
           "at": "apoapsis",
           "body": "edacd940-4f65-5649-874e-c630065745a8"
         },
@@ -276,15 +270,6 @@
           "throttle": 0,
           "at": "speed",
           "altitude": 0.01
-        },
-        {
-          "id": "bstand",
-          "time": 1,
-          "actorId": "a5f9d9fe-0543-5f68-9e41-60fa3a4cf81b",
-          "heading": {
-            "frame": "outward",
-            "angle": 0
-          }
         }
       ]
     }
@@ -364,12 +349,12 @@
       },
       {
         "part": "2부 · 두 번째 단",
-        "id": "prograde",
-        "label": "방향을 '진행 방향'으로",
-        "detail": "회전 카드의 '방향'에서 '진행 방향'을 고르세요. 로켓이 움직이는 쪽으로 기수를 맞추고 그대로 유지합니다. 지도 위 화살표를 끌어 직접 가리킬 수도 있습니다.",
-        "target": "select[data-pick=\"frame\"] || .timeline-event.turn",
+        "id": "dial",
+        "label": "원판으로 돌릴 각도 정하기",
+        "detail": "회전 카드의 원판에서 위쪽이 그 순간 기수가 향한 쪽입니다. 화살표를 끌면 그만큼 돌아갑니다(←/→로 0.5°씩). 이번 로켓은 곧게 오르니 한 번 돌려 본 뒤 0°로 되돌려 두세요.",
+        "target": "[data-edit=\"rotate\"] || .timeline-event.turn",
         "check": {
-          "plan": "turn-prograde"
+          "action": "edit"
         }
       },
       {
@@ -456,11 +441,11 @@
       {
         "part": "3부 · 부스터 회수",
         "id": "retro",
-        "label": "부스터 기수를 '진행 반대'로",
-        "detail": "같은 카드의 '방향'에서 '진행 반대'를 고르세요. 움직임 반대쪽으로 밀어야 느려집니다.",
-        "target": "select[data-pick=\"frame\"] || .timeline-event.turn",
+        "label": "부스터 기수는 위로 둔 채",
+        "detail": "부스터는 곧게 올랐다 그대로 떨어지므로 기수가 위를 향합니다. 이 상태로 켜면 낙하를 늦춥니다. 회전 각도는 0°로 두세요. 기울어 내려온다면 다시보기에서 기운 쪽을 보고 반대로 조금 돌립니다.",
+        "target": "[data-edit=\"rotate\"] || .timeline-event.turn",
         "check": {
-          "plan": "turn-retrograde"
+          "plan": "other-actor"
         }
       },
       {
@@ -491,16 +476,6 @@
         "target": "[data-cut=\"speed\"] || [data-tool=\"stop\"]",
         "check": {
           "plan": "stop-speed"
-        }
-      },
-      {
-        "part": "3부 · 부스터 회수",
-        "id": "upright",
-        "label": "끈 뒤에 '바깥쪽'으로 세우기",
-        "detail": "부스터에게 회전을 하나 더 예약해 방향을 '바깥쪽'으로 고르세요. 똑바로 서서 닿습니다. 크게 기운 채 닿으면 넘어집니다.",
-        "target": "[data-tool=\"turn\"] || select[data-pick=\"frame\"]",
-        "check": {
-          "plan": "turn-outward"
         }
       },
       {
@@ -577,10 +552,7 @@
           "id": "mistake",
           "time": 0.3,
           "actorId": "craft",
-          "heading": {
-            "frame": "inward",
-            "angle": 0
-          }
+          "rotate": 180
         }
       ]
     }

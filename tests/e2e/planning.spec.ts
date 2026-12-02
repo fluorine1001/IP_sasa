@@ -22,16 +22,16 @@ test('시간선에 조작을 끌어 배치하고 각도 슬라이더·시각 이
   await page.mouse.up();
   await expect(page.locator('.timeline-event.turn')).toHaveCount(1);
   await expect(page.locator('#command-popover')).toBeVisible();
-  // New turns turn from the current facing; a fixed map direction is one choice away.
-  await page.locator('#command-popover select[data-pick="frame"]').selectOption('map');
-  const angle = page.getByRole('slider', { name: '목표 방향', exact: true });
+  // A turn is set only as an angle from where the nose points then.
+  await expect(page.locator('#command-popover select[data-pick="frame"]')).toHaveCount(0);
+  const angle = page.locator('#command-popover input[data-edit="rotate"]');
   await expect(angle).toHaveAttribute('min', '-180');
   await expect(angle).toHaveAttribute('max', '180');
   await angle.evaluate((e: HTMLInputElement) => {
     e.value = '120';
     e.dispatchEvent(new Event('input', { bubbles: true }));
   });
-  await expect(page.locator('#command-popover output').filter({ hasText: '°' })).toHaveText('120°');
+  await expect(page.locator('#command-popover')).toContainText('반시계 120°');
   await expect(page.locator('#rotation-info')).toContainText('초 내외');
   await page.screenshot({ path: 'test-results/screens/timeline-angle-planning.png' });
   await page.locator('[data-close]').click();
@@ -65,7 +65,7 @@ test('시간선에 조작을 끌어 배치하고 각도 슬라이더·시각 이
   // The placing row stays in flight, read-only.
   await expect(page.locator('[data-tool="turn"]')).toBeDisabled();
   await page.locator('.timeline-event.turn').click();
-  await expect(page.getByRole('slider', { name: '목표 방향', exact: true })).toBeDisabled();
+  await expect(page.locator('#command-popover input[data-edit="rotate"]')).toBeDisabled();
   expect(errors).toEqual([]);
 });
 test('배치 도중 시간선 밖에서 놓으면 예약하지 않고 회전값은 다시보기에서 당시 계획을 읽는다', async ({
@@ -83,9 +83,8 @@ test('배치 도중 시간선 밖에서 놓으면 예약하지 않고 회전값�
   const r = (await page.locator('#timeline-track').boundingBox())!;
   await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2);
   await page.locator('[data-tool="turn"]').click();
-  await page.locator('#command-popover select[data-pick="frame"]').selectOption('map');
   await page
-    .getByRole('slider', { name: '목표 방향', exact: true })
+    .locator('#command-popover input[data-edit="rotate"]')
     .evaluate((e: HTMLInputElement) => {
       e.value = '-60';
       e.dispatchEvent(new Event('input', { bubbles: true }));
@@ -99,6 +98,6 @@ test('배치 도중 시간선 밖에서 놓으면 예약하지 않고 회전값�
   await page.locator('[data-trial-replay="0"]').click();
   await page.locator('#replay-toggle').click();
   await page.locator('.timeline-event.turn').click();
-  await expect(page.locator('#command-popover output').filter({ hasText: '°' })).toHaveText('-60°');
-  await expect(page.getByRole('slider', { name: '목표 방향', exact: true })).toBeDisabled();
+  await expect(page.locator('#command-popover')).toContainText('시계 60°');
+  await expect(page.locator('#command-popover input[data-edit="rotate"]')).toBeDisabled();
 });

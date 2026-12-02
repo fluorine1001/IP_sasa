@@ -387,11 +387,7 @@
           "id": "c2a",
           "time": 3.93,
           "actorId": "craft",
-          "heading": {
-            "frame": "outward",
-            "angle": 165,
-            "body": "ff2ce58f-5fa7-48ed-8c42-3fac8bbc64a3"
-          }
+          "rotate": -150.5
         },
         {
           "id": "c2b",
@@ -409,11 +405,7 @@
           "id": "c3a",
           "time": 6.2,
           "actorId": "craft",
-          "heading": {
-            "frame": "outward",
-            "angle": -86,
-            "body": "fbe12635-76a8-46a4-ab3c-8f9865fd3da1"
-          }
+          "rotate": 54
         },
         {
           "id": "c3b",

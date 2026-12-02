@@ -339,10 +339,7 @@
           "id": "c1a",
           "time": 2.45,
           "actorId": "craft",
-          "heading": {
-            "frame": "outward",
-            "angle": 88.5
-          }
+          "rotate": 88.5
         },
         {
           "id": "c1b",

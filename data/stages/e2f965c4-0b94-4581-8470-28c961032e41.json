@@ -1190,13 +1190,10 @@
             "x": 0,
             "y": 0
           },
-          "heading": {
-            "frame": "prograde",
-            "angle": 0
-          },
           "magnitude": 0.155,
           "at": "angle",
-          "atAngle": 57
+          "atAngle": 57,
+          "rotate": 90
         },
         {
           "id": "p2",
@@ -1205,12 +1202,9 @@
             "x": 0,
             "y": 0
           },
-          "heading": {
-            "frame": "prograde",
-            "angle": 0
-          },
           "magnitude": 0.13,
-          "at": "apoapsis"
+          "at": "apoapsis",
+          "rotate": -179.8
         }
       ],
       "launch": {

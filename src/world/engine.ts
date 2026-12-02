@@ -233,8 +233,16 @@ export function impulseVector(run: Run, stage: Stage, m: Impulse): Vec {
       m.magnitude,
     );
   }
-  if (!m.heading || m.magnitude === undefined) return m.vector;
-  return scale(resolveHeading(stage, run.position, run.velocity, run.time, m.heading), m.magnitude);
+  const to =
+    m.heading && m.magnitude !== undefined
+      ? resolveHeading(stage, run.position, run.velocity, run.time, m.heading)
+      : m.vector;
+  if (!run.aimed?.[m.id])
+    (run.aimed ??= {})[m.id] = {
+      from: { ...(run.attitude ?? (length(run.velocity) > 1e-9 ? run.velocity : { x: 1, y: 0 })) },
+      to: { ...to },
+    };
+  return m.heading && m.magnitude !== undefined ? scale(to, m.magnitude) : m.vector;
 }
 function scheduleBurn(run: Run, stage: Stage, id: string, actorId: string, b: DvBurn) {
   const actor = actorId === 'craft' ? undefined : run.detached.find((a) => a.id === actorId);
@@ -340,6 +348,18 @@ function applyEngine(run: Run, stage: Stage, command: EngineCommand) {
       command.heading,
       pointing,
     );
+  }
+  if (direction && command.throttle === undefined && !run.aimed?.[command.id]) {
+    const actor = actorState(run, command.actorId);
+    if (actor)
+      (run.aimed ??= {})[command.id] = {
+        from: {
+          ...(actor.rocket && 'direction' in actor.rocket
+            ? actor.rocket.direction
+            : actor.velocity),
+        },
+        to: { ...direction },
+      };
   }
   const ok = controlEngine(run, stage, command.actorId, command.throttle, direction);
   if (!ok) return false;

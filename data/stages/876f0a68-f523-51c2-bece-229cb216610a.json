@@ -142,11 +142,7 @@
             "x": 0.1,
             "y": 0
           },
-          "heading": {
-            "frame": "match",
-            "angle": 0,
-            "targetId": "5755f2c2-6469-522c-af8b-215bfb7fe989"
-          },
+          "rotate": 90,
           "magnitude": 0.1,
           "at": "near",
           "altitude": 0.3,
@@ -200,12 +196,12 @@
       },
       {
         "part": "1부 · 엔진 없는 기체",
-        "id": "match",
-        "label": "방향을 '목표와 속도 맞추기'로",
-        "detail": "추진 카드의 방향에서 '목표와 속도 맞추기'를 고르세요. 표지에 대한 움직임을 줄이는 쪽으로 뿜습니다.",
-        "target": "select[data-pick=\"frame\"] || .timeline-event.push",
+        "id": "push-dial",
+        "label": "추진 방향 돌리기",
+        "detail": "추진 카드의 원판에서 위쪽이 기수입니다. 아직 한 번도 뿜지 않은 기체는 행성 바깥쪽을 향합니다. 화살표를 반시계로 90°쯤 돌려 표지가 도는 쪽으로 뿜게 하세요. 맞는 각도는 다시보기에서 표지와 어떻게 엇갈렸는지 보고 고칩니다.",
+        "target": "[data-edit=\"rotate\"] || .timeline-event.push",
         "check": {
-          "plan": "push-match"
+          "plan": "push-turned"
         }
       },
       {
@@ -309,7 +305,7 @@
         }
       }
     ],
-    "summary": "발사 방향 · 발사 시점 · 추진 · 속도 맞추기 · 다시보기 · 비교"
+    "summary": "발사 방향 · 발사 시점 · 추진 · 추진 방향 · 다시보기 · 비교"
   },
   "learning": {
     "briefing": "표지는 계속 행성을 돕니다. 지금 바로 발사하면 엇갈립니다. 표지가 얼마나 앞서 있을 때 떠나야 만나는지는 한 번 날려 보고 기록에서 찾으세요.",

@@ -141,11 +141,7 @@
           "id": "c1a",
           "time": 23.4,
           "actorId": "craft",
-          "heading": {
-            "frame": "match",
-            "angle": 0,
-            "targetId": "917e4015-cde1-4de5-bd48-e983c45aab1c"
-          }
+          "rotate": 102
         },
         {
           "id": "c1b",

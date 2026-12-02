@@ -162,10 +162,7 @@
           "id": "d0",
           "time": 0.26,
           "actorId": "craft",
-          "heading": {
-            "frame": "retrograde",
-            "angle": 1.5
-          }
+          "rotate": -86.4
         },
         {
           "id": "d1b",
@@ -186,10 +183,7 @@
           "id": "d2",
           "time": 2.32,
           "actorId": "craft",
-          "heading": {
-            "frame": "outward",
-            "angle": -8.5
-          }
+          "rotate": 90.4
         },
         {
           "id": "d3b",

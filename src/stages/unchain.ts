@@ -74,8 +74,11 @@ export function unchainPlan(stage: Stage, plan: RoutePlan): RoutePlan {
       // When it really acted. A follower runs in the same instant its predecessor ends
       // (one step later after the launch, which is read at the end of a step); a turn
       // logs when it finished turning, so a turn takes its predecessor's end instead.
+      const o = owner as Command;
       const turn =
-        'heading' in owner && (owner as Command).throttle === undefined && !(owner as Command).burn;
+        (!!o.heading || o.rotate !== undefined || !!o.direction) &&
+        o.throttle === undefined &&
+        !o.burn;
       const after = fired[host.ref!];
       const due =
         !turn && fired[id] !== undefined

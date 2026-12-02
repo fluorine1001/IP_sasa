@@ -287,6 +287,11 @@ export type Run = {
   holding?: { actorId: string; heading: import('./heading').Heading }[];
   /** When each reservation finished (burn delivered, push given, separation done). */
   firedAt?: Record<string, number>;
+  /**
+   * For each turn or push that acted: the way the hull pointed as it began and the way it
+   * was sent. Lets an older direction be restated as an angle from the nose.
+   */
+  aimed?: Record<string, { from: Vec; to: Vec }>;
   /** What each reservation actually met when it acted (src/world/blackbox.ts). */
   blackbox?: import('./blackbox').Blackbox;
   armedPushes?: ArmedPush[];

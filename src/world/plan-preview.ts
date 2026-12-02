@@ -64,6 +64,8 @@ export type PlannedChange = {
   vector?: Vec;
   /** A relative turn (degrees from the facing as the burn begins). */
   rotate?: number;
+  /** The turn reservation a burn's `rotate` came from (it acted before the burn). */
+  turnId?: string;
   at?: Apsis;
   trigger?: TriggerSpec;
   label: string;
@@ -184,6 +186,7 @@ function enginePairs(
       heading: turn?.heading,
       vector: turn?.heading ? undefined : turn?.direction,
       rotate: turn?.rotate,
+      turnId: turn?.rotate !== undefined ? turn.id : undefined,
       at: light.at,
       trigger: triggerOf(light),
       label: `출력 ${lights}`,
@@ -468,7 +471,14 @@ export function previewStates(
   const out: { change: PlannedChange; state: PreviewState; before: PreviewState }[] = [];
   let chain: PreviewState | undefined = recorded(0) ? undefined : start;
   let previous: PlannedChange | undefined;
-  for (const change of plannedChanges(plan, stage, fired)) {
+  for (const planned of plannedChanges(plan, stage, fired)) {
+    // A burn after a relative turn that the record saw finish: it pushes the way the hull
+    // faced as the turn ended (turning that state again would count the turn twice).
+    let change = planned;
+    const turnedAt = planned.turnId ? fired?.[planned.turnId] : undefined;
+    const faced = turnedAt !== undefined ? recorded(turnedAt)?.direction : undefined;
+    if (faced && planned.rotate !== undefined)
+      change = { ...planned, rotate: undefined, vector: faced };
     const prior = previous;
     previous = change;
     let before: PreviewState | undefined;

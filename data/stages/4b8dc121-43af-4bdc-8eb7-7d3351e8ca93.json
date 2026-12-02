@@ -133,12 +133,9 @@
             "x": 0,
             "y": 0
           },
-          "heading": {
-            "frame": "prograde",
-            "angle": 0
-          },
           "magnitude": 0.23,
-          "at": "periapsis"
+          "at": "periapsis",
+          "rotate": 90
         }
       ],
       "launch": {

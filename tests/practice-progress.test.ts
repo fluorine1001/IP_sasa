@@ -69,9 +69,6 @@ describe('튜토리얼 과정', () => {
       'plan:stop-speed',
       'plan:stop-orbit',
       'plan:turn',
-      'plan:turn-prograde',
-      'plan:turn-retrograde',
-      'plan:turn-outward',
       'plan:separate',
       'plan:ignite-after-separate',
       'plan:deploy',
@@ -80,7 +77,7 @@ describe('튜토리얼 과정', () => {
       'plan:attach-altitude',
       'plan:attach-near',
       'plan:push',
-      'plan:push-match',
+      'plan:push-turned',
     ])
       expect(asked, control).toContain(control);
   });

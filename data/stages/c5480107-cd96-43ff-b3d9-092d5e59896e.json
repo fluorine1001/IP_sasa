@@ -772,7 +772,7 @@
                           "args": [
                             {
                               "kind": "constant",
-                              "value": 0.000001
+                              "value": 1e-6
                             },
                             {
                               "kind": "calculate",
@@ -908,10 +908,7 @@
           "id": "relighta",
           "time": 1.45,
           "actorId": "craft",
-          "heading": {
-            "frame": "outward",
-            "angle": 95
-          }
+          "rotate": 93
         },
         {
           "id": "relightb",

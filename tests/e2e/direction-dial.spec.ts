@@ -117,6 +117,6 @@ test('끄기는 궤도 높이로 끌 수 있다: 카드에서 고르고, 칩에 
     'aria-pressed',
     'true',
   );
-  await page.locator('#command-popover [data-cut="length"]').click();
+  await page.locator('#command-popover [data-cut="time"]').click();
   await expect(page.locator('#command-popover [data-edit="cut-height"]')).toHaveCount(0);
 });

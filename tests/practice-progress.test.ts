@@ -65,7 +65,7 @@ describe('튜토리얼 과정', () => {
       'plan:launch-hold',
       'plan:removed-start',
       'plan:ignite',
-      'plan:stop-length',
+      'plan:stop',
       'plan:stop-speed',
       'plan:stop-orbit',
       'plan:turn',

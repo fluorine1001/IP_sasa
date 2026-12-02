@@ -28,7 +28,7 @@ import { burnEstimate } from './burn-panel';
 import { addDials, dial } from './dial';
 import { chainTime, detachChain, setLaunchEnd, settleChains } from '../../world/chain';
 import { plannedChanges } from '../../world/plan-preview';
-import { atLaunchEnd, isBurnLength, shiftReservations } from '../../stages/unchain';
+import { atLaunchEnd, shiftReservations } from '../../stages/unchain';
 import { EVENT_NAMES, triggerFor, type FlightEvent } from '../../world/flight-events';
 import { previousInOrder } from '../../world/event-schedule';
 
@@ -159,24 +159,15 @@ export function timelinePlanner(
     return Math.round((Math.atan2(Math.sin(a), Math.cos(a)) * 180) / Math.PI);
   };
   const command = (id: string) => get().plan.engineCommands?.find((c) => c.id === id);
-  /** Tie a cut to its engine's last ignition before it, as that burn's length. */
-  const tieCut = (p: RoutePlan, c: NonNullable<RoutePlan['engineCommands']>[number]) => {
-    const at = c.at === 'after' && c.ref ? chainTime(p, c.id) : c.time;
-    const light = (p.engineCommands ?? [])
+  /** The engine's last ignition placed before a cut (a speed cut reads its target from it). */
+  const lastIgnition = (p: RoutePlan, c: NonNullable<RoutePlan['engineCommands']>[number]) =>
+    (p.engineCommands ?? [])
       .filter(
-        (v) => v.id !== c.id && v.actorId === c.actorId && v.time <= at && (v.throttle ?? 0) > 0,
+        (v) =>
+          v.id !== c.id && v.actorId === c.actorId && v.time <= c.time && (v.throttle ?? 0) > 0,
       )
-      .sort((a, b) => chainTime(p, a.id) - chainTime(p, b.id))
+      .sort((a, b) => a.time - b.time)
       .at(-1);
-    if (light) {
-      c.at = 'after';
-      c.ref = light.id;
-      c.delay = Math.max(0, Math.round((at - chainTime(p, light.id)) * 1000) / 1000);
-    } else {
-      c.time = Math.round(at * 1000) / 1000;
-      c.at = c.ref = c.delay = undefined;
-    }
-  };
   const push = (id: string) => get().plan.impulses.find((c) => c.id === id);
   /** Whatever carries a reservation's trigger: its burn, the push, or a separation itself. */
   type TriggerHost = {
@@ -253,7 +244,6 @@ export function timelinePlanner(
     const p = get().plan,
       c = command(id),
       m = push(id);
-    if (c && isBurnLength(p, c)) return;
     const host = (c?.burn ?? c ?? m) as
       | {
           at?: Apsis;
@@ -353,11 +343,8 @@ export function timelinePlanner(
                 { rotate: 0 }
               : { throttle: kind === 'stop' ? 0 : 1 }),
       });
-    // A new reservation acts at the time it is placed. Event conditions and links to
-    // other reservations are the player's explicit choice; adding one never rewires
-    // another. The one pairing is a cut: it ends its engine's last ignition after a
-    // burn length, so moving that ignition carries its cut (the burn stays one burn).
-    if (kind === 'stop') tieCut(p, command(id)!);
+    // A new reservation acts at the time it is placed. Nothing ties it to another: not even
+    // a cut to its ignition (user, 2026-12-02).
     selected = id;
     action?.('reserve');
     changed();
@@ -501,16 +488,7 @@ export function timelinePlanner(
    * The wait after the reservation it follows, typed or dragged. A cut after its 출력 is
    * the burn's length (its size), so it is typed to 0.001 s like a Δv was.
    */
-  function delayField(value: number, burnLength = false) {
-    const top = burnLength ? 10 : Math.max(30, Math.ceil(Math.min(planningTimeLimit(stage), 600)));
-    const step = burnLength ? '0.001' : '0.01';
-    const label = burnLength ? '연소 길이' : '끝난 뒤 간격';
-    // Dragged, or nudged a person-sized step: 2% of a burn, 0.1 s of a wait. Never typed.
-    return (
-      `<label class="dv-field">${label}<output>${value.toFixed(burnLength ? 2 : 1)}초</output>` +
-      `<input type="range" data-edit="trigger-delay" min="0" max="${top}" step="${step}" value="${value}" ${burnLength ? 'data-nudge-rel="0.005"' : 'data-nudge="0.02"'} aria-label="${label} 조절"><span class="range-ends">0초<span>${top}초</span></span></label>`
-    );
-  }
+
   function open(id: string) {
     popup.dataset.id = id;
     selected = id;
@@ -553,9 +531,7 @@ export function timelinePlanner(
       const host = hostFor(id);
       const at = host?.at;
       const armed = !!at && at !== 'after';
-      // Each reservation stands on its own: a placed time, or the first orbital event after
-      // it. The one tie is a cut's burn length, measured from its own ignition.
-      const burnLength = !!c && at === 'after' && isBurnLength(p, c);
+      // Each reservation stands on its own: a placed time, or the first orbital event after it.
       const limit = Number.isFinite(planningTimeLimit(stage)) ? planningTimeLimit(stage) : 600;
       // The time is set on the timeline only (drag the chip): the card just says it.
       const placedAt = (c ?? impulse)!.time;
@@ -574,7 +550,7 @@ export function timelinePlanner(
             body?: string;
           }
         | undefined;
-      const attached = !burnLength && !!trigger?.at;
+      const attached = !!trigger?.at;
       const momentName = (): string => {
         if (launchEnd) return EVENT_NAMES['launch-end'];
         const target = matchTargets().find((t) => t.id === trigger?.phaseTarget)?.name ?? '목표';
@@ -599,16 +575,17 @@ export function timelinePlanner(
       const speedCut = !!c && c.throttle === 0 && trigger?.at === 'speed';
       const orbitCut =
         !!c && c.throttle === 0 && (trigger?.at === 'apo-height' || trigger?.at === 'peri-height');
-      if (burnLength || speedCut || orbitCut) {
-        // A cut ends its burn after a length, when the speed reaches a value, or when the orbit
-        // reaches a height (MECO on target orbit): the ways a real engine is cut, chosen here,
-        // all set by hand.
+      const timeCut = !!c && c.throttle === 0 && !trigger?.at;
+      if (timeCut || speedCut || orbitCut) {
+        // A cut acts at its placed time, when the speed reaches a value, or when the orbit
+        // reaches a height (MECO on target orbit), all set by hand. It is not tied to its
+        // ignition (user, 2026-12-02): moving the ignition leaves the cut where it is.
         const mode =
           '<div class="cut-mode" role="group" aria-label="끄는 기준">' +
-          `<button type="button" data-cut="length" aria-pressed="${burnLength}">연소 시간</button>` +
+          `<button type="button" data-cut="time" aria-pressed="${timeCut}">시각</button>` +
           `<button type="button" data-cut="speed" aria-pressed="${speedCut}">속력</button>` +
           `<button type="button" data-cut="orbit" aria-pressed="${orbitCut}">궤도 높이</button></div>`;
-        if (burnLength) fields = mode + delayField(host!.delay ?? 0, true);
+        if (timeCut) fields = mode + timeInput;
         else if (orbitCut) {
           const far = trigger!.at === 'apo-height';
           const v = trigger!.altitude ?? 0,
@@ -1073,12 +1050,7 @@ export function timelinePlanner(
       }
       if (editable() && input.dataset.edit === 'actor') {
         const c = command(selected);
-        if (c) {
-          c.actorId = input.value;
-          // A cut belongs to its own engine's last ignition: moving it to another craft ties
-          // it to that craft's ignition instead (or leaves it at its time if there is none).
-          if (c.throttle === 0) tieCut(get().plan, c);
-        }
+        if (c) c.actorId = input.value;
         changed();
         update();
         open(selected);
@@ -1131,7 +1103,7 @@ export function timelinePlanner(
         if (button.dataset.cut === 'speed' && c.at !== 'speed') {
           // Start from what the last flight read at this cut (or after its ignition).
           const e = get().record?.box[c.id];
-          const light = c.ref ? command(c.ref) : undefined;
+          const light = lastIgnition(p, c);
           const match = (p.engineCommands ?? []).find(
             (t) =>
               t.heading?.frame === 'match' &&
@@ -1152,7 +1124,7 @@ export function timelinePlanner(
           // Start from the orbit the last flight had at this cut: watch its far side, the end
           // a burn moves (the near end is where the craft is, and barely changes).
           const e = get().record?.box[c.id];
-          const light = c.ref ? command(c.ref) : undefined;
+          const light = lastIgnition(p, c);
           const at = chainTime(p, c.id);
           const body = e?.body ?? stage.bodies[0]?.id;
           const r =
@@ -1182,13 +1154,13 @@ export function timelinePlanner(
         ) {
           c.at = button.dataset.cut === 'apo' ? 'apo-height' : 'peri-height';
         } else if (
-          button.dataset.cut === 'length' &&
+          button.dataset.cut === 'time' &&
           (c.at === 'speed' || c.at?.endsWith('-height'))
         ) {
+          // Keep it where the last flight cut, now as a clock time.
           const t = get().estimates?.[c.id] ?? c.time;
-          c.at = c.altitude = c.phaseTarget = c.body = undefined;
-          c.time = t;
-          tieCut(p, c);
+          c.at = c.altitude = c.phaseTarget = c.body = c.ref = c.delay = undefined;
+          c.time = Math.round(t * 100) / 100;
         }
         movedId = selected;
         action?.('edit');
@@ -1744,9 +1716,7 @@ export function timelinePlanner(
         } else drag.fine = undefined;
         // A placed chip is a clock time: moving it puts it at the new time (a chip matched to a
         // flight moment becomes a timed one again; matching is the card's explicit choice).
-        if (c && !(command(drag.id) && isBurnLength(get().plan, command(drag.id)!)))
-          placeOn(drag.id, undefined, at);
-        else if (c) c.time = at;
+        if (c) placeOn(drag.id, undefined, at);
         movedId = drag.id;
         action?.('move');
         showGhost(at);
@@ -1786,8 +1756,7 @@ export function timelinePlanner(
       if (!c) return;
       e.preventDefault();
       const at = clampTime(c.time + (e.shiftKey ? 1 : 0.05) * (e.code === 'ArrowLeft' ? -1 : 1));
-      if (command(selected) && isBurnLength(get().plan, command(selected)!)) c.time = at;
-      else placeOn(selected, undefined, at);
+      placeOn(selected, undefined, at);
       movedId = selected;
       action?.('move');
       changed();

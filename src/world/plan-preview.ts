@@ -88,7 +88,11 @@ export type PlannedChange = {
  * the stage then firing (a fuel ledger, overridden by usable recorded state), its direction the turn held
  * before it. Pairs whose length or stage cannot be read are left out.
  */
-function enginePairs(stage: Stage | undefined, plan: RoutePlan): PlannedChange[] {
+function enginePairs(
+  stage: Stage | undefined,
+  plan: RoutePlan,
+  fired?: Record<string, number>,
+): PlannedChange[] {
   const config = stage?.rocket;
   const parts = config?.parts;
   if (!config || !parts) return [];
@@ -155,7 +159,9 @@ function enginePairs(stage: Stage | undefined, plan: RoutePlan): PlannedChange[]
         ? 1e4
         : cut.at === 'after' && cut.ref === light.id
           ? (cut.delay ?? 0)
-          : cut.time - light.time;
+          : // A cut at a clock time: the burn runs from when the ignition really acted (it may
+            // wait for a flight moment) to the cut's time.
+            cut.time - (fired?.[light.id] ?? light.time);
     // The turn it follows: the one it is chained to, else the latest turn before it.
     const turn =
       craft.find(
@@ -194,7 +200,12 @@ function enginePairs(stage: Stage | undefined, plan: RoutePlan): PlannedChange[]
   }
   return out;
 }
-export function plannedChanges(plan: RoutePlan, stage?: Stage): PlannedChange[] {
+export function plannedChanges(
+  plan: RoutePlan,
+  stage?: Stage,
+  /** When each reservation acted in the last flight of this plan, when known. */
+  fired?: Record<string, number>,
+): PlannedChange[] {
   const burns = (plan.engineCommands ?? [])
     .filter((c) => c.burn && c.actorId === 'craft')
     .map((c, i) => ({
@@ -217,7 +228,7 @@ export function plannedChanges(plan: RoutePlan, stage?: Stage): PlannedChange[] 
     trigger: triggerOf(m),
     label: `추진 ${i + 1}`,
   }));
-  return [...burns, ...enginePairs(stage, plan), ...pushes].sort((a, b) => a.time - b.time);
+  return [...burns, ...enginePairs(stage, plan, fired), ...pushes].sort((a, b) => a.time - b.time);
 }
 
 /** The two-body apsis state after `from` (radius and speed from energy and angular momentum). */
@@ -457,7 +468,7 @@ export function previewStates(
   const out: { change: PlannedChange; state: PreviewState; before: PreviewState }[] = [];
   let chain: PreviewState | undefined = recorded(0) ? undefined : start;
   let previous: PlannedChange | undefined;
-  for (const change of plannedChanges(plan, stage)) {
+  for (const change of plannedChanges(plan, stage, fired)) {
     const prior = previous;
     previous = change;
     let before: PreviewState | undefined;

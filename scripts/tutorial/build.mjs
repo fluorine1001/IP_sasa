@@ -249,9 +249,9 @@ const lessons = [];
           id: 'stop',
           label: '끄기 예약하기',
           detail:
-            "'끄기'를 누르세요. 처음에는 '연소 시간'으로 놓여, 켠 뒤 몇 초 동안 태울지로 엔진을 끕니다.",
+            "'끄기'를 누르세요. 처음에는 '시각'으로 놓여, 칩을 놓은 시각에 엔진을 끕니다. 출력 칩과는 따로 움직입니다.",
           target: '[data-tool="stop"]',
-          check: { plan: 'stop-length' },
+          check: { plan: 'stop' },
           passing: true,
         },
         {

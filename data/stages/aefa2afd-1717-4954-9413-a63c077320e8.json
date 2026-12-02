@@ -353,12 +353,9 @@
         },
         {
           "id": "c1",
-          "time": 3.2,
+          "time": 7.504,
           "actorId": "craft",
-          "throttle": 0,
-          "at": "after",
-          "ref": "c1b",
-          "delay": 0.354
+          "throttle": 0
         }
       ]
     }

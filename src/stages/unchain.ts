@@ -2,8 +2,9 @@
  * Reservations do not wait on each other (2026-11-18 decision, measured in
  * docs/common-system-plan.md §9). A reservation acts at its own placed time, at an orbital
  * event first met after that time, or when the launch burn ends (burn-out or cut-off, an
- * event of the flight like an apsis). The only other tie is a cut that ends its own
- * ignition after a burn length: that is the burn's length, not a dependency.
+ * event of the flight like an apsis). Nothing else ties one to another: since 2026-12-02
+ * not even a cut to its ignition as a burn length (user: no linking of ignition and cut,
+ * automatic or by hand). A cut is placed at a time or on an event like any reservation.
  *
  * Older plans (and stored player plans) may still chain one reservation to another. This
  * turns each such link into the clock time it actually acted at in a flight of the same
@@ -18,7 +19,7 @@ type Command = NonNullable<RoutePlan['engineCommands']>[number];
 /** The flight's fixed step: a reservation that follows another acts one step after it. */
 const STEP = 0.01;
 
-/** A cut that ends its engine's own ignition after a set length. */
+/** A cut that ends its engine's own ignition after a set length (older plans only). */
 export function isBurnLength(plan: RoutePlan, c: Command) {
   return (
     c.throttle === 0 &&
@@ -38,8 +39,7 @@ function linked(plan: RoutePlan) {
   const out: { id: string; owner: { time: number }; host: Host }[] = [];
   for (const c of plan.engineCommands ?? []) {
     const host = (c.burn ?? c) as Host;
-    if (host.ref && !isBurnLength(plan, c) && !atLaunchEnd(host))
-      out.push({ id: c.id, owner: c, host });
+    if (host.ref && !atLaunchEnd(host)) out.push({ id: c.id, owner: c, host });
   }
   for (const m of plan.impulses)
     if (m.ref && !atLaunchEnd(m as Host)) out.push({ id: m.id, owner: m, host: m as Host });
@@ -65,7 +65,7 @@ export function unchainPlan(stage: Stage, plan: RoutePlan): RoutePlan {
   // either is placed one step later, so it still comes after it.
   const stillTied = (ref: string) => {
     const c = plan.engineCommands?.find((x) => x.id === ref);
-    return !!c && (atLaunchEnd((c.burn ?? c) as Host) || isBurnLength(plan, c));
+    return !!c && atLaunchEnd((c.burn ?? c) as Host);
   };
   const lag = (ref: string) => ((ref === 'launch' && stage.rocket) || stillTied(ref) ? STEP : 0);
   for (const { id, owner, host } of linked(p)) {
@@ -97,10 +97,10 @@ export function unchainPlan(stage: Stage, plan: RoutePlan): RoutePlan {
     }
     host.ref = undefined;
   }
-  // A tied reservation's stored time (launch end, burn length) is only its place in the
+  // A reservation tied to the launch's end keeps its stored time only as its place in the
   // order: make it the moment it really acted, so the timeline order is the flight's.
   for (const c of p.engineCommands ?? [])
-    if ((atLaunchEnd((c.burn ?? c) as Host) || isBurnLength(p, c)) && fired[c.id] !== undefined)
+    if (atLaunchEnd((c.burn ?? c) as Host) && fired[c.id] !== undefined)
       c.time = Math.round(fired[c.id] * 1000) / 1000;
   return p;
 }

@@ -80,7 +80,7 @@
                 "operator": "gte",
                 "right": {
                   "kind": "constant",
-                  "value": 2.0
+                  "value": 2
                 }
               },
               {
@@ -135,7 +135,7 @@
       "dependsOn": [],
       "display": {
         "targetId": "aa587a6b-93c2-5f46-8330-60b157fb59e2",
-        "min": 2.0,
+        "min": 2,
         "max": 3.5
       }
     }
@@ -199,12 +199,9 @@
         },
         {
           "id": "a1",
-          "time": 0.61,
+          "time": 0.855,
           "actorId": "craft",
-          "throttle": 0,
-          "at": "after",
-          "ref": "a1b",
-          "delay": 0.255
+          "throttle": 0
         }
       ]
     }

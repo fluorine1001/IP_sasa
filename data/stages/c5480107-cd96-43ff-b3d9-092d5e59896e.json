@@ -922,12 +922,9 @@
         },
         {
           "id": "relight",
-          "time": 2.2,
+          "time": 5.683,
           "actorId": "craft",
-          "throttle": 0,
-          "at": "after",
-          "ref": "relightb",
-          "delay": 0.343
+          "throttle": 0
         },
         {
           "id": "release-0",

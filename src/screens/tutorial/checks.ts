@@ -51,8 +51,6 @@ export function planHas(feature: string, plan: RoutePlan, start: RoutePlan): boo
       return any(isIgnite);
     case 'stop':
       return any(isStop);
-    case 'stop-length':
-      return any((c) => isStop(c) && c.at === 'after' && !!c.ref && c.ref !== 'launch');
     case 'stop-speed':
       return any((c) => isStop(c) && c.at === 'speed');
     case 'stop-orbit':

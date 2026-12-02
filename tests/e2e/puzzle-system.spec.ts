@@ -69,15 +69,23 @@ test('new reservations act at their placed time and never rewire others', async 
   await page.locator('[data-close]').click();
   await setRange(page, '#timeline-time', '1.5');
   await page.locator('[data-tool="stop"]').click();
-  // A cut ends its ignition after a burn length: the pair is one burn.
-  // It shows only its length from that ignition; there is no other reservation to pick.
-  await expect(page.locator('#command-popover [data-edit="trigger-delay"]')).toHaveValue('0.5');
+  // A cut is not tied to its ignition (2026-12-02): it acts at its own placed time.
+  await expect(page.locator('#command-popover [data-time-readout]')).toHaveAttribute(
+    'data-time-readout',
+    '1.5',
+  );
+  await expect(page.locator('#command-popover [data-edit="trigger-delay"]')).toHaveCount(0);
+  await expect(page.locator('#command-popover [data-cut="time"]')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   await expect(page.locator('#command-popover select[data-pick="at"]')).toHaveCount(0);
   await page.locator('[data-close]').click();
   await setRange(page, '#timeline-time', '0.5');
   await page.locator('[data-tool="turn"]').click();
   await page.locator('[data-close]').click();
   // Adding the turn left the ignition as it was: still at its own time, linked to nothing.
+  // Moving the ignition does not move the cut.
   // (Its chip sits under the cut placed just after it, so it is opened by its id.)
   const ignition = page.locator(`[data-event="${light}"]`);
   await expect(ignition).toHaveAttribute('data-time', '1');

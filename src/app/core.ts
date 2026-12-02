@@ -47,7 +47,6 @@ export interface App {
   root: HTMLElement;
   settings: Settings;
   tutorials: Stage[];
-  loadTutorials?: (signal: AbortSignal) => Promise<Stage[]>;
   go: (name: ScreenName, args?: PlayArgs) => void;
   saveSettings: () => void;
   complete: (id: string) => void;

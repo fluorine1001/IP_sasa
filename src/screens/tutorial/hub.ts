@@ -89,14 +89,9 @@ export function tutorialsScreen(app: App): Screen {
       }),
     );
   }
+  // The course is the shipped lessons only. Tutorials published to the stage server used to
+  // be added after the screen opened, so the list grew from two to three (user, 2026-12-02).
   draw();
-  if (app.loadTutorials)
-    void app.loadTutorials(abort.signal).then((stages) => {
-      if (!abort.signal.aborted) {
-        app.tutorials = stages;
-        draw();
-      }
-    });
   return {
     frame: () => {
       const canvas = app.root.querySelector<HTMLCanvasElement>('canvas.space');

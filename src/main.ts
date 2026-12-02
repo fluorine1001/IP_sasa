@@ -89,7 +89,6 @@ const app: App = {
   root: document.querySelector('#app')!,
   settings,
   tutorials: tutorialCatalog,
-  loadTutorials: (signal) => liveCatalog(tutorialCatalog, signal, 'tutorial'),
   completed,
   saveSettings: () => {
     writeSaved('orbit-settings-v1', settings);

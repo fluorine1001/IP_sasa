@@ -10,7 +10,9 @@
 
 ### 설치 파일 만들기 (관리자)
 
-**Actions → Release game → Run workflow**에서 브랜치를 고르고 버전(예: 1.1.0)을 넣으면 GitHub가 Windows·Mac·Linux용 **게임 설치 파일**(제작소 제외)을 각각 빌드·점검해 릴리스 페이지에 올립니다. '초안으로 만들기'를 켜면 릴리스 페이지에서 Publish를 누를 때까지 공개되지 않습니다. 자기 운영체제용만 직접 만들려면 `npm run app:game`을 실행하고 `release-game/` 폴더를 봅니다. 게임판 점검은 `npm run check:game`입니다.
+**Actions → Release game → Run workflow**에서 브랜치를 고르고 버전(예: 1.1.0)을 넣으면 GitHub가 Windows·Mac·Linux용 **게임 설치 파일**(제작소 제외)을 각각 빌드·점검해 릴리스 페이지에 올립니다. '초안으로 만들기'를 켜면 릴리스 페이지에서 Publish를 누를 때까지 공개되지 않습니다. 자기 운영체제용만 직접 만들려면 `npm run app:game`을 실행하고 `release-game/` 폴더를 봅니다. 게임판 점검은 `npm run check:game`입니다. GitHub의 Actions 목록에는 main에 있는 파일 기준의 이름이 보이므로, main이 갱신되기 전에는 같은 워크플로가 "Release app"으로 보일 수 있습니다. 브랜치를 고르면 그 브랜치의 게임판 빌드가 실행됩니다.
+
+앱 아이콘(`desktop/icon.png`, `desktop/icon.ico`)은 게임 그림 코드로 그립니다. 그림을 바꾸려면 `scripts/app-icon/draw.ts`를 고치고 `node scripts/app-icon/render.mjs`를 실행합니다.
 
 제작소는 설치 파일에 들어 있지 않고 웹(https://ip-sasa-workshop.onrender.com/editor.html)에서 엽니다. 제작소까지 담은 개발용 앱은 `npm run app:package`(`release/`)로 만들 수 있습니다.
 

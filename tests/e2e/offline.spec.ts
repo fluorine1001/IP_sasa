@@ -31,6 +31,11 @@ test('단일 HTML은 서버·네트워크 없이 플레이·예약·비행·다�
         parseStage(JSON.parse(await readFile(path.join('data/stages', file), 'utf8'))),
       ),
   );
+  // The stage files carry solution plans; the bundle must ship every stage with none.
+  // (Command ids are short names like 'p1' now, so look for non-empty plan lists instead.)
+  expect(stages.some((stage) => stage.referencePlans.length > 0)).toBe(true);
+  expect(html).toContain('referencePlans:[]');
+  expect(html).not.toMatch(/referencePlans:\s*\[\s*[^\]\s]/);
   const proofIds = stages
     .flatMap((stage) =>
       stage.referencePlans.flatMap((plan) =>
@@ -40,7 +45,6 @@ test('단일 HTML은 서버·네트워크 없이 플레이·예약·비행·다�
       ),
     )
     .filter((id) => /^[0-9a-f-]{36}$/i.test(id));
-  expect(proofIds.length).toBeGreaterThan(0);
   for (const id of proofIds) expect(html).not.toContain(id);
   await page.goto(pathToFileURL(file).href + '?editor=1');
   await expect(page.locator('#start')).toBeVisible();

@@ -6,4 +6,6 @@ export type FlightSession = {
   plan?: RoutePlan;
   trials: Trial[];
   changed?: () => void;
+  /** When this came from a saved mission (Ctrl+S), the time it was saved. */
+  savedAt?: number;
 };

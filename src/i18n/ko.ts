@@ -35,6 +35,9 @@ export const ko = {
   'pause.resume': '계속',
   'pause.briefing': '임무 브리핑',
   'pause.settings': '설정',
+  'pause.save': '진행 저장 (Ctrl+S)',
+  'pause.fresh': '저장 지우고 처음부터',
+  'pause.freshConfirm': '한 번 더 누르면 처음부터 시작',
   'pause.keys': '조작키',
   'pause.exit': '임무 나가기',
 } as const;

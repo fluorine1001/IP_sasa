@@ -1,3 +1,4 @@
+import { savedMissionIds } from './flight/saves';
 import { medalBadge } from '../ui/figures';
 import {
   backdrop,
@@ -49,6 +50,20 @@ export function stagesScreen(app: App): Screen {
   let selected = readSaved<string>('orbit-chapter-v1', 'departure');
   const resume = continueRequest.pending ? nextMission(app) : undefined;
   if (resume) selected = chapterOf(resume).id;
+  // Missions with saved progress (Ctrl+S in a mission) say so on their card.
+  let saved = new Set<string>();
+  const markSaved = () => {
+    for (const card of app.root.querySelectorAll<HTMLElement>('.stage-card[data-stage]'))
+      if (saved.has(card.dataset.stage!) && !card.querySelector('.stage-saved'))
+        card
+          .querySelector('.stage-top')
+          ?.insertAdjacentHTML('beforeend', '<span class="stage-saved">저장됨</span>');
+  };
+  void savedMissionIds().then((ids) => {
+    if (abort.signal.aborted) return;
+    saved = ids;
+    markSaved();
+  });
   function draw() {
     const chapters = campaignChapters(available, app.completed);
     // The embedded catalog may arrive before a user's server-only chapter.
@@ -85,6 +100,7 @@ export function stagesScreen(app: App): Screen {
       <section class="cs-plate">${chapters.map((c) => `<div class="chapter-missions" ${c.id !== visibleChapter ? 'hidden' : ''} style="--chapter-accent:${c.color}"><h2 class="cs-sub">${escape(c.title)}</h2><p class="chapter-about">${escape(c.subtitle)}</p><div class="stage-grid mission-route">${c.stages.map(missionCard).join('')}</div><p class="medal-legend"><span>${medalBadge('success', true, 22)}성공</span><span>${medalBadge('budget', true, 22)}연료 90% 이하</span><span>${medalBadge('clean', true, 22)}하중 한계 미만</span></p></div>`).join('')}
       ${!chapters.length ? '<p class="cs-note">공개된 임무가 아직 없습니다.</p>' : ''}</section></div></main>`;
     controls(app.root, { back: () => app.go('title') }, abort.signal);
+    markSaved();
     app.root.querySelectorAll<HTMLButtonElement>('[data-chapter]').forEach((b) =>
       b.addEventListener(
         'click',

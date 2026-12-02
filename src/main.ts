@@ -16,6 +16,7 @@ import { helpScreen } from './screens/tutorial/screen.ts';
 import { settingsScreen } from './screens/settings/screen.ts';
 import { stagesScreen } from './screens/stages.ts';
 import { tutorialsScreen } from './screens/tutorial/hub.ts';
+import { loadMission } from './screens/flight/saves';
 import { playScreen } from './screens/flight/screen.ts';
 import { tutorialCatalog } from './stages/catalog.ts';
 import { liveCatalog } from './stages/live-catalog';
@@ -121,7 +122,19 @@ const app: App = {
               ? stagesScreen(app)
               : name === 'tutorials'
                 ? tutorialsScreen(app)
-                : playScreen(app, args!);
+                : args!.tutorial || args!.onReturn
+                  ? playScreen(app, args!)
+                  : undefined;
+    // A mission opens from its save (Ctrl+S in the mission), if it has one.
+    if (name === 'play' && !args!.tutorial && !args!.onReturn)
+      void loadMission(args!.stage.id).then((save) => {
+        if (token !== navigation) return;
+        screen = playScreen(
+          app,
+          args!,
+          save ? { plan: save.plan, trials: save.trials, savedAt: save.savedAt } : undefined,
+        );
+      });
   },
 };
 let focused = document.hasFocus();

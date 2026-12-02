@@ -291,6 +291,7 @@ const keys: HelpPage = {
         ['<kbd>Esc</kbd>', '일시정지 메뉴'],
         ['<kbd>1</kbd> <kbd>4</kbd>', '1배속 · 4배속'],
         ['<kbd>Delete</kbd>', '고른 예약 지우기'],
+        ['<kbd>Ctrl</kbd> <kbd>S</kbd>', '진행 저장: 계획과 비행 기록을 저장해 다음에 이어서'],
         ['<kbd>←</kbd> <kbd>→</kbd>', '고른 예약 0.05초씩 옮기기, Shift를 누르면 1초씩'],
       ],
     ],

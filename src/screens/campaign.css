@@ -285,6 +285,16 @@
     font-variant-numeric: tabular-nums;
     text-shadow: 0 0 8px #6fdc5a66;
   }
+  /* A mission with saved progress (Ctrl+S). */
+  body.game-ui .campaign.cs-sheet .stage-saved {
+    margin-left: auto;
+    padding: 1px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--lamp, #a8e05c);
+    color: var(--lamp, #a8e05c);
+    font-size: var(--fs-1);
+    font-weight: 800;
+  }
   body.game-ui .campaign.cs-sheet .stage-next {
     position: static;
     padding: 1px 10px;

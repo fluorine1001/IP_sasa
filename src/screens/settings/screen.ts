@@ -65,6 +65,7 @@ const KEYS: [string, string][] = [
   ['<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Z</kbd>', '계획 다시 하기'],
   ['<kbd>←</kbd> <kbd>→</kbd>', '고른 예약 옮기기 (Shift: 1초씩)'],
   ['<kbd>Delete</kbd>', '고른 예약 지우기'],
+  ['<kbd>Ctrl</kbd> <kbd>S</kbd>', '진행 저장 (다음에 이 임무를 열면 이어서)'],
   ['<kbd>C</kbd>', '시점 바꾸기 (본체 → 분리체 → 자유)'],
   ['<kbd>H</kbd>', '패널 모두 접기 · 펴기'],
   ['<kbd>1</kbd> · <kbd>4</kbd>', '1배속 · 4배속'],

@@ -102,6 +102,7 @@ import { conicOf, type Conic } from '../../world/conic';
 import type { OrbitSketch } from '../../render/orbit-overlay';
 import { uid } from '../../stages/factory.ts';
 import type { FlightSession } from './session';
+import { clearMission, saveMission } from './saves';
 import { unchainPlan } from '../../stages/unchain';
 import { chainTime } from '../../world/chain';
 import { eventsFromFrames, type FlightEvent } from '../../world/flight-events';
@@ -110,6 +111,11 @@ export function playScreen(app: App, args: PlayArgs, session?: FlightSession): S
   app.root.dataset.training = String(!!args.tutorial && !!stage.tutorial);
   const design = learningDesign(stage);
   const trials: Trial[] = session?.trials ?? [];
+  /** Ordinary missions save their progress; tutorials and the editor's test flights do not. */
+  const saveable = !args.tutorial && !args.onReturn;
+  let savedAt = session?.savedAt;
+  const clockText = (ms: number | undefined) =>
+    ms ? new Date(ms).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) : '';
   const seenCues = new Set<string>();
   const missedGoals = new Set<string>();
   const flightClock = new FrameClock();
@@ -1050,7 +1056,7 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight with-label')}
   el('goal-close').onclick = () => goalDialog.close();
   app.root.insertAdjacentHTML(
     'beforeend',
-    `<dialog id="pause-menu" class="ui-dialog ui-panel pause-menu" aria-label="${t('pause.title')}"><h2 class="ui-h2">${t('pause.title')}</h2><div class="pause-actions"><button id="pause-resume" class="ui-btn primary lg">${t('pause.resume')}</button><button id="pause-briefing" class="ui-btn">${t('pause.briefing')}</button><button id="pause-settings" class="ui-btn">${t('pause.settings')}</button><button id="pause-exit" class="ui-btn">${t('pause.exit')}</button></div><label class="pause-row"><span>${t('settings.master')}</span><input id="pause-volume" type="range" min="0" max="1" step=".05" value="${app.settings.volume}"></label><label class="pause-row"><span>${t('settings.orbitTool')}</span><input id="pause-orbit" type="checkbox" ${app.settings.orbitTool ? 'checked' : ''}></label><h3 class="ui-h3">${t('pause.keys')}</h3><dl class="pause-keys"><dt><kbd>Space</kbd></dt><dd>발사 · 일시정지</dd><dt><kbd>R</kbd></dt><dd>다시 발사</dd><dt><kbd>E</kbd></dt><dd>끝까지 바로 비행</dd><dt><kbd>Ctrl</kbd> <kbd>Z</kbd></dt><dd>계획 되돌리기</dd><dt><kbd>Delete</kbd></dt><dd>고른 예약 지우기</dd><dt><kbd>C</kbd></dt><dd>시점 바꾸기 (본체 → 분리체 → 자유)</dd><dt><kbd>H</kbd></dt><dd>패널 모두 접기 · 펴기</dd><dt><kbd>1</kbd> <kbd>4</kbd></dt><dd>1배속 · 4배속</dd><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · 휠</dt><dd>지도 이동 · 확대</dd><dt><kbd>Esc</kbd></dt><dd>이 메뉴</dd></dl></dialog><dialog id="settings-dialog" class="flight-settings" aria-label="${t('pause.settings')}"></dialog>`,
+    `<dialog id="pause-menu" class="ui-dialog ui-panel pause-menu" aria-label="${t('pause.title')}"><h2 class="ui-h2">${t('pause.title')}</h2><div class="pause-actions"><button id="pause-resume" class="ui-btn primary lg">${t('pause.resume')}</button><button id="pause-briefing" class="ui-btn">${t('pause.briefing')}</button><button id="pause-settings" class="ui-btn">${t('pause.settings')}</button>${saveable ? `<button id="pause-save" class="ui-btn">${t('pause.save')}</button><button id="pause-fresh" class="ui-btn"${session?.savedAt ? '' : ' hidden'}>${t('pause.fresh')}</button>` : ''}<button id="pause-exit" class="ui-btn">${t('pause.exit')}</button></div><label class="pause-row"><span>${t('settings.master')}</span><input id="pause-volume" type="range" min="0" max="1" step=".05" value="${app.settings.volume}"></label><label class="pause-row"><span>${t('settings.orbitTool')}</span><input id="pause-orbit" type="checkbox" ${app.settings.orbitTool ? 'checked' : ''}></label><h3 class="ui-h3">${t('pause.keys')}</h3><dl class="pause-keys"><dt><kbd>Space</kbd></dt><dd>발사 · 일시정지</dd><dt><kbd>R</kbd></dt><dd>다시 발사</dd><dt><kbd>E</kbd></dt><dd>끝까지 바로 비행</dd><dt><kbd>Ctrl</kbd> <kbd>Z</kbd></dt><dd>계획 되돌리기</dd><dt><kbd>Delete</kbd></dt><dd>고른 예약 지우기</dd><dt><kbd>Ctrl</kbd> <kbd>S</kbd></dt><dd>진행 저장</dd><dt><kbd>C</kbd></dt><dd>시점 바꾸기 (본체 → 분리체 → 자유)</dd><dt><kbd>H</kbd></dt><dd>패널 모두 접기 · 펴기</dd><dt><kbd>1</kbd> <kbd>4</kbd></dt><dd>1배속 · 4배속</dd><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · 휠</dt><dd>지도 이동 · 확대</dd><dt><kbd>Esc</kbd></dt><dd>이 메뉴</dd></dl></dialog><dialog id="settings-dialog" class="flight-settings" aria-label="${t('pause.settings')}"></dialog>`,
   );
   const pauseMenu = el('pause-menu') as HTMLDialogElement;
   function openPause() {
@@ -1084,6 +1090,46 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight with-label')}
     settingsSheet = settingsScreen(app, { host: settingsDialog, back: closeSettings });
     settingsDialog.showModal();
   };
+  // Saving progress (user, 2026-12-02): Ctrl+S or the pause menu stores the plan and every
+  // flight on record for this mission; it opens from that save next time.
+  async function saveProgress() {
+    if (!saveable) return;
+    const ok = await saveMission({
+      stageId: stage.id,
+      plan: structuredClone(plan),
+      trials,
+      savedAt: Date.now(),
+    });
+    if (ok) {
+      savedAt = Date.now();
+      const fresh = app.root.querySelector<HTMLElement>('#pause-fresh');
+      if (fresh) fresh.hidden = false;
+    }
+    callout(ok ? `진행 저장 · ${clockText(savedAt)}` : '저장하지 못함', ok ? 'info' : 'warn');
+  }
+  if (saveable) {
+    el('pause-save').onclick = () => void saveProgress();
+    const fresh = el('pause-fresh') as HTMLButtonElement;
+    fresh.onclick = () => {
+      if (fresh.dataset.confirm !== '1') {
+        fresh.dataset.confirm = '1';
+        fresh.textContent = t('pause.freshConfirm');
+        return;
+      }
+      void clearMission(stage.id).then(() => app.go('play', args));
+    };
+  }
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      if (!(e.ctrlKey || e.metaKey) || e.code !== 'KeyS' || e.altKey) return;
+      e.preventDefault();
+      if (!e.repeat) void saveProgress();
+    },
+    { signal },
+  );
+  if (session?.savedAt)
+    queueMicrotask(() => callout(`저장한 진행 불러옴 · ${clockText(session.savedAt!)}`));
   settingsDialog.addEventListener('cancel', (e) => {
     e.preventDefault();
     closeSettings();

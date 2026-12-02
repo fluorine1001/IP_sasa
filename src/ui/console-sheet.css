@@ -289,18 +289,109 @@
   }
 }
 @layer components {
-  /* 비행 안내서: one picture per subject, above its rows (2026-12-02). */
+  /* 비행 안내서 (2026-12-02): a lead, a wide picture where it helps, numbered cards that pair
+     a picture with its explanation, and a box of things worth knowing. */
+  body.game-ui .help-sheet .help-lead {
+    margin: 2px 4px 14px;
+    color: var(--k-text);
+    font-size: var(--fs-2);
+    line-height: 1.6;
+  }
+  body.game-ui .help-sheet .help-lead b,
+  body.game-ui .help-sheet .help-card p b,
+  body.game-ui .help-sheet .help-tips b {
+    color: var(--amber-200, #ffd98a);
+    font-weight: 400;
+  }
   body.game-ui .help-sheet .help-figure-box {
-    margin: 4px 0 10px;
-    padding: 12px 14px;
+    margin: 0;
+    padding: 10px 12px;
     background: #ffffff08;
     border: 2px solid #0000004d;
     border-radius: 8px;
   }
+  body.game-ui .help-sheet .help-wide {
+    margin: 0 0 14px;
+  }
   body.game-ui .help-sheet .help-figure {
     display: block;
     width: 100%;
-    max-height: 250px;
     font-family: inherit;
+  }
+  body.game-ui .help-sheet .help-wide .help-figure {
+    max-height: 250px;
+  }
+  body.game-ui .help-sheet .help-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+    gap: 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  /* Three medals side by side. */
+  body.game-ui .help-sheet .help-page-medal .help-cards {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  }
+  body.game-ui .help-sheet .help-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px;
+    background: #ffffff05;
+    border: 2px solid #0000004d;
+    border-radius: 10px;
+  }
+  body.game-ui .help-sheet .help-card h3 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 2px 2px 0;
+    font-size: var(--fs-3);
+    font-weight: 400;
+    color: var(--k-text);
+  }
+  body.game-ui .help-sheet .help-no {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--amber-200, #ffd98a);
+    color: #0f1114;
+    font-size: var(--fs-1);
+  }
+  body.game-ui .help-sheet .help-card p {
+    margin: 0 2px 2px;
+    color: var(--cs-dim);
+    font-size: var(--fs-1);
+    line-height: 1.6;
+  }
+  body.game-ui .help-sheet .help-tips {
+    margin: 16px 0 4px;
+    padding: 12px 16px;
+    border-left: 4px solid var(--amber-200, #ffd98a);
+    border-radius: 6px;
+    background: #ffd98a10;
+    font-size: var(--fs-1);
+    line-height: 1.6;
+  }
+  body.game-ui .help-sheet .help-tips > b {
+    display: block;
+    margin-bottom: 4px;
+    font-size: var(--fs-2);
+  }
+  body.game-ui .help-sheet .help-tips ul {
+    margin: 0;
+    padding-left: 1.2em;
+    color: var(--cs-dim);
+  }
+  body.game-ui .help-sheet .help-tips li + li {
+    margin-top: 4px;
+  }
+  body.game-ui .help-sheet .help-tips kbd {
+    margin: 0 2px;
+    padding: 1px 6px;
   }
 }

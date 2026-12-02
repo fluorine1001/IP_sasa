@@ -4,7 +4,7 @@
 // match the numbered rows under it.
 import { medalBadge } from '../../ui/figures';
 
-const C = {
+export const C = {
   ignite: 'var(--cmd-ignite, #ef8a3c)',
   stop: 'var(--cmd-stop, #a3abab)',
   turn: 'var(--cmd-turn, #3fb8a6)',
@@ -19,9 +19,9 @@ const C = {
   track: '#2a2f36',
 };
 
-const svg = (w: number, h: number, body: string, label: string) =>
+export const svg = (w: number, h: number, body: string, label: string) =>
   `<svg class="help-figure" viewBox="0 0 ${w} ${h}" role="img" aria-label="${label}">${body}</svg>`;
-const text = (
+export const text = (
   x: number,
   y: number,
   s: string,
@@ -29,15 +29,22 @@ const text = (
 ) =>
   `<text x="${x}" y="${y}" font-size="${o.size ?? 14}" fill="${o.fill ?? C.text}" text-anchor="${o.anchor ?? 'start'}">${s}</text>`;
 /** A numbered mark matching a row of the manual. */
-const mark = (x: number, y: number, n: number) =>
+export const mark = (x: number, y: number, n: number) =>
   `<g><circle cx="${x}" cy="${y}" r="11" fill="${C.amber}" stroke="${C.ink}" stroke-width="2"/>${text(x, y + 5, String(n), { size: 13, fill: C.ink, anchor: 'middle' })}</g>`;
 /** A timeline chip: a coloured tab with a stem down to its time. */
-const chip = (x: number, y: number, w: number, color: string, label: string, stemTo?: number) =>
+export const chip = (
+  x: number,
+  y: number,
+  w: number,
+  color: string,
+  label: string,
+  stemTo?: number,
+) =>
   `<g>${stemTo === undefined ? '' : `<line x1="${x}" y1="${y + 22}" x2="${x}" y2="${stemTo}" stroke="${color}" stroke-width="2"/>`}<rect x="${x}" y="${y}" width="${w}" height="22" rx="5" fill="${color}" stroke="${C.ink}" stroke-width="2"/>${text(x + 8, y + 16, label, { size: 13, fill: C.ink })}</g>`;
-const arrowHead = (id: string, color: string) =>
+export const arrowHead = (id: string, color: string) =>
   `<marker id="${id}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${color}"/></marker>`;
 /** A ruler of seconds along a track. */
-function ruler(x0: number, x1: number, y: number, seconds: number) {
+export function ruler(x0: number, x1: number, y: number, seconds: number) {
   const step = (x1 - x0) / seconds;
   let out = `<rect x="${x0}" y="${y}" width="${x1 - x0}" height="64" rx="6" fill="${C.track}"/>`;
   for (let s = 0; s <= seconds; s++) {
@@ -106,7 +113,7 @@ function orderFigure() {
   );
 }
 
-const rocket = (
+export const rocket = (
   x: number,
   y: number,
   o: { upperFlame?: boolean; lower?: boolean; lowerFlame?: boolean; lowerFall?: boolean },

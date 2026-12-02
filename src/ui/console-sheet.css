@@ -288,3 +288,19 @@
     }
   }
 }
+@layer components {
+  /* 비행 안내서: one picture per subject, above its rows (2026-12-02). */
+  body.game-ui .help-sheet .help-figure-box {
+    margin: 4px 0 10px;
+    padding: 12px 14px;
+    background: #ffffff08;
+    border: 2px solid #0000004d;
+    border-radius: 8px;
+  }
+  body.game-ui .help-sheet .help-figure {
+    display: block;
+    width: 100%;
+    max-height: 250px;
+    font-family: inherit;
+  }
+}

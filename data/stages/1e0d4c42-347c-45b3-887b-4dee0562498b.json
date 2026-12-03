@@ -138,29 +138,53 @@
   },
   "referencePlans": [
     {
-      "impulses": [],
       "launch": {
         "x": 0,
         "y": 0
       },
+      "impulses": [],
+      "deployments": [],
       "engineCommands": [
         {
           "id": "p0",
           "time": 0,
           "actorId": "craft",
-          "rotate": -90
+          "rotate": -93
         },
         {
           "id": "p1b",
-          "time": 0.5,
+          "time": 1,
           "actorId": "craft",
-          "throttle": 1
+          "throttle": 0.25
         },
         {
           "id": "p1",
-          "time": 0.628,
+          "time": 1.01,
           "actorId": "craft",
-          "throttle": 0
+          "throttle": 0,
+          "at": "peri-height",
+          "altitude": 1.25
+        },
+        {
+          "id": "p2a",
+          "time": 45,
+          "actorId": "craft",
+          "rotate": 179
+        },
+        {
+          "id": "p2b",
+          "time": 45.9,
+          "actorId": "craft",
+          "throttle": 0.25,
+          "at": "apoapsis"
+        },
+        {
+          "id": "p2",
+          "time": 45.9,
+          "actorId": "craft",
+          "throttle": 0,
+          "at": "peri-height",
+          "altitude": 1.75
         }
       ]
     }

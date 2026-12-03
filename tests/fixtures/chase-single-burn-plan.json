@@ -1,0 +1,27 @@
+{
+  "impulses": [],
+  "launch": {
+    "x": 0,
+    "y": 0
+  },
+  "engineCommands": [
+    {
+      "id": "p0",
+      "time": 0,
+      "actorId": "craft",
+      "rotate": -90
+    },
+    {
+      "id": "p1b",
+      "time": 0.5,
+      "actorId": "craft",
+      "throttle": 1
+    },
+    {
+      "id": "p1",
+      "time": 0.628,
+      "actorId": "craft",
+      "throttle": 0
+    }
+  ]
+}

@@ -50,14 +50,22 @@ for (const stage of stages)
       let checked = 0;
       for (const entry of entries) {
         // Its cut: tied to the light by `ref`, or (a speed / orbit-height cut) the next one.
+        // A cut may sit before its ignition on the timeline (it watches that burn once lit),
+        // so the next one is the first cut that actually fired after this change did.
+        const lit = run.firedAt?.[entry.change.id];
+        const actor = plan.engineCommands?.find((x) => x.id === entry.change.id)?.actorId;
         const cut =
           plan.engineCommands?.find((c) => c.ref === entry.change.id && c.throttle === 0) ??
-          plan.engineCommands?.find(
-            (c) =>
-              c.throttle === 0 &&
-              c.at !== 'after' &&
-              c.time > (plan.engineCommands?.find((x) => x.id === entry.change.id)?.time ?? 0),
-          );
+          plan.engineCommands
+            ?.filter(
+              (c) =>
+                c.throttle === 0 &&
+                c.at !== 'after' &&
+                c.actorId === actor &&
+                lit !== undefined &&
+                (run.firedAt?.[c.id] ?? -1) >= lit,
+            )
+            .sort((a, b) => run.firedAt![a.id]! - run.firedAt![b.id]!)[0];
         const done = run.firedAt?.[cut?.id ?? entry.change.id];
         if (done === undefined) continue;
         const actual = at(done)!;

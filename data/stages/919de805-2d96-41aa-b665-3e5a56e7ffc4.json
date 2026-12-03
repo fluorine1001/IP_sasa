@@ -152,25 +152,20 @@
   },
   "referencePlans": [
     {
-      "impulses": [],
       "launch": {
         "x": 0,
         "y": 0
       },
+      "impulses": [],
+      "deployments": [],
       "engineCommands": [
-        {
-          "id": "brakea",
-          "time": 0,
-          "actorId": "craft",
-          "rotate": 0
-        },
         {
           "id": "brakeb",
           "time": 0,
           "actorId": "craft",
           "throttle": 1,
           "at": "altitude",
-          "altitude": 0.09
+          "altitude": 0.1
         },
         {
           "id": "brake",
@@ -178,7 +173,7 @@
           "actorId": "craft",
           "throttle": 0,
           "at": "speed",
-          "altitude": 0.008627,
+          "altitude": 0.04,
           "body": "aa587a6b-93c2-5f46-8330-60b157fb59e2"
         }
       ]

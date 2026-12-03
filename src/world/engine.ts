@@ -476,8 +476,13 @@ function outOfReach(run: Run, armed: ArmedCommand, now: TriggerReading) {
     b = watched(at, now),
     v = armed.trigger.altitude ?? 0;
   if (a === undefined || b === undefined) return false;
+  const toward = (b - a) * (v - b);
+  // Only a burn that has been bringing the height closer can fall short of it: a burn that
+  // never moved it toward the set height (the launch climb under a near-point cut-off placed
+  // early) is not the burn this cut-off is for.
+  if (toward > 1e-9) armed.closing = true;
   // Moving away from the set height, which is still ahead of it.
-  return (b - a) * (v - b) < -1e-9;
+  return !!armed.closing && toward < -1e-9;
 }
 function fireArmedCommands(run: Run, stage: Stage) {
   if (!run.armedCommands?.length) return true;
@@ -519,6 +524,7 @@ function fireArmedCommands(run: Run, stage: Stage) {
     const engine = actor.rocket as { throttle?: number } | undefined;
     if (watchesBurn && !((engine?.throttle ?? 0) > 0)) {
       armed.prev = armed.last = undefined;
+      armed.closing = false;
       continue;
     }
     const fired =

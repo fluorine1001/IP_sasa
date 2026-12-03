@@ -772,7 +772,7 @@
                           "args": [
                             {
                               "kind": "constant",
-                              "value": 1e-6
+                              "value": 0.000001
                             },
                             {
                               "kind": "calculate",
@@ -898,40 +898,50 @@
   "referencePlans": [
     {
       "impulses": [],
+      "deployments": [],
       "launch": {
-        "x": 0.9249999999999999,
+        "x": 0.91,
         "y": 0
       },
-      "launchDv": 0.3483,
       "engineCommands": [
         {
-          "id": "relighta",
-          "time": 1.45,
+          "id": "cA",
+          "time": 0.05,
           "actorId": "craft",
-          "rotate": 93
+          "throttle": 0,
+          "at": "apo-height",
+          "altitude": 1.15
+        },
+        {
+          "id": "relighta",
+          "time": 2,
+          "actorId": "craft",
+          "rotate": 92
         },
         {
           "id": "relightb",
-          "time": 2.2,
+          "time": 2,
           "actorId": "craft",
           "throttle": 1,
           "at": "apoapsis"
         },
         {
           "id": "relight",
-          "time": 5.683,
+          "time": 2,
           "actorId": "craft",
-          "throttle": 0
+          "throttle": 0,
+          "at": "peri-height",
+          "altitude": 0.85
         },
         {
           "id": "release-0",
-          "time": 20,
+          "time": 19,
           "actorId": "craft",
           "releasePayload": "a81f4aea-3e17-535b-8e21-fc495fc53fe5"
         },
         {
           "id": "release-1",
-          "time": 20,
+          "time": 19,
           "actorId": "craft",
           "releasePayload": "8bffd6ca-ab92-5996-8bd8-2f1700f9f799"
         }

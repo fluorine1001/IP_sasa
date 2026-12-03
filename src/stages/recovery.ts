@@ -99,6 +99,30 @@ export function laterKnobs(plan: RoutePlan): LaterKnob[] {
         value: c.altitude,
         set: (p, v) => at((x) => (x.altitude = v))(p),
       });
+    // A turn set from where the nose points (the play model since 2026-12-02): the dial.
+    if (c.rotate !== undefined)
+      out.push({
+        key: `${c.id}.rotate`,
+        label: `${c.id} 회전`,
+        step: 2,
+        fine: 0.5,
+        min: -180,
+        max: 180,
+        value: c.rotate,
+        set: (p, v) => at((x) => (x.rotate = Math.round(v * 2) / 2))(p),
+      });
+    // A chip that waits for a target to be this far ahead.
+    if (c.at === 'phase' && c.atAngle !== undefined)
+      out.push({
+        key: `${c.id}.phase`,
+        label: `${c.id} 목표 각도`,
+        step: 2,
+        fine: 0.5,
+        min: -180,
+        max: 180,
+        value: c.atAngle,
+        set: (p, v) => at((x) => (x.atAngle = Math.round(v * 2) / 2))(p),
+      });
     const h = c.heading ?? c.burn?.heading;
     if (h && h.frame !== 'match')
       out.push({
@@ -137,6 +161,17 @@ export function laterKnobs(plan: RoutePlan): LaterKnob[] {
         max: 1e9,
         value: size,
         set: (p, v) => (p.impulses[i].magnitude = Math.round(v * 1000) / 1000),
+      });
+    if (m.rotate !== undefined)
+      out.push({
+        key: `${m.id}.rotate`,
+        label: `${m.id} 회전`,
+        step: 2,
+        fine: 0.5,
+        min: -180,
+        max: 180,
+        value: m.rotate,
+        set: (p, v) => (p.impulses[i].rotate = Math.round(v * 2) / 2),
       });
     if (m.heading && m.heading.frame !== 'match')
       out.push({
@@ -491,7 +526,11 @@ export function steer(
 
 /** The early inputs themselves, retuned in human steps: 1% of a size's range, 2° of an angle. */
 export function earlyAsKnobs(stage: Stage, plan: RoutePlan): LaterKnob[] {
-  return earlyKnobs(stage, plan).map((k) => ({
+  // A rocket that starts in flight with its engine off: nobody lights it by accident.
+  const knobs = earlyKnobs(stage, plan).filter(
+    (k) => !(k.key === 'launch.power' && stage.rocket && k.value === 0),
+  );
+  return knobs.map((k) => ({
     key: k.key,
     label: k.label,
     // A drag moves 2° or 1% of the range deliberately; "−/+" then refine by 0.5° or 0.2%.

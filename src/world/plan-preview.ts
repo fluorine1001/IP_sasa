@@ -117,6 +117,12 @@ function enginePairs(
     fuel[part] -= spent;
     return parts[part].exhaustSpeed * Math.log(before / Math.max(1e-12, before - spent));
   };
+  // A cut-off on a speed or an orbit height watches whichever burn of the craft is lit, even
+  // one that starts after the cut's place on the timeline (engine.ts fireArmedCommands);
+  // each cut ends one burn. Pairing follows the same rule, so the map shows what will fly.
+  const used = new Set<string>();
+  const event = (x: (typeof order)[number]) =>
+    x.at === 'speed' || x.at === 'apo-height' || x.at === 'peri-height';
   // The launch: its Δv when set, otherwise its stage burned until the first cut or empty.
   const power = Math.min(1, launchFraction(stage!, plan));
   if (power > 0) {
@@ -124,8 +130,15 @@ function enginePairs(
     if (plan.launchDv !== undefined)
       burn(0, mass() * (1 - Math.exp(-plan.launchDv / p.exhaustSpeed)));
     else {
-      const firstCut = order.find((c) => c.throttle === 0);
-      const seconds = firstCut ? Math.max(0, firstCut.time) : Infinity;
+      const firstCut = order.find((c) => c.throttle === 0 && c.at !== 'after');
+      if (firstCut) used.add(firstCut.id);
+      // An event cut ends the launch burn when its value is reached: the recorded time of
+      // the last flight when there is one, else the stage burns out.
+      const seconds = !firstCut
+        ? Infinity
+        : event(firstCut)
+          ? (fired?.[firstCut.id] ?? Infinity)
+          : Math.max(0, firstCut.time);
       burn(0, ((p.thrust * power) / p.exhaustSpeed) * seconds);
     }
   }
@@ -145,8 +158,15 @@ function enginePairs(
     lights++;
     const cut =
       craft.find((x) => x.throttle === 0 && x.at === 'after' && x.ref === light.id) ??
-      order.find((x) => x.throttle === 0 && x.time > light.time && x.at !== 'after');
+      order.find(
+        (x) =>
+          x.throttle === 0 &&
+          x.at !== 'after' &&
+          !used.has(x.id) &&
+          (event(x) || x.time > light.time),
+      );
     if (!cut) continue;
+    used.add(cut.id);
     // A speed cut-off: burn until the speed reaches its value (capped by the fuel).
     const untilSpeed =
       cut.at === 'speed'

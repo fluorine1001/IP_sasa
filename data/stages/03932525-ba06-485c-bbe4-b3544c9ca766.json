@@ -3,7 +3,7 @@
   "id": "03932525-ba06-485c-bbe4-b3544c9ca766",
   "order": 22,
   "title": "처음 올라가기",
-  "description": "로켓을 곧게 올려 표시된 높이 띠에 3초 동안 머무르세요.",
+  "description": "로켓을 곧게 올려 표시된 높이 띠에 2초 동안 머무르세요.",
   "theme": "frontier",
   "bodies": [
     {
@@ -25,7 +25,7 @@
   "goals": [
     {
       "id": "8ea46fda-c257-4709-bf48-12f69916339d",
-      "title": "높이 띠 안에서 3초 머무르기",
+      "title": "높이 띠 안에서 2초 머무르기",
       "position": {
         "x": 3,
         "y": 0
@@ -35,7 +35,7 @@
       "dependsOn": [],
       "condition": {
         "kind": "hold",
-        "duration": 3,
+        "duration": 2,
         "child": {
           "kind": "all",
           "children": [
@@ -49,7 +49,7 @@
               "operator": "gte",
               "right": {
                 "kind": "constant",
-                "value": 1
+                "value": 0.9
               }
             },
             {
@@ -62,7 +62,7 @@
               "operator": "lte",
               "right": {
                 "kind": "constant",
-                "value": 1.6
+                "value": 1.8
               }
             }
           ]
@@ -70,8 +70,8 @@
       },
       "display": {
         "targetId": "ffe05052-9a08-42d7-9aa3-c856825202f3",
-        "min": 1.8,
-        "max": 2.4000000000000004
+        "min": 1.7,
+        "max": 2.6
       }
     }
   ],
@@ -114,7 +114,7 @@
         "x": 1,
         "y": 0
       },
-      "launchDv": 0.46,
+      "launchDv": 0.54,
       "engineCommands": []
     }
   ],

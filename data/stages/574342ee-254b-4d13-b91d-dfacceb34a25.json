@@ -152,21 +152,22 @@
   },
   "referencePlans": [
     {
-      "impulses": [],
       "launch": {
         "x": 0,
         "y": 0
       },
+      "impulses": [],
+      "deployments": [],
       "engineCommands": [
         {
           "id": "d0",
-          "time": 0.26,
+          "time": 0.3,
           "actorId": "craft",
-          "rotate": -86.4
+          "rotate": -86
         },
         {
           "id": "d1b",
-          "time": 0.93,
+          "time": 1,
           "actorId": "craft",
           "throttle": 1
         },
@@ -176,30 +177,30 @@
           "actorId": "craft",
           "throttle": 0,
           "at": "speed",
-          "altitude": 0.023,
+          "altitude": 0.045,
           "body": "aa587a6b-93c2-5f46-8330-60b157fb59e2"
         },
         {
           "id": "d2",
-          "time": 2.32,
+          "time": 2.2,
           "actorId": "craft",
-          "rotate": 90.4
+          "rotate": 98
         },
         {
           "id": "d3b",
-          "time": 3.1,
+          "time": 2.2,
           "actorId": "craft",
           "throttle": 1,
           "at": "altitude",
-          "altitude": 0.085
+          "altitude": 0.1
         },
         {
           "id": "d3",
-          "time": 3.11,
+          "time": 2.2,
           "actorId": "craft",
           "throttle": 0,
           "at": "speed",
-          "altitude": 0.06,
+          "altitude": 0.07,
           "body": "aa587a6b-93c2-5f46-8330-60b157fb59e2"
         }
       ]

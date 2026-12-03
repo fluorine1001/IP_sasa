@@ -61,12 +61,13 @@ test('예약 칩은 발사 전과 비행 중 같은 자리·줄·너비에 있�
   await openMission(page, stage.id);
   await enterPlan(page, stage, stage.referencePlans[0]);
   if (await page.locator('[data-close]').isVisible()) await page.locator('[data-close]').click();
-  // The apoapsis-matched ignition is drawn where the flown plan reaches apoapsis.
+  // The apoapsis-matched ignition is drawn where the flown plan reaches apoapsis (the
+  // orbit-height cut-offs are matched chips too; the ignition is the last one to act).
   await expect
     .poll(() =>
       page
         .locator('.timeline-event.matched')
-        .first()
+        .last()
         .evaluate((e) => parseFloat((e as HTMLElement).style.left)),
     )
     .toBeGreaterThan(20);

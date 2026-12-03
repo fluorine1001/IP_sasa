@@ -177,6 +177,7 @@
   "referencePlans": [
     {
       "impulses": [],
+      "deployments": [],
       "launch": {
         "x": 0,
         "y": 0
@@ -196,9 +197,11 @@
         },
         {
           "id": "a1",
-          "time": 0.855,
+          "time": 0.61,
           "actorId": "craft",
-          "throttle": 0
+          "throttle": 0,
+          "at": "peri-height",
+          "altitude": 0.325
         }
       ]
     }

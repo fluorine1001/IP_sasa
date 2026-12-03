@@ -275,6 +275,8 @@ export type ArmedCommand = {
   last?: import('./heading').TriggerReading;
   /** The reading before `last` (a speed cut-off extrapolates its crossing from the two). */
   prev?: import('./heading').TriggerReading;
+  /** An orbit-height cut-off whose height this burn has been bringing closer. */
+  closing?: boolean;
   command: NonNullable<RoutePlan['engineCommands']>[number];
 };
 export type Run = {

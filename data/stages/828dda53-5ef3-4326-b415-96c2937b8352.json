@@ -440,15 +440,15 @@
   "referencePlans": [
     {
       "impulses": [],
+      "deployments": [],
       "launch": {
-        "x": 0.9249999999999999,
+        "x": 0.93,
         "y": 0
       },
-      "launchDv": 0.26980000000000004,
       "engineCommands": [
         {
           "id": "c0",
-          "time": 0.52,
+          "time": 0.3,
           "actorId": "craft",
           "separate": true,
           "at": "after",
@@ -456,29 +456,33 @@
           "delay": 0
         },
         {
-          "id": "c1a",
-          "time": 0.76,
+          "id": "cA",
+          "time": 0.05,
           "actorId": "craft",
-          "rotate": 85.5
+          "throttle": 0,
+          "at": "apo-height",
+          "altitude": 0.65
+        },
+        {
+          "id": "c1a",
+          "time": 1.2,
+          "actorId": "craft",
+          "rotate": 87
         },
         {
           "id": "c1b",
-          "time": 1,
+          "time": 1.2,
           "actorId": "craft",
           "throttle": 1,
           "at": "apoapsis"
         },
         {
           "id": "c1",
-          "time": 4.448,
+          "time": 1.2,
           "actorId": "craft",
-          "throttle": 0
-        },
-        {
-          "id": "k1a",
-          "time": 1.38,
-          "actorId": "8cff698a-695b-5e27-879f-b19456e75b0e",
-          "rotate": 0
+          "throttle": 0,
+          "at": "peri-height",
+          "altitude": 0.5
         },
         {
           "id": "k1b",
@@ -494,7 +498,7 @@
           "actorId": "8cff698a-695b-5e27-879f-b19456e75b0e",
           "throttle": 0,
           "at": "speed",
-          "altitude": 0.02,
+          "altitude": 0.03,
           "body": "8cb8af5c-9821-5453-80c2-033354766618"
         }
       ]

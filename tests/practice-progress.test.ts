@@ -36,7 +36,9 @@ describe('튜토리얼 과정', () => {
       for (const b of s.bodies) expect(campaignScenes, s.title).not.toContain(b.id);
   });
 
-  it('로켓 조작 기능을 모두 한 번 이상 직접 해 보게 한다', () => {
+  // User, 2026-12-03: only the axioms — what a player could not work out alone; the rest
+  // (separation, moments, other craft, launch timing, comparing) is found in the missions.
+  it('꼭 알아야 할 기초만 짧게 다룬다', () => {
     const asked = new Set(
       lessons.flatMap((s) =>
         s.tutorial!.steps.map((st) =>
@@ -44,42 +46,18 @@ describe('튜토리얼 과정', () => {
         ),
       ),
     );
-    for (const control of [
+    for (const axiom of [
       'action:goals',
-      'action:launch',
-      'action:pause',
-      'action:rate',
-      'action:follow',
-      'action:choose-time',
-      'action:edit',
-      'action:move',
-      'action:observe',
-      'action:records',
-      'action:replay',
-      'action:seek',
-      'action:copy',
-      'action:single-change',
-      'action:compare',
-      'plan:launch-burn',
-      'plan:launch-angle',
-      'plan:launch-hold',
       'plan:removed-start',
       'plan:ignite',
       'plan:stop',
-      'plan:stop-speed',
-      'plan:stop-orbit',
-      'plan:turn',
-      'plan:separate',
-      'plan:ignite-after-separate',
-      'plan:deploy',
-      'plan:other-actor',
-      'plan:attach-apoapsis',
-      'plan:attach-altitude',
-      'plan:attach-near',
-      'plan:push',
-      'plan:push-turned',
+      'action:launch',
+      'plan:push-aimed',
+      'action:replay',
+      'action:single-change',
     ])
-      expect(asked, control).toContain(control);
+      expect(asked, axiom).toContain(axiom);
+    for (const s of lessons) expect(s.tutorial!.steps.length, s.title).toBeLessThanOrEqual(7);
   });
 
   for (const s of lessons)

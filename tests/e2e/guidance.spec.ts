@@ -1,12 +1,13 @@
 import { test, expect } from '@playwright/test';
+import { openMission } from './helpers';
 
 test('예약 한도에 도달한 단 분리 버튼은 유휴 갱신 중 활성 상태를 왕복하지 않는다', async ({
   page,
 }) => {
+  // 부스터의 귀환: a two-stage rocket with one separation to reserve.
   await page.goto('/');
-  await page.locator('#tutorials').click();
-  // The rocket lesson has one separation to reserve.
-  await page.locator('[data-lesson="0"]').click();
+  await page.locator('#start').click();
+  await openMission(page, '828dda53-5ef3-4326-b415-96c2937b8352');
   const separate = page.locator('[data-tool="separate"]');
   // Use the real palette limit so repeated HUD updates exercise both callers.
   while (await separate.isEnabled()) await separate.click();

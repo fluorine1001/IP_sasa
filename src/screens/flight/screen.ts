@@ -2186,7 +2186,7 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight with-label')}
     'click',
     (e) => {
       const button = (e.target as HTMLElement).closest<HTMLButtonElement>('.panel-fold');
-      if (!button) return;
+      if (!button?.dataset.fold) return;
       setFold(button.dataset.fold!, button.getAttribute('aria-expanded') === 'true');
     },
     { signal },

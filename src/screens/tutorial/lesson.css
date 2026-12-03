@@ -87,10 +87,6 @@
     border-style: dashed;
     cursor: default;
   }
-  #training-dock {
-    padding: 3px 7px;
-    min-height: 24px;
-  }
   #training-details {
     max-height: var(--training-reading-height, min(425px, calc(100dvh - 265px)));
     overflow: auto;
@@ -193,8 +189,33 @@
   .training-checklist button.complete {
     color: var(--green-200);
   }
+  /* The control a step asks for: a steady halo, no motion. */
   .training-focus {
-    outline-color: var(--amber-200);
+    outline: 2px solid var(--amber-200) !important;
+    outline-offset: 3px;
+    box-shadow:
+      0 0 0 6px color-mix(in srgb, var(--amber-200) 22%, transparent),
+      0 0 18px color-mix(in srgb, var(--amber-200) 45%, transparent) !important;
+  }
+  #training-arrow {
+    position: fixed;
+    z-index: 1000;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+    border-left: 9px solid transparent;
+    border-right: 9px solid transparent;
+    border-top: 12px solid var(--amber-200);
+    transform: translate(-50%, -100%);
+    filter: drop-shadow(0 1px 2px #000a);
+  }
+  #training-arrow.below {
+    border-top: 0;
+    border-bottom: 12px solid var(--amber-200);
+    transform: translate(-50%, 0);
+  }
+  #training-arrow[hidden] {
+    display: none;
   }
   #training-finish {
     color: var(--green-200);

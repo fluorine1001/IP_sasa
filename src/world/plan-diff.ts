@@ -147,7 +147,9 @@ export function planChanges(
       trigger(name, c, d, c.time, d.time);
       if (c.throttle !== undefined && d.throttle !== undefined && c.throttle > 0)
         number(name + ' 출력', c.throttle, d.throttle);
-      if (c.direction && d.direction)
+      if (c.rotate !== undefined || d.rotate !== undefined)
+        optional(name + ' 회전', c.rotate, d.rotate);
+      else if (c.direction && d.direction)
         number(name + ' 방향', angle(c.direction), angle(d.direction), true);
       else if (c.heading || d.heading || !!c.direction !== !!d.direction)
         heading(name, c.heading, d.heading);
@@ -161,14 +163,20 @@ export function planChanges(
         name = `추진 ${i + 1}`;
       trigger(name, c, d, c.time, d.time);
       number(name + ' 세기', pushSize(c), pushSize(d));
-      if (!c.heading && !d.heading) number(name + ' 방향', angle(c.vector), angle(d.vector), true);
+      if (c.rotate !== undefined || d.rotate !== undefined)
+        optional(name + ' 회전', c.rotate, d.rotate);
+      else if (!c.heading && !d.heading)
+        number(name + ' 방향', angle(c.vector), angle(d.vector), true);
       else heading(name, c.heading, d.heading);
     });
   return changes;
 }
 
 export function singleVariableChange(a: RoutePlan, b: RoutePlan) {
-  const changes = planChanges(a, b);
+  // When a waiting reservation is armed follows from the rest of the plan (a later launch
+  // moves it too): alongside a real change it is not a second one.
+  const all = planChanges(a, b);
+  const changes = all.length > 1 ? all.filter((c) => !c.label.endsWith('거는 시각')) : all;
   return (
     changes.length === 1 &&
     !/개수|대상|종류|기준 방향|언제|발사 시점|기준 천체/.test(changes[0].label)

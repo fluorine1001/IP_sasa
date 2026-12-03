@@ -28,13 +28,20 @@ export function tutorialLesson(
   const done = new Set<string>();
   let won = false;
   const panel = root.querySelector<HTMLElement>('#training-panel')!;
-  panel.innerHTML = `<header id="training-handle" title="끌어서 이동"><span class="training-title">훈련 ${stage.tutorial?.lesson ?? ''}<small>${escape(stage.title)}</small></span><span id="training-progress"></span><button id="training-dock" aria-label="안내 패널 기본 위치" title="기본 위치로">↘</button></header><details id="training-details" open><summary>훈련 안내</summary><div class="training-content"><div id="training-dots" aria-hidden="true"></div><article id="training-current" aria-live="polite"></article><p id="training-upnext"></p><div class="training-actions"><button id="training-locate" aria-label="지금 할 조작 위치 보기" title="지금 할 조작 위치 보기">위치 보기</button><span id="training-finish" hidden>✓ 훈련 완료</span></div><details class="training-all"><summary>전체 단계 보기</summary><ol id="training-tasks" class="training-steps"></ol></details></div></details>`;
+  panel.innerHTML = `<header id="training-handle" title="끌어서 이동"><span class="training-title">훈련 ${stage.tutorial?.lesson ?? ''}<small>${escape(stage.title)}</small></span><span id="training-progress"></span></header><details id="training-details" open><summary>훈련 안내</summary><div class="training-content"><div id="training-dots" aria-hidden="true"></div><article id="training-current" aria-live="polite"></article><p id="training-upnext"></p><div class="training-actions"><button id="training-locate" aria-label="지금 할 조작 위치 보기" title="지금 할 조작 위치 보기">위치 보기</button><span id="training-finish" hidden>✓ 훈련 완료</span></div><details class="training-all"><summary>전체 단계 보기</summary><ol id="training-tasks" class="training-steps"></ol></details></div></details>`;
   const spotlight = document.createElement('div');
   spotlight.id = 'training-spotlight';
   spotlight.setAttribute('aria-hidden', 'true');
   spotlight.innerHTML =
-    '<svg width="100%" height="100%"><defs><mask id="training-hole" maskUnits="userSpaceOnUse"><rect width="100%" height="100%" fill="white"/><circle id="training-cutout" fill="black"/></mask></defs><rect width="100%" height="100%" fill="rgba(0,0,0,.58)" mask="url(#training-hole)"/><circle id="training-ring" fill="none" stroke="#f4cf84" stroke-width="2"/></svg>';
+    '<svg width="100%" height="100%"><defs><mask id="training-hole" maskUnits="userSpaceOnUse"><rect width="100%" height="100%" fill="white"/><circle id="training-cutout" fill="black"/></mask></defs><rect id="training-dim" width="100%" height="100%" fill="rgba(0,0,0,.58)" mask="url(#training-hole)"/><circle id="training-ring" fill="none" stroke="#f4cf84" stroke-width="2"/></svg>';
   root.append(spotlight);
+  // Between chapters only a halo on the control and an arrow at it (user, 2026-12-03: the
+  // full spotlight on every step was too much; it now marks a new part only).
+  const arrow = document.createElement('div');
+  arrow.id = 'training-arrow';
+  arrow.setAttribute('aria-hidden', 'true');
+  arrow.hidden = true;
+  root.append(arrow);
   const details = root.querySelector<HTMLDetailsElement>('#training-details')!;
   panel.dataset.scrollHost = '#training-details';
   let view: LessonView = {
@@ -47,7 +54,8 @@ export function tutorialLesson(
     focusStarted = performance.now(),
     placed = false,
     pinned = false,
-    currentId = '';
+    currentId = '',
+    currentPart: string | undefined;
   let origin = { x: 8, y: 8 };
   let manuallyDragged = false;
   let dragging: { pointer: number; x: number; y: number; left: number; top: number } | undefined;
@@ -121,6 +129,19 @@ export function tutorialLesson(
     panel.classList.add('training-arriving');
     update();
   }
+  /** The small arrow beside the control to use: above it, or below when there is no room. */
+  function placeArrow(at: HTMLElement | undefined) {
+    const r = at?.getBoundingClientRect();
+    if (!r || !r.width) {
+      arrow.hidden = true;
+      return;
+    }
+    arrow.hidden = false;
+    const below = r.top < 40;
+    arrow.classList.toggle('below', below);
+    arrow.style.left = Math.round(r.left + r.width / 2) + 'px';
+    arrow.style.top = Math.round(below ? r.bottom + 6 : r.top - 6) + 'px';
+  }
   function update(nextView: Partial<LessonView> = {}) {
     view = { ...view, ...nextView };
     refresh();
@@ -129,7 +150,11 @@ export function tutorialLesson(
       // A step finished: point at the next control at once.
       const first = currentId === '' && done.size === 0;
       currentId = current?.id ?? '';
-      if (!first) {
+      // The spotlight sweeps in only when a new part (장) begins; within a part the next
+      // control just gets the halo and the arrow, and the guide stays where it is.
+      const chapter = !!current && current.part !== currentPart;
+      currentPart = current?.part;
+      if (!first && chapter) {
         focusStarted = performance.now();
         placed = false;
         pinned = false;
@@ -201,10 +226,15 @@ export function tutorialLesson(
       !panel.classList.contains('training-minimized') &&
       elapsed < 2900 &&
       !root.querySelector('dialog[open]');
-    spotlight.hidden = !active;
+    const onCraft = target?.id === 'world';
+    const calm = details.open && !!current && !root.querySelector('dialog[open]');
+    // The craft has no outline to light: a steady ring marks it instead.
+    spotlight.hidden = !active && !(calm && onCraft);
     const appear = Math.min(1, Math.max(0, elapsed / 180));
-    spotlight.style.opacity = String(appear * (1 - fade));
-    target?.classList.toggle('training-focus', active);
+    spotlight.style.opacity = active ? String(appear * (1 - fade)) : '1';
+    (spotlight.querySelector('#training-dim') as SVGElement).style.display = active ? '' : 'none';
+    target?.classList.toggle('training-focus', calm && !onCraft);
+    placeArrow(calm && !active && !onCraft ? target : undefined);
     const r = target?.getBoundingClientRect();
     let x = r ? r.x + r.width / 2 : view.craft.x,
       y = r ? r.y + r.height / 2 : view.craft.y;
@@ -222,8 +252,8 @@ export function tutorialLesson(
       circle.setAttribute(
         'r',
         String(
-          radius * (0.85 + 0.15 * appear) +
-            ease *
+          radius * (active ? 0.85 + 0.15 * appear : 1) +
+            (active ? ease : 0) *
               Math.max(
                 Math.hypot(x, y),
                 Math.hypot(innerWidth - x, y),
@@ -240,14 +270,11 @@ export function tutorialLesson(
       if (placed && elapsed < 900) {
         const me = panel.getBoundingClientRect();
         const card = root.querySelector('.mission-panel')?.getBoundingClientRect();
-        if (
-          card &&
-          me.left < card.right &&
-          me.right > card.left &&
-          me.top < card.bottom &&
-          me.bottom > card.top
-        )
-          placed = false;
+        const over = (b: DOMRect | undefined) =>
+          !!b && me.left < b.right && me.right > b.left && me.top < b.bottom && me.bottom > b.top;
+        // The layout can still be settling: place again if the guide now sits on the card
+        // or on the control it points at.
+        if (over(card) || (target?.id !== 'world' && over(r))) placed = false;
       }
       if (!placed) {
         const width = panel.offsetWidth,
@@ -278,12 +305,19 @@ export function tutorialLesson(
             { x: Math.min(innerWidth - width - 8, card.right + 16), y: 8 },
             { x: Math.min(innerWidth - width - 8, card.right + 16), y: Math.max(8, maxY) },
           );
+        // A control is kept clear by its own box (plus the halo); the craft by its ring.
+        const box = r && target?.id !== 'world' ? r : undefined;
         const clearOfTarget = (p: { x: number; y: number }) =>
-          Math.hypot(
-            x - Math.max(p.x, Math.min(p.x + width, x)),
-            y - Math.max(p.y, Math.min(p.y + height, y)),
-          ) >=
-          radius + 8;
+          box
+            ? p.x >= box.right + 12 ||
+              p.x + width <= box.left - 12 ||
+              p.y >= box.bottom + 12 ||
+              p.y + height <= box.top - 12
+            : Math.hypot(
+                x - Math.max(p.x, Math.min(p.x + width, x)),
+                y - Math.max(p.y, Math.min(p.y + height, y)),
+              ) >=
+              radius + 8;
         const overlap = (p: { x: number; y: number }) =>
           keepClear.reduce(
             (sum, r) =>
@@ -302,11 +336,34 @@ export function tutorialLesson(
       }
       if (elapsed >= 900) {
         panel.classList.remove('training-arriving');
-        const destination = dockPosition();
+        let destination = dockPosition();
+        // Never settle over the control the step asks for: stay beside it instead.
+        if (
+          r &&
+          target?.id !== 'world' &&
+          destination.x < r.right &&
+          destination.x + panel.offsetWidth > r.left &&
+          destination.y < r.bottom &&
+          destination.y + panel.offsetHeight > r.top
+        )
+          destination = origin;
         clampPosition(
           origin.x + (destination.x - origin.x) * settle,
           origin.y + (destination.y - origin.y) * settle,
         );
+        // The deck can grow after the guide was placed and push it onto the control: place
+        // it again with the layout as it is now.
+        const me = panel.getBoundingClientRect();
+        if (
+          r &&
+          target?.id !== 'world' &&
+          me.left < r.right &&
+          me.right > r.left &&
+          me.top < r.bottom &&
+          me.bottom > r.top &&
+          Math.abs(me.top - origin.y) > 4
+        )
+          placed = false;
       }
     }
   }
@@ -319,27 +376,21 @@ export function tutorialLesson(
     },
     { signal },
   );
-  root.querySelector('#training-dock')!.addEventListener(
-    'click',
-    () => {
-      pinned = false;
-      manuallyDragged = false;
-      placed = true;
-      focusStarted = 0;
-      dock();
-    },
-    { signal },
-  );
+
   const minimize = document.createElement('button');
   minimize.id = 'training-minimize';
-  minimize.textContent = '−';
+  // The same blue fold key as every flight panel (user, 2026-12-03).
+  minimize.type = 'button';
+  minimize.className = 'panel-fold';
+  minimize.dataset.raw = '';
+  minimize.innerHTML =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>';
   minimize.setAttribute('aria-label', '실습 패널 최소화');
   panel.querySelector('header')!.append(minimize);
   minimize.addEventListener(
     'click',
     () => {
       const collapsed = panel.classList.toggle('training-minimized');
-      minimize.textContent = collapsed ? '□' : '−';
       minimize.setAttribute('aria-label', collapsed ? '실습 패널 펼치기' : '실습 패널 최소화');
       details.open = !collapsed;
       pinned = true;
@@ -408,6 +459,7 @@ export function tutorialLesson(
     'abort',
     () => {
       target?.classList.remove('training-focus');
+      arrow.remove();
       root.classList.remove('training-stacked');
       root.style.removeProperty('--training-shelf-bottom');
       spotlight.remove();

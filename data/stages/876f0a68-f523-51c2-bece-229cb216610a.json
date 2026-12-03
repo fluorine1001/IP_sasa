@@ -162,63 +162,23 @@
   "launchAngle": 0,
   "tutorial": {
     "lesson": 2,
-    "objective": "엔진 없는 냉가스 기체는 발사 방향과 세기를 직접 정하고, 짧은 추진으로 속도를 바꿉니다. 비행은 기록으로 남습니다. 다시보기로 살피고 계획을 복사해 한 가지만 바꾸면 무엇이 결과를 바꿨는지 분명해집니다.",
+    "objective": "엔진 없는 냉가스 기체는 짧은 추진으로 속도를 바꿉니다. 비행은 기록으로 남습니다. 다시보기로 살피고 한 가지씩 바꾸면 무엇이 결과를 바꿨는지 분명해집니다.",
     "steps": [
-      {
-        "part": "1부 · 엔진 없는 기체",
-        "id": "angle",
-        "label": "발사 방향 정하기",
-        "detail": "'발사' 칩을 누르고 다이얼이나 막대로 방향을 바꾸세요. 위(바깥쪽)에서 진행 방향으로 45°쯤 기울이면 비스듬히 날아갑니다. 엔진이 없으니 발사가 곧 가장 큰 밀기입니다.",
-        "target": "[data-edit=\"launch-angle\"] || .timeline-event.fixed",
-        "check": {
-          "plan": "launch-angle"
-        }
-      },
-      {
-        "part": "1부 · 엔진 없는 기체",
-        "id": "hold",
-        "label": "발사를 목표 각도에 맞추기",
-        "detail": "같은 카드에서 발사를 '목표 각도에서'로 바꾸세요. 표지가 정한 각도만큼 앞설 때까지 발사대에서 기다립니다. 각도는 우선 그대로 두세요. 맞는 값은 2부에서 찾습니다.",
-        "target": "[data-seg-pick=\"hold\"][data-value=\"phase\"] || .timeline-event.fixed",
-        "check": {
-          "plan": "launch-hold"
-        }
-      },
-      {
-        "part": "1부 · 엔진 없는 기체",
-        "id": "push",
-        "label": "추진 예약하기",
-        "detail": "아래 줄의 '추진'을 누르세요. 냉가스를 짧게 뿜어 속도를 바꿉니다.",
-        "target": "[data-tool=\"push\"]",
-        "check": {
-          "plan": "push"
-        }
-      },
       {
         "part": "1부 · 엔진 없는 기체",
         "id": "push-dial",
         "label": "추진 방향 돌리기",
-        "detail": "추진 카드의 원판에서 위쪽이 기수입니다. 아직 한 번도 뿜지 않은 기체는 행성 바깥쪽을 향합니다. 화살표를 반시계로 90°쯤 돌려 표지가 도는 쪽으로 뿜게 하세요. 맞는 각도는 다시보기에서 표지와 어떻게 엇갈렸는지 보고 고칩니다.",
-        "target": "[data-edit=\"rotate\"] || .timeline-event.push",
+        "detail": "이 기체는 엔진 없이 냉가스를 짧게 뿜어 속도를 바꿉니다. '추진' 칩을 눌러 원판을 돌리세요. 위쪽이 기수이고, 아직 뿜지 않은 기체는 행성 바깥쪽을 향합니다. 표지가 도는 쪽으로 뿜게 하세요.",
+        "target": ".timeline-event.push",
         "check": {
-          "plan": "push-turned"
-        }
-      },
-      {
-        "part": "1부 · 엔진 없는 기체",
-        "id": "near",
-        "label": "추진을 접근 순간에 붙이기",
-        "detail": "추진 칩을 시간선의 '근접' 표시 위에 놓으세요. 카드에서 표지에 얼마나 다가갔을 때 뿜을지 정합니다(0.3 u쯤). 세기는 처음 값 그대로 두세요.",
-        "target": ".moment.near || [data-match] || .timeline-event.push",
-        "check": {
-          "plan": "attach-near"
+          "plan": "push-aimed"
         }
       },
       {
         "part": "1부 · 엔진 없는 기체",
         "id": "launch",
         "label": "발사하기",
-        "detail": "표지가 정한 각도에 올 때까지 기다렸다가 떠납니다. 배속을 올려도 됩니다.",
+        "detail": "발사 칩은 표지가 정한 각도만큼 앞설 때까지 기다렸다가 떠납니다.",
         "target": "#launch",
         "check": {
           "action": "launch"
@@ -226,59 +186,19 @@
       },
       {
         "part": "2부 · 기록으로 고치기",
-        "id": "end",
-        "label": "비행 끝내기",
-        "detail": "표지와 엇갈렸으면 '비행 종료'로 끝내세요. 끝까지 지켜봐도 됩니다. 비행은 기록으로 남습니다.",
-        "target": "#abort || #world",
-        "check": {
-          "action": "observe"
-        }
-      },
-      {
-        "part": "2부 · 기록으로 고치기",
-        "id": "records",
-        "label": "비행 기록 열기",
-        "detail": "'기록' 버튼을 누르면 지난 비행들이 카드로 남아 있습니다.",
-        "target": "#notes",
-        "check": {
-          "action": "records"
-        }
-      },
-      {
-        "part": "2부 · 기록으로 고치기",
         "id": "replay",
-        "label": "지난 비행 다시보기",
-        "detail": "기록 카드의 재생 버튼을 누르세요. 지난 비행이 그대로 다시 재생됩니다.",
-        "target": "[data-trial-replay] || #notes",
+        "label": "기록에서 다시보기",
+        "detail": "비행이 끝나면('비행 종료'로 끝내도 됩니다) '기록'을 열고 재생을 누르세요. 시간선을 끌어 표지와 어떻게 엇갈렸는지 찾습니다.",
+        "target": "[data-trial-replay] || #notes || #abort",
         "check": {
           "action": "replay"
         }
       },
       {
         "part": "2부 · 기록으로 고치기",
-        "id": "seek",
-        "label": "재생 막대로 순간 찾기",
-        "detail": "시간선을 끌어 표지에 가장 가까웠던 순간을 찾으세요. 표지보다 먼저 왔는지 늦게 왔는지 보면, 표지가 얼마나 앞서 있을 때 떠나야 할지 감이 옵니다.",
-        "target": "#flight-scrub || #timeline-track",
-        "check": {
-          "action": "seek"
-        }
-      },
-      {
-        "part": "2부 · 기록으로 고치기",
-        "id": "copy",
-        "label": "그 계획을 복사해 오기",
-        "detail": "기록 카드의 복사 버튼은 그 비행의 계획을 지금 계획으로 가져옵니다.",
-        "target": "[data-trial-copy] || #replay-exit || #notes",
-        "check": {
-          "action": "copy"
-        }
-      },
-      {
-        "part": "2부 · 기록으로 고치기",
         "id": "change",
-        "label": "발사 각도만 바꿔 다시 발사",
-        "detail": "발사 칩의 목표 각도만 바꾸고 발사하세요. 처음 값(0°)으로는 표지와 엇갈립니다. −30°쯤으로 바꿔 보세요. 하나만 바꿔야 무엇이 결과를 바꿨는지 알 수 있습니다.",
+        "label": "하나만 바꿔 다시 발사",
+        "detail": "계획에서 한 가지만 바꾸고 발사하세요. 떠나는 때가 문제였다면 발사 칩의 목표 각도를, 뿜는 쪽이 문제였다면 추진 원판을 고칩니다. 하나씩 바꿔야 무엇이 결과를 바꿨는지 알 수 있습니다.",
         "target": ".timeline-event.fixed || #launch",
         "check": {
           "action": "single-change"
@@ -286,26 +206,42 @@
       },
       {
         "part": "2부 · 기록으로 고치기",
-        "id": "compare",
-        "label": "두 비행 비교하기",
-        "detail": "기록의 '시간별 비교' 막대를 움직이면 같은 시각의 두 비행이 나란히 보입니다.",
-        "target": "#replay-time || #notes",
-        "check": {
-          "action": "compare"
-        }
-      },
-      {
-        "part": "2부 · 기록으로 고치기",
         "id": "win",
         "label": "표지 곁에서 속도 맞춰 머무르기",
-        "detail": "아직 엇갈리면 각도를 조금 더 고치고, 곁을 스쳐 지나가면 추진 세기를 바꾸세요.",
+        "detail": "다시보기로 살피고 한 가지씩 고치기를 되풀이하세요.",
         "target": "#world",
         "check": {
           "won": true
         }
       }
     ],
-    "summary": "발사 방향 · 발사 시점 · 추진 · 추진 방향 · 다시보기 · 비교"
+    "summary": "추진 · 기록 · 다시보기 · 하나씩 고치기",
+    "startPlan": {
+      "launch": {
+        "x": 0.28284271247461906,
+        "y": 0.282842712474619
+      },
+      "launchHold": {
+        "at": "phase",
+        "atAngle": 0,
+        "phaseTarget": "5755f2c2-6469-522c-af8b-215bfb7fe989"
+      },
+      "impulses": [
+        {
+          "id": "match",
+          "time": 3,
+          "vector": {
+            "x": 0.1,
+            "y": 0
+          },
+          "rotate": 0,
+          "magnitude": 0.1,
+          "at": "near",
+          "altitude": 0.3,
+          "phaseTarget": "5755f2c2-6469-522c-af8b-215bfb7fe989"
+        }
+      ]
+    }
   },
   "learning": {
     "briefing": "표지는 계속 행성을 돕니다. 지금 바로 발사하면 엇갈립니다. 표지가 얼마나 앞서 있을 때 떠나야 만나는지는 한 번 날려 보고 기록에서 찾으세요.",

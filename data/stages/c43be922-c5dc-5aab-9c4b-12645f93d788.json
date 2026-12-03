@@ -3,7 +3,7 @@
   "track": "tutorial",
   "id": "c43be922-c5dc-5aab-9c4b-12645f93d788",
   "title": "로켓 비행",
-  "description": "두 단 로켓으로 위성을 높이 띠까지 올려 내놓고, 떼어 낸 부스터는 엔진으로 속도를 줄여 발사대 곁에 내려앉히세요.",
+  "description": "로켓을 높이 띠까지 올려 그 안에서 2초 머무르게 하세요.",
   "order": 101,
   "theme": "training",
   "bodies": [
@@ -25,8 +25,8 @@
   "objects": [],
   "goals": [
     {
-      "id": "d5ef7bc5-aac2-58a3-9175-2825bec6b9d8",
-      "title": "위성이 높이 띠 안에서 2초 머무르기",
+      "id": "5d0f5ac1-1361-58fe-9622-f478294c2377",
+      "title": "높이 띠 안에서 2초 머무르기",
       "position": {
         "x": 1.9,
         "y": 0
@@ -45,8 +45,7 @@
               "left": {
                 "kind": "metric",
                 "metric": "altitude",
-                "targetId": "edacd940-4f65-5649-874e-c630065745a8",
-                "actorId": "38126719-d89b-5571-a895-8d167b6c5a7b"
+                "targetId": "edacd940-4f65-5649-874e-c630065745a8"
               },
               "operator": "gte",
               "right": {
@@ -59,8 +58,7 @@
               "left": {
                 "kind": "metric",
                 "metric": "altitude",
-                "targetId": "edacd940-4f65-5649-874e-c630065745a8",
-                "actorId": "38126719-d89b-5571-a895-8d167b6c5a7b"
+                "targetId": "edacd940-4f65-5649-874e-c630065745a8"
               },
               "operator": "lte",
               "right": {
@@ -76,59 +74,6 @@
         "min": 1.5,
         "max": 2.2
       }
-    },
-    {
-      "id": "9e3e961f-b8a6-5486-8841-b0bf974ebfeb",
-      "title": "회수 부스터를 안전하게 착륙",
-      "position": {
-        "x": 0.6,
-        "y": 0
-      },
-      "startTime": 0,
-      "endTime": 30,
-      "dependsOn": [],
-      "condition": {
-        "kind": "hold",
-        "duration": 0.2,
-        "child": {
-          "kind": "all",
-          "children": [
-            {
-              "kind": "compare",
-              "left": {
-                "kind": "metric",
-                "metric": "landed",
-                "targetId": "edacd940-4f65-5649-874e-c630065745a8",
-                "actorId": "a5f9d9fe-0543-5f68-9e41-60fa3a4cf81b"
-              },
-              "operator": "gte",
-              "right": {
-                "kind": "constant",
-                "value": 1
-              }
-            },
-            {
-              "kind": "compare",
-              "left": {
-                "kind": "metric",
-                "metric": "touchdownSafe",
-                "targetId": "",
-                "actorId": "a5f9d9fe-0543-5f68-9e41-60fa3a4cf81b"
-              },
-              "operator": "gte",
-              "right": {
-                "kind": "constant",
-                "value": 1
-              }
-            }
-          ]
-        }
-      },
-      "display": {
-        "targetId": "edacd940-4f65-5649-874e-c630065745a8",
-        "min": 0.6,
-        "max": 0.6
-      }
     }
   ],
   "goalMode": "all",
@@ -143,42 +88,19 @@
     }
   },
   "rocket": {
-    "payloadMass": 0.05,
-    "payloads": [
-      {
-        "id": "38126719-d89b-5571-a895-8d167b6c5a7b",
-        "name": "훈련 위성",
-        "mass": 0.05,
-        "area": 0.001,
-        "releaseSpeed": 0
-      }
-    ],
+    "payloadMass": 0.02,
     "parts": [
       {
-        "id": "a5f9d9fe-0543-5f68-9e41-60fa3a4cf81b",
-        "name": "회수 부스터",
+        "id": "bd0bec66-d622-5433-87fa-550c0d8b8b6d",
+        "name": "훈련 로켓",
         "area": 0.02,
         "maxQ": 2,
         "maxHeat": 2,
         "ignitionLimit": 4,
         "turnRate": 2.4,
-        "dryMass": 0.3,
-        "fuelMass": 0.45,
-        "thrust": 1.2,
-        "exhaustSpeed": 1,
-        "maxLandingSpeed": 0.12
-      },
-      {
-        "id": "64c439b6-313f-50ef-b640-b6355188c04d",
-        "name": "2단 · 위쪽 엔진",
-        "area": 0.02,
-        "maxQ": 2,
-        "maxHeat": 2,
-        "ignitionLimit": 4,
-        "turnRate": 2.4,
-        "dryMass": 0.1,
-        "fuelMass": 0.07,
-        "thrust": 0.15,
+        "dryMass": 0.2,
+        "fuelMass": 0.3,
+        "thrust": 0.3,
         "exhaustSpeed": 1
       }
     ]
@@ -192,10 +114,10 @@
     "attempts": 20,
     "timelineDuration": 14,
     "commandLimits": {
-      "ignite": 4,
-      "stop": 4,
+      "ignite": 3,
+      "stop": 3,
       "turn": 3,
-      "separate": 1,
+      "separate": 0,
       "push": 0
     }
   },
@@ -210,66 +132,20 @@
         "x": 1,
         "y": 0
       },
-      "launchDv": 0.25,
+      "launchDv": 0.2,
       "impulses": [],
       "engineCommands": [
         {
-          "id": "drop",
-          "time": 0.6,
-          "actorId": "craft",
-          "separate": true
-        },
-        {
-          "id": "aim",
-          "time": 0.65,
-          "actorId": "craft",
-          "rotate": 0
-        },
-        {
-          "id": "up",
-          "time": 0.7,
+          "id": "go",
+          "time": 0.8,
           "actorId": "craft",
           "throttle": 1
         },
         {
-          "id": "ucut",
-          "time": 0.8,
+          "id": "cut",
+          "time": 1.2,
           "actorId": "craft",
-          "throttle": 0,
-          "at": "apo-height",
-          "altitude": 1.3,
-          "body": "edacd940-4f65-5649-874e-c630065745a8"
-        },
-        {
-          "id": "sat",
-          "time": 3,
-          "actorId": "craft",
-          "releasePayload": "38126719-d89b-5571-a895-8d167b6c5a7b"
-        },
-        {
-          "id": "bturn",
-          "time": 0.7,
-          "actorId": "a5f9d9fe-0543-5f68-9e41-60fa3a4cf81b",
-          "rotate": 0,
-          "at": "apoapsis",
-          "body": "edacd940-4f65-5649-874e-c630065745a8"
-        },
-        {
-          "id": "bgo",
-          "time": 0.8,
-          "actorId": "a5f9d9fe-0543-5f68-9e41-60fa3a4cf81b",
-          "throttle": 1,
-          "at": "altitude",
-          "altitude": 0.08,
-          "body": "edacd940-4f65-5649-874e-c630065745a8"
-        },
-        {
-          "id": "bcut",
-          "time": 0.9,
-          "actorId": "a5f9d9fe-0543-5f68-9e41-60fa3a4cf81b",
-          "throttle": 0,
-          "at": "speed",
-          "altitude": 0.01
+          "throttle": 0
         }
       ]
     }
@@ -285,267 +161,76 @@
   "launchAngle": 0,
   "tutorial": {
     "lesson": 1,
-    "objective": "로켓은 시간선에 예약한 대로만 납니다. 예약은 시각이나 비행의 순간에 붙고, 떼어 낸 단에도 따로 줄 수 있습니다. 발사한 뒤에는 지켜보며 시간과 시점을 다룹니다.",
+    "objective": "로켓은 시간선에 예약한 대로만 납니다. 칩을 누르면 카드에서 값을 바꾸거나 지웁니다. 엔진은 기수가 향한 쪽으로 밀고, 발사한 뒤에는 계획을 바꿀 수 없습니다.",
     "steps": [
       {
-        "part": "1부 · 계획 다루기",
+        "part": "1부 · 계획",
         "id": "goals",
         "label": "성공 조건 확인하기",
-        "detail": "왼쪽 위 '브리핑 · 성공 조건'을 누르면 무엇을 해야 성공인지 나옵니다. 이 훈련은 위성과 부스터, 두 목표를 모두 채워야 합니다.",
+        "detail": "왼쪽 위 '브리핑 · 성공 조건'을 누르면 무엇을 해야 성공인지 나옵니다.",
         "target": "#goal-details",
         "check": {
           "action": "goals"
         }
       },
       {
-        "part": "1부 · 계획 다루기",
+        "part": "1부 · 계획",
         "id": "remove",
-        "label": "잘못 놓인 회전 칩 지우기",
-        "detail": "시간선의 '회전' 칩은 기수를 행성 쪽으로 돌립니다. 칩을 눌러 카드 아래의 삭제를 누르세요.",
+        "label": "회전 칩 지우기",
+        "detail": "계획은 시간선 위의 칩입니다. 칩을 누르면 카드가 열립니다. 이 '회전' 칩은 기수를 180° 돌려 행성 쪽으로 향하게 합니다(원판 위쪽이 그 순간의 기수). 엔진은 기수 쪽으로 미니, 카드에서 지우세요.",
         "target": ".timeline-event.turn",
         "check": {
           "plan": "removed-start"
         }
       },
       {
-        "part": "1부 · 계획 다루기",
-        "id": "burn",
-        "label": "발사 연소 줄이기",
-        "detail": "시간선 맨 앞의 '발사' 칩을 누르고 '발사 연소'를 절반쯤으로 줄이세요. 남은 연료는 부스터가 내려올 때 씁니다.",
-        "target": "[data-edit=\"launch-dv\"] || .timeline-event.fixed",
-        "check": {
-          "plan": "launch-burn"
-        }
-      },
-      {
-        "part": "1부 · 계획 다루기",
-        "id": "time",
-        "label": "시간선에서 시각 고르기",
-        "detail": "시간선의 빈 곳을 누르면 그 시각이 골라집니다. 위쪽 숫자가 고른 시각입니다. 발사 연소가 끝난 뒤(0.6초쯤)를 골라 보세요.",
-        "target": "#timeline-track",
-        "check": {
-          "action": "choose-time"
-        }
-      },
-      {
-        "part": "2부 · 두 번째 단",
-        "id": "separate",
-        "label": "분리 예약하기",
-        "detail": "아래 줄의 '분리'를 누르면 고른 시각에 1단을 떼어 냅니다. 다 탄 단을 달고 가면 무겁기만 합니다.",
-        "target": "[data-tool=\"separate\"]",
-        "check": {
-          "plan": "separate"
-        }
-      },
-      {
-        "part": "2부 · 두 번째 단",
-        "id": "turn",
-        "label": "회전 예약하기",
-        "detail": "분리 칩 조금 뒤를 고르고 '회전'을 누르세요. 회전은 기체가 향하는 쪽만 바꿉니다. 엔진은 기수가 향한 쪽으로 밉니다.",
-        "target": "[data-tool=\"turn\"]",
-        "check": {
-          "plan": "turn"
-        }
-      },
-      {
-        "part": "2부 · 두 번째 단",
-        "id": "dial",
-        "label": "원판으로 돌릴 각도 정하기",
-        "detail": "회전 카드의 원판에서 위쪽이 그 순간 기수가 향한 쪽입니다. 화살표를 끌면 그만큼 돌아갑니다(←/→로 0.5°씩). 이번 로켓은 곧게 오르니 한 번 돌려 본 뒤 0°로 되돌려 두세요.",
-        "target": "[data-edit=\"rotate\"] || .timeline-event.turn",
-        "check": {
-          "action": "edit"
-        }
-      },
-      {
-        "part": "2부 · 두 번째 단",
+        "part": "1부 · 계획",
         "id": "ignite",
-        "label": "2단 출력 예약하기",
-        "detail": "'출력'을 누르면 고른 시각에 엔진 켜기 칩이 생깁니다.",
+        "label": "출력 예약하기",
+        "detail": "시간선의 빈 곳을 눌러 시각을 고르고 아래 줄의 '출력'을 누르세요. 그 시각에 엔진이 켜집니다.",
         "target": "[data-tool=\"ignite\"]",
         "check": {
           "plan": "ignite"
         }
       },
       {
-        "part": "2부 · 두 번째 단",
-        "id": "after-separate",
-        "label": "출력이 분리 뒤에 오게 하기",
-        "detail": "출력 칩이 분리 칩보다 뒤에 있어야 2단 엔진이 켜집니다. 다음 단의 엔진은 스스로 켜지지 않습니다.",
-        "target": ".timeline-event.ignite",
-        "check": {
-          "plan": "ignite-after-separate"
-        }
-      },
-      {
-        "part": "2부 · 두 번째 단",
-        "id": "edit",
-        "label": "출력 세기 바꿔 보기",
-        "detail": "출력 칩을 누르고 카드의 출력 막대를 움직여 보세요. 100%가 가장 셉니다. 다 해 보면 다시 100%로 두세요.",
-        "target": "[data-edit=\"output\"] || .timeline-event.ignite",
-        "check": {
-          "action": "edit"
-        }
-      },
-      {
-        "part": "2부 · 두 번째 단",
-        "id": "move",
-        "label": "칩을 끌어 시각 옮기기",
-        "detail": "칩을 좌우로 끌면 실행 시각이 바뀝니다. 출력 칩이 분리 칩보다 앞으로 가지 않게 하세요.",
-        "target": ".timeline-event.ignite || .timeline-event",
-        "check": {
-          "action": "move"
-        }
-      },
-      {
-        "part": "2부 · 두 번째 단",
+        "part": "1부 · 계획",
         "id": "stop",
         "label": "끄기 예약하기",
-        "detail": "'끄기'를 누르세요. 처음에는 '시각'으로 놓여, 칩을 놓은 시각에 엔진을 끕니다. 출력 칩과는 따로 움직입니다.",
+        "detail": "출력 뒤쪽 시각을 고르고 '끄기'를 누르세요. 끄지 않으면 연료가 바닥날 때까지 탑니다. 칩은 끌어서 옮길 수 있습니다.",
         "target": "[data-tool=\"stop\"]",
         "check": {
           "plan": "stop"
-        },
-        "passing": true
-      },
-      {
-        "part": "2부 · 두 번째 단",
-        "id": "orbit-cut",
-        "label": "끄기를 궤도 높이로 바꾸기",
-        "detail": "끄기 카드에서 '궤도 높이' → '먼 끝(원지점)'을 고르고 1.3쯤으로 정하세요. 2단이 날아갈 가장 높은 곳이 그 높이에 이르는 순간 꺼집니다.",
-        "target": "[data-cut=\"orbit\"] || [data-cut=\"apo\"] || .timeline-event.stop",
-        "check": {
-          "plan": "stop-orbit"
         }
       },
       {
-        "part": "2부 · 두 번째 단",
-        "id": "deploy",
-        "label": "위성 분리 예약하기",
-        "detail": "2단이 가장 높이 오를 무렵(3초쯤)을 고르고 '위성 분리'를 누르세요. 실려 있는 위성을 그 순간의 길에 내놓습니다.",
-        "target": "[data-tool=\"deploy\"]",
-        "check": {
-          "plan": "deploy"
-        }
-      },
-      {
-        "part": "3부 · 부스터 회수",
-        "id": "booster",
-        "label": "부스터에게 회전 예약 주기",
-        "detail": "'회전'을 하나 더 예약하고 카드의 '조작할 기체'를 '회수 부스터'로 바꾸세요. 떼어 낸 단도 따로 조작할 수 있습니다.",
-        "target": "[data-edit=\"actor\"] || [data-tool=\"turn\"]",
-        "check": {
-          "plan": "other-actor"
-        }
-      },
-      {
-        "part": "3부 · 부스터 회수",
-        "id": "retro",
-        "label": "부스터 기수는 위로 둔 채",
-        "detail": "부스터는 곧게 올랐다 그대로 떨어지므로 기수가 위를 향합니다. 이 상태로 켜면 낙하를 늦춥니다. 회전 각도는 0°로 두세요. 기울어 내려온다면 다시보기에서 기운 쪽을 보고 반대로 조금 돌립니다.",
-        "target": "[data-edit=\"rotate\"] || .timeline-event.turn",
-        "check": {
-          "plan": "other-actor"
-        }
-      },
-      {
-        "part": "3부 · 부스터 회수",
-        "id": "apoapsis",
-        "label": "부스터 회전을 원점에 붙이기",
-        "detail": "회전 칩을 시간선의 '원점' 표시 위로 끌어 놓으세요(카드의 '순간에 맞추기'도 됩니다). 몇 초인지 몰라도 부스터가 가장 높은 곳에 닿아 떨어지기 시작하는 순간 돕니다.",
-        "target": ".moment.apoapsis || [data-match] || .timeline-event.turn",
-        "check": {
-          "plan": "attach-apoapsis"
-        }
-      },
-      {
-        "part": "3부 · 부스터 회수",
-        "id": "low",
-        "label": "부스터 출력을 지면 접근에 붙이기",
-        "detail": "부스터에게 출력을 예약하고 칩을 '지면 접근' 표시 위에 놓으세요. 카드의 '내려오며 지날 높이'로 몇 u 위에서 켤지 정합니다(0.05~0.1쯤).",
-        "target": ".moment.low || [data-match] || [data-tool=\"ignite\"]",
-        "check": {
-          "plan": "attach-altitude"
-        }
-      },
-      {
-        "part": "3부 · 부스터 회수",
-        "id": "speed-cut",
-        "label": "부스터 끄기를 속력으로 정하기",
-        "detail": "부스터에게 끄기를 예약하고 카드에서 '속력'을 고른 뒤 거의 멈출 만큼 작게 정하세요. 느려지면 엔진이 꺼집니다.",
-        "target": "[data-cut=\"speed\"] || [data-tool=\"stop\"]",
-        "check": {
-          "plan": "stop-speed"
-        }
-      },
-      {
-        "part": "4부 · 비행",
+        "part": "2부 · 비행",
         "id": "launch",
         "label": "발사하기",
-        "detail": "오른쪽 아래 '발사'를 누르면 예약이 순서대로 실행됩니다. 발사한 뒤에는 계획을 바꿀 수 없습니다.",
+        "detail": "'발사'를 누르면 예약이 순서대로 실행됩니다. 발사한 뒤에는 계획을 바꿀 수 없습니다.",
         "target": "#launch",
         "check": {
           "action": "launch"
         }
       },
       {
-        "part": "4부 · 비행",
-        "id": "pause",
-        "label": "시간 멈추기",
-        "detail": "정지 버튼을 누르면 시간이 멈춥니다. 오른쪽 계기에서 속력과 높이를 읽어 보세요. 다시 누르면 이어집니다.",
-        "target": "#pause",
-        "check": {
-          "action": "pause"
-        }
-      },
-      {
-        "part": "4부 · 비행",
-        "id": "rate",
-        "label": "배속 바꾸기",
-        "detail": "배속 막대를 끌면 비행을 빠르게 또는 느리게 봅니다. 결과는 달라지지 않습니다.",
-        "target": "#rate-range || #rate",
-        "check": {
-          "action": "rate"
-        }
-      },
-      {
-        "part": "4부 · 비행",
-        "id": "drop",
-        "label": "1단이 떨어지고 2단이 켜지는 것 보기",
-        "detail": "분리되는 순간 빈 1단이 떨어져 나가고, 예약한 출력으로 2단이 불을 뿜습니다.",
-        "target": "#world",
-        "check": {
-          "action": "upper-engine"
-        }
-      },
-      {
-        "part": "4부 · 비행",
-        "id": "view",
-        "label": "시점 바꾸기",
-        "detail": "'시점' 버튼을 누를 때마다 본체 → 떨어진 부스터·내놓은 위성 → 자유 시점으로 바뀝니다. 휠로 확대·축소, WASD로 지도를 옮길 수 있습니다.",
-        "target": "#follow",
-        "check": {
-          "action": "follow"
-        }
-      },
-      {
-        "part": "4부 · 비행",
+        "part": "2부 · 비행",
         "id": "win",
-        "label": "위성은 띠 안에, 부스터는 땅 위에",
-        "detail": "위성이 띠에 못 미치면 끄는 높이를 올리세요. 부스터가 부딪히면 더 높이서, 공중에서 멈추면 더 낮게 켜세요. 고친 뒤 '다시 발사'(R)합니다.",
-        "target": "#landing-readout || #world",
+        "label": "띠 안에서 2초 머무르기",
+        "detail": "못 미치면 더 오래 켜고, 지나치면 일찍 끄세요. 고친 뒤 '다시 발사'(R)합니다.",
+        "target": "#world",
         "check": {
           "won": true
         }
       }
     ],
-    "summary": "시간선 · 단 분리 · 회전 · 비행 순간 · 두 기체 · 착륙 · 비행 보기",
+    "summary": "시간선 · 칩과 카드 · 회전 · 출력과 끄기 · 발사",
     "startPlan": {
       "launch": {
         "x": 1,
         "y": 0
       },
-      "launchDv": 0.45,
+      "launchDv": 0.2,
       "impulses": [],
       "engineCommands": [
         {
@@ -558,7 +243,7 @@
     }
   },
   "learning": {
-    "briefing": "1단(회수 부스터)이 로켓을 밀어 올리고, 떨어져 나간 뒤 2단이 위성을 더 높이 올립니다. 발사 연소를 조금 남겨야 부스터가 내려올 때 쓸 연료가 있습니다.",
+    "briefing": "발사만으로는 띠에 못 미칩니다. 하늘에서 엔진을 한 번 더 켰다가 알맞을 때 끄세요.",
     "instruments": [],
     "cues": []
   }

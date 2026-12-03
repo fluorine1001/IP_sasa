@@ -81,6 +81,8 @@ export function planHas(feature: string, plan: RoutePlan, start: RoutePlan): boo
       return any((c) => c.at === 'after' && c.ref === 'launch');
     case 'push':
       return plan.impulses.some((m) => isNew(start, m.id));
+    case 'push-aimed':
+      return plan.impulses.some((m) => m.rotate !== undefined && Math.abs(m.rotate) >= 1);
     case 'push-turned':
       return plan.impulses.some(
         (m) => isNew(start, m.id) && m.rotate !== undefined && Math.abs(m.rotate) >= 1,

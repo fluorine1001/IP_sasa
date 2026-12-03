@@ -31,3 +31,33 @@ it('예약 개수나 종류 교체를 한 변수 실험으로 인정하지 않�
   b.engineCommands!.pop();
   expect(singleVariableChange(a, b)).toBe(false);
 });
+
+it('기수에서 돌린 각도 변경도 하나의 변수이고, 발사가 늦어져 밀린 대기 시각은 따로 세지 않는다', () => {
+  const a: RoutePlan = {
+    launch: { x: 0.3, y: 0.3 },
+    launchHold: { at: 'phase', atAngle: 0, phaseTarget: 'b' },
+    impulses: [
+      {
+        id: 'm',
+        time: 3,
+        vector: { x: 0.1, y: 0 },
+        rotate: 0,
+        magnitude: 0.1,
+        at: 'near',
+        altitude: 0.3,
+      },
+    ],
+    engineCommands: [{ id: 't', time: 1, actorId: 'craft', rotate: 10 }],
+  };
+  const turned = structuredClone(a);
+  turned.engineCommands![0].rotate = 40;
+  expect(planChanges(a, turned).map((c) => c.label)).toEqual(['회전 1 회전']);
+  expect(singleVariableChange(a, turned)).toBe(true);
+  const pushed = structuredClone(a);
+  pushed.impulses[0].rotate = 90;
+  expect(singleVariableChange(a, pushed)).toBe(true);
+  const later = structuredClone(a);
+  later.launchHold!.atAngle = -30;
+  later.impulses[0].time = 4.2;
+  expect(singleVariableChange(a, later)).toBe(true);
+});

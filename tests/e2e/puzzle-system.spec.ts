@@ -21,7 +21,7 @@ test('recorded planning and signed cut measurements fit both desktop sizes', asy
   await page.locator('[data-probe-add]').click();
   await page.locator('#close-notes').click();
   await page.screenshot({ path: 'test-results/screens/puzzle-plan-1440.png' });
-  await page.locator('#rate-range').fill(String(Math.log2(8)));
+  await setRange(page, '#rate-range', String(Math.log2(8)));
   await page.locator('#launch').click();
   await expect(page.locator('#result')).toContainText('임무 완료', { timeout: 30000 });
   await expect(page.locator('#result')).toContainText('높이');

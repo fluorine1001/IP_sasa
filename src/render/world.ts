@@ -1,4 +1,4 @@
-import { claimLabel, haloText, leaderLabel, resetLabels } from './annotate';
+import { claimLabel, hairArrow, haloText, leaderLabel, resetLabels } from './annotate';
 import { palette } from '../ui/palette';
 import { canvasFont } from './fonts';
 import { drawOrbitSketches, type OrbitSketch } from './orbit-overlay';
@@ -11,14 +11,14 @@ import { blob, seeded } from './ink';
 import { paintBeacon, paintDebris, paintMachine } from './object-art';
 import { drawBurnHandles, type BurnHandle } from './burn-handle';
 import { paintMarker } from './goal-marker';
-import { paintExhaust } from './exhaust';
+import { paintExhaust, puff } from './exhaust';
 import { paintPush, paintPushMarks, recentPushes } from './push-effect';
 import { hullSize, craftScale } from '../world/hull';
 import { physicalRadius } from '../world/contact';
 import { impactDirection } from '../world/impact';
 import { surfaceLaunch } from '../world/launch.ts';
 import { bodyPosition, bodyVelocity, objectPosition } from '../world/celestial.ts';
-import { add, scale, length, type Vec } from '../physics/vector.ts';
+import { add, scale, length, sub, type Vec } from '../physics/vector.ts';
 import type { Body, RoutePlan, Run, Stage } from '../world/types.ts';
 import { toScreen, type Camera } from './camera.ts';
 export type DrawState = {
@@ -55,6 +55,10 @@ export type DrawState = {
   /** The open reservation's trigger distance as a ring to drag ("높이까지 내려오면",
    * "목표에 다가가면"): a dashed circle at that distance from what it is measured from. */
   triggerRing?: { centre: Vec; radius: number; label: string; active?: boolean };
+  /** The chosen time on the last flight's record: which way the nose pointed there. */
+  recordNose?: { position: Vec; direction: Vec };
+  /** Seconds (wall clock) since the craft touched down: a short puff of dust. */
+  touchdownAge?: number;
   /** While a chip is placed or moved: where the craft was at that time in the last flight. */
   hoverCraft?: { position: Vec; label: string };
   /**
@@ -268,15 +272,25 @@ export function drawWorld(canvas: HTMLCanvasElement, s: DrawState) {
     if (!g.display) continue;
     const body = s.stage.bodies.find((b) => b.id === g.display!.targetId),
       object = s.stage.objects.find((o) => o.id === g.display!.targetId),
-      p = screen(
-        body
-          ? bodyPosition(s.stage, body, t)
-          : object
-            ? objectPosition(s.stage, object, t)
-            : g.position,
-      );
+      centre = body
+        ? bodyPosition(s.stage, body, t)
+        : object
+          ? objectPosition(s.stage, object, t)
+          : g.position,
+      p = screen(centre);
     const complete = !!s.run?.goals[g.id]?.complete;
-    paintGoalRegion(ctx, p.x, p.y, g.display.min * c.zoom, g.display.max * c.zoom, complete);
+    const gap = s.run ? length(sub(s.run.position, centre)) : -1;
+    const inside =
+      !!s.run && s.run.status === 'running' && gap >= g.display.min && gap <= g.display.max;
+    paintGoalRegion(
+      ctx,
+      p.x,
+      p.y,
+      g.display.min * c.zoom,
+      g.display.max * c.zoom,
+      complete,
+      inside,
+    );
     // Name the zone on its outer edge so a dashed ring reads as "go here", not decoration.
     // Top of the ring first; when that is off screen, the first visible point along it.
     const edge = g.display.max * c.zoom;
@@ -630,6 +644,18 @@ export function drawWorld(canvas: HTMLCanvasElement, s: DrawState) {
     ctx.restore();
   }
   if (s.effectGhost && !foreground) paintEffectGhost(ctx, s, c, w, h, t);
+  // A fact from the record, not a forecast: the nose at the chosen time of the last flight.
+  if (s.recordNose && !foreground) {
+    const p = toScreen(s.recordNose.position, c, w, h),
+      d = s.recordNose.direction,
+      n = Math.hypot(d.x, d.y) || 1;
+    hairArrow(
+      ctx,
+      { x: p.x + (d.x / n) * 6, y: p.y - (d.y / n) * 6 },
+      { x: p.x + (d.x / n) * 30, y: p.y - (d.y / n) * 30 },
+      palette.n50,
+    );
+  }
   if (s.hoverCraft && !foreground) {
     const p = toScreen(s.hoverCraft.position, c, w, h);
     ctx.save();
@@ -824,7 +850,43 @@ export function drawWorld(canvas: HTMLCanvasElement, s: DrawState) {
     ctx.beginPath();
     ctx.arc(split.x, split.y, 5 + actor.age * 20, 0, Math.PI * 2);
     ctx.stroke();
+    // A few loose bolts fly off the joint.
+    if (!s.reducedMotion) {
+      ctx.fillStyle = '#c9cfd6';
+      for (let i = 0; i < 5; i++) {
+        const a = i * 1.257 + 0.4,
+          d = 6 + actor.age * (40 + i * 9);
+        ctx.fillRect(split.x + Math.cos(a) * d - 1.5, split.y + Math.sin(a) * d - 1.5, 3, 3);
+      }
+    }
     ctx.restore();
+  }
+  // Touchdown: dust rolls out along the ground on both sides.
+  if (s.touchdownAge !== undefined && s.touchdownAge < 1.4 && s.run?.landed && !s.reducedMotion) {
+    const body = s.stage.bodies.find((b) => b.id === s.run!.landed!.bodyId);
+    if (body) {
+      const centre = screen(bodyPosition(s.stage, body, t));
+      const nx = p.x - centre.x,
+        ny = p.y - centre.y,
+        nl = Math.hypot(nx, ny) || 1;
+      const ux = nx / nl,
+        uy = ny / nl;
+      const k = s.touchdownAge / 1.4;
+      ctx.save();
+      for (let i = 0; i < 6; i++) {
+        const side = i % 2 ? 1 : -1,
+          d = (8 + Math.floor(i / 2) * 9) * (0.6 + k * 1.6);
+        ctx.globalAlpha = Math.max(0, 0.75 * (1 - k) - Math.floor(i / 2) * 0.12);
+        puff(
+          ctx,
+          p.x - uy * d * side + ux * 3,
+          p.y + ux * d * side + uy * 3,
+          3 + k * 6 + Math.floor(i / 2),
+          '#d9cbb0',
+        );
+      }
+      ctx.restore();
+    }
   }
   if (s.run?.impact) {
     const age = s.run.impact.age;

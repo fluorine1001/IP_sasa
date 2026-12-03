@@ -149,7 +149,7 @@
           "id": "p0",
           "time": 0,
           "actorId": "craft",
-          "rotate": -93
+          "rotate": -92
         },
         {
           "id": "p1b",
@@ -163,13 +163,13 @@
           "actorId": "craft",
           "throttle": 0,
           "at": "peri-height",
-          "altitude": 1.25
+          "altitude": 1.22
         },
         {
           "id": "p2a",
           "time": 45,
           "actorId": "craft",
-          "rotate": 179
+          "rotate": 180
         },
         {
           "id": "p2b",
@@ -183,8 +183,9 @@
           "time": 45.9,
           "actorId": "craft",
           "throttle": 0,
-          "at": "peri-height",
-          "altitude": 1.75
+          "at": "speed",
+          "altitude": 0.006,
+          "phaseTarget": "a3d5fadc-89c0-5395-8bc5-4577127d3bc8"
         }
       ]
     }

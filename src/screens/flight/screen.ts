@@ -155,6 +155,8 @@ export function playScreen(app: App, args: PlayArgs, session?: FlightSession): S
     trainingSaved = false;
   syncLaunch(stage);
   const director = flightSoundDirector(stage);
+  let touchdownAt: number | undefined,
+    wasLanded = false;
   let launchSketch: { key: string; conic?: Conic } = { key: '' };
   /**
    * The last flight's state at `time`, usable only up to the first difference between
@@ -984,6 +986,9 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight with-label')}
       redo = app.root.querySelector<HTMLButtonElement>('#plan-redo');
     if (undo) undo.disabled = !undoStack.length || !!run;
     if (redo) redo.disabled = !redoStack.length || !!run;
+    // Nothing yet to undo or redo: the pair stays out of sight (its place is kept).
+    const none = !undoStack.length && !redoStack.length;
+    for (const b of [undo, redo]) if (b) b.style.visibility = none ? 'hidden' : '';
   }
   function planAction(id: string) {
     const next = JSON.stringify(plan);
@@ -1796,6 +1801,12 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight with-label')}
     // The records key also holds probes set before a flight, so it stays; its count shows
     // once there is a flight to count.
     el('trial-count').style.display = trials.length === 0 ? 'none' : '';
+    // Playback speed matters once there is a flight to watch; before the first one it is
+    // left out of the first screen (its place is kept, nothing moves when it appears).
+    el('rate').style.visibility = trials.length || run ? '' : 'hidden';
+    el('rate')
+      .closest('.dock-transport')
+      ?.classList.toggle('quiet', !trials.length && !run);
     {
       const state = replayIndex >= 0 ? replayView : run;
       const index = state?.rocket?.partIndex ?? 0;
@@ -2626,6 +2637,13 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight with-label')}
         if (run.status !== 'impact') finish();
       } else flightClock.reset();
       const visibleRun = replayIndex >= 0 ? replayView : run;
+      // Touchdown dust runs on the wall clock: the flight often ends at that very moment.
+      {
+        const landed = !!visibleRun?.landed;
+        if (landed && !wasLanded) touchdownAt = performance.now();
+        if (!landed) touchdownAt = undefined;
+        wasLanded = landed;
+      }
       director.observe(visibleRun, {
         audible: replayIndex >= 0 ? replayPlaying : !paused && !document.hidden,
         ambient: true,
@@ -2643,6 +2661,8 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight with-label')}
         run: visibleRun,
         replay: replayIndex >= 0,
         reducedMotion: app.settings.reducedMotion,
+        touchdownAge:
+          touchdownAt === undefined ? undefined : (performance.now() - touchdownAt) / 1000,
         history: replayIndex >= 0 ? trials[replayIndex].trail : history,
         selectedHistory: compareIndex >= 0,
         historyLabel: compareIndex >= 0 ? `${trials[compareIndex].number}차` : '최근 기록',
@@ -2658,6 +2678,20 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight with-label')}
         orbits: orbitSketches(visibleRun),
         burnHandles: { handles: burnHandles(), pxPerDv },
         effectGhost: effectGhost(),
+        recordNose: (() => {
+          const last = trials.at(-1);
+          if (!stage.rocket || !last || run || replayIndex >= 0 || hoverTime !== undefined)
+            return undefined;
+          const f = replayAt(
+            last.frames,
+            Math.min(replayTime, last.duration),
+            last.flightPlan,
+            segmentLength(stage),
+          );
+          return f?.rocket && f.rocket.airborne !== false
+            ? { position: f.position, direction: f.rocket.direction }
+            : undefined;
+        })(),
         hoverCraft: (() => {
           const last = trials.at(-1);
           if (hoverTime === undefined || !last || run || replayIndex >= 0) return undefined;

@@ -6,10 +6,12 @@ export function paintGoalRegion(
   min: number,
   max: number,
   complete: boolean,
+  inside = false,
 ) {
   ctx.save();
-  // Goal yellow, clearly distinct from the blue atmosphere haze.
-  ctx.fillStyle = complete ? '#6fbf7322' : '#f2cf4a12';
+  // Goal yellow, clearly distinct from the blue atmosphere haze; it brightens while the craft
+  // is in it.
+  ctx.fillStyle = complete ? '#6fbf7322' : inside ? '#f2cf4a33' : '#f2cf4a12';
   ctx.strokeStyle = complete ? '#6fbf73dd' : '#f2cf4ae6';
   ctx.lineWidth = 2.5;
   if (max > min) {

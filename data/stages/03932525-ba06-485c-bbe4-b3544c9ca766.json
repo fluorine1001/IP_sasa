@@ -31,7 +31,7 @@
         "y": 0
       },
       "startTime": 0,
-      "endTime": 30,
+      "endTime": 18,
       "dependsOn": [],
       "condition": {
         "kind": "hold",
@@ -89,7 +89,7 @@
   "rules": {
     "launchLimit": 1,
     "maneuverBudget": 0,
-    "maxTime": 30,
+    "maxTime": 18,
     "worldRadius": 24,
     "sensorSlots": 4,
     "attempts": 8,
@@ -100,7 +100,7 @@
       "separate": 0,
       "push": 0
     },
-    "timelineDuration": 20
+    "timelineDuration": 18
   },
   "camera": {
     "x": 0,

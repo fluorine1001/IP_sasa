@@ -482,6 +482,10 @@
     cursor: default;
     border-style: dashed;
   }
+  body.game-ui #timeline-palette.in-flight {
+    opacity: 0;
+    pointer-events: none;
+  }
 }
 @layer components {
   body.game-ui .flight-deck #flight-timeline .timeline-track {

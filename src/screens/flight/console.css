@@ -51,6 +51,9 @@
     border-left: 1px solid color-mix(in srgb, var(--n-300) 33%, transparent);
     padding-left: 12px;
   }
+  .dock-transport.quiet {
+    border-left-color: transparent;
+  }
   .dock-flight-actions {
     border-left: 1px solid color-mix(in srgb, var(--n-300) 33%, transparent);
     padding-left: 12px;

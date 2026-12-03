@@ -259,25 +259,25 @@
     "id": "1e0d4c42-347c-45b3-887b-4dee0562498b",
     "title": "앞선 정거장 따라잡기",
     "chapter": 3,
-    "oneStep": 0.7,
-    "threeSteps": 0.48,
-    "wide": 0.05,
-    "flight": 58.2,
+    "oneStep": 1,
+    "threeSteps": 0.97,
+    "wide": 0.04,
+    "flight": 53.4,
     "windows": [
       {
         "key": "p0.time",
-        "steps": 18.5,
+        "steps": 22,
         "capped": true
       },
       {
         "key": "p0.rotate",
-        "steps": 1.75,
-        "capped": false
+        "steps": 24,
+        "capped": true
       },
       {
         "key": "p1b.time",
-        "steps": 9.25,
-        "capped": false
+        "steps": 17.5,
+        "capped": true
       },
       {
         "key": "p1.orbit",
@@ -295,12 +295,12 @@
         "capped": true
       },
       {
-        "key": "p2.orbit",
+        "key": "p2.speed",
         "steps": 24,
         "capped": true
       }
     ],
-    "ok": false
+    "ok": true
   },
   {
     "id": "87a30e7d-7ffe-4c70-8d9a-258882d5e7cc",

@@ -5,8 +5,8 @@ import { openMission } from './helpers';
 // elements at once). Counts what is on screen before anything is touched: controls one can
 // press or drag, and readouts that carry a number. The first chapter sets the bar.
 const FIRST = '03932525-ba06-485c-bbe4-b3544c9ca766'; // 처음 올라가기
-// Was 17 and 17 before the overhaul (2026-12-03); the plan's target is 9 and 8.
-const LIMITS = { controls: 14, numbers: 9 };
+// Was 17 and 17 before the overhaul (2026-12-03); now at the plan's target, 9 and 8.
+const LIMITS = { controls: 9, numbers: 8 };
 
 async function count(page: Page) {
   return page.evaluate(() => {

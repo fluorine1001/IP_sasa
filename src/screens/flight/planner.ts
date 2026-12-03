@@ -1933,6 +1933,9 @@ export function timelinePlanner(
     // flight or a replay it is read-only and its counts are that flight's plan.
     palette.hidden = false;
     palette.classList.toggle('read-only', !editable());
+    // During a live flight nothing can be placed: the row steps out of sight (its place is
+    // kept, so nothing jumps); a replay still shows it dimmed with that flight's counts.
+    palette.classList.toggle('in-flight', get().phase === 'flight');
     timeField.disabled = !editable();
     if (timeField !== document.activeElement) {
       timeField.value = selectedTime().toFixed(2);

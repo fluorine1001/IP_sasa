@@ -1,3 +1,4 @@
+import { setRange } from './helpers';
 import { test, expect } from '@playwright/test';
 
 // A turn's direction is pointed at: the dial's "up" is the chosen frame (진행 …), and the
@@ -62,7 +63,7 @@ test('칩은 놓은 시각에 놓이고, 가까운 비행 순간에는 카드에
   await enterPlan(page, mission, { ...launch, engineCommands: [] });
   // Before any flight nothing is forecast: moments come from a flown record only.
   await expect(page.locator('.moment')).toHaveCount(0);
-  await page.locator('#rate-range').fill(String(Math.log2(4)));
+  await setRange(page, '#rate-range', String(Math.log2(4)));
   await page.locator('#launch').click();
   await expect(page.locator('#result')).toBeVisible({ timeout: 90000 });
   await page.getByRole('button', { name: '계획으로', exact: true }).click();
@@ -104,7 +105,7 @@ test('끄기는 궤도 높이로 끌 수 있다: 카드에서 고르고, 칩에 
   await page.goto('/editor.html');
   await page.locator('#test-stage').click();
   await enterPlan(page, mission, mission.referencePlans[0]);
-  await page.locator('#rate-range').fill(String(Math.log2(8)));
+  await setRange(page, '#rate-range', String(Math.log2(8)));
   await page.locator('#launch').click();
   await expect(page.locator('#result')).toBeVisible({ timeout: 90000 });
   await page.getByRole('button', { name: '계획으로', exact: true }).click();

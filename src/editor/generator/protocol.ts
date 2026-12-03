@@ -6,8 +6,14 @@ import type { VerifiedMethod } from './solutions';
 import { masterySettings, type MasterySettings } from './mastery-settings';
 import { environmentNames, type EnvironmentChoice } from './environments';
 import type { GravityAudit } from './gravity-audit';
+import type { SavedBasis } from './saved-variants';
 
 export type GenerationRequest = {
+  source?: 'templates' | 'saved';
+  basisStages?: Stage[];
+  baseId?: string;
+  recentBases?: string[];
+  recentFingerprints?: string[];
   kind: TemplateKind | 'mixed' | 'varied';
   environment?: EnvironmentChoice;
   count: number;
@@ -19,6 +25,7 @@ export type GenerationRequest = {
   mastery?: MasterySettings;
 };
 export type Candidate = {
+  basis?: SavedBasis;
   stage: Stage;
   recipe: Recipe;
   index: number;
@@ -56,6 +63,26 @@ export type GenerationReport = {
 };
 export type GenerationResponse = { report: GenerationReport } | { error: string };
 export function validateRequest(value: GenerationRequest): GenerationRequest {
+  if (value?.source !== undefined && !['templates', 'saved'].includes(value.source))
+    throw Error('제작 방식을 선택하세요.');
+  if (value?.source === 'saved') {
+    if (!Number.isInteger(value.count) || value.count < 1 || value.count > 12)
+      throw Error('생성 개수는 1~12개입니다.');
+    if (!Number.isInteger(value.seed) || value.seed < 1 || value.seed > 0xffffffff)
+      throw Error('생성 번호는 1~4294967295의 정수입니다.');
+    return {
+      ...value,
+      kind: 'varied',
+      mastery: undefined,
+      progression: false,
+      recentBases: Array.isArray(value.recentBases)
+        ? value.recentBases.filter((id) => typeof id === 'string').slice(-14)
+        : [],
+      recentFingerprints: Array.isArray(value.recentFingerprints)
+        ? value.recentFingerprints.filter((key) => typeof key === 'string').slice(-48)
+        : [],
+    };
+  }
   if (
     !value ||
     ![

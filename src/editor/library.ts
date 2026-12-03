@@ -32,7 +32,7 @@ export function stageLibrary(
     const r = await fetch(base + '/api/workshop/stages' + route, {
       ...options,
       headers: { ...(key ? { Authorization: 'Bearer ' + key } : {}), ...options?.headers },
-      signal,
+      signal: options?.signal ?? signal,
     });
     const data = await r.json();
     if (!r.ok) throw Error(data.error ?? '서버 연결 실패');
@@ -235,6 +235,12 @@ export function stageLibrary(
       }
     },
     save,
+    async generationBases(ids: string[], readSignal: AbortSignal): Promise<Stage[]> {
+      const data = await request('', { signal: readSignal });
+      return data.stages
+        .filter((entry: Entry) => ids.includes(entry.stage.id))
+        .map((entry: Entry) => parseStage(entry.stage));
+    },
     async track(stage: Stage) {
       try {
         const copy = JSON.stringify(stage),

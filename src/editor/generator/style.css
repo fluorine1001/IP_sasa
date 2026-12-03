@@ -243,3 +243,10 @@
     margin: auto;
   }
 }
+.map-generator [data-procedural][hidden],
+.map-generator [data-saved-settings][hidden] {
+  display: none;
+}
+.map-generator p[data-saved-settings] {
+  grid-column: 1 / -1;
+}

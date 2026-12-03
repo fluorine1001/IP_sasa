@@ -72,10 +72,12 @@ export function methodSkills(plan: RoutePlan) {
     ...(commands.some((c) => (c.throttle ?? 0) > 0 && c.time < firstStop) ? ['출력 조절'] : []),
     ...(commands.some((c) => c.direction && c.time > 0) ? ['중간 방향 수정'] : []),
     ...(commands.some((c) => (c.throttle ?? 0) > 0 && c.time > firstStop) ? ['재점화'] : []),
+    ...(plan.impulses.length ? ['중간 수정 추진'] : []),
   ];
 }
 
 export function methodTitle(plan: RoutePlan) {
+  if (plan.impulses.length) return `중간 수정 추진 ${plan.impulses.length}회`;
   const skills = methodSkills(plan);
   if (methodKind(plan) === 'reignite' && !skills.includes('중간 방향 수정'))
     return '엔진을 끈 뒤 다시 추진';
@@ -100,11 +102,13 @@ export function methodStyle(plan: RoutePlan) {
     multiple: turns >= 2,
     label: hole
       ? '홀인원 · 출발 설정 후 관성 비행'
-      : turns >= 2
-        ? `다중 방향 수정 · 중간 회전 ${turns}회`
-        : turns === 1
-          ? '중간 방향 수정 1회'
-          : '출력 조절·재점화',
+      : plan.impulses.length
+        ? `중간 수정 추진 ${plan.impulses.length}회`
+        : turns >= 2
+          ? `다중 방향 수정 · 중간 회전 ${turns}회`
+          : turns === 1
+            ? '중간 방향 수정 1회'
+            : '출력 조절·재점화',
   };
 }
 
@@ -303,7 +307,9 @@ export function* exploreMethods(
     const turns = (plan.engineCommands ?? [])
       .filter((c) => c.direction && c.time > 0)
       .sort((a, b) => a.time - b.time);
-    if (turns.length) {
+    // Single-turn policies already passed the causal omission test above. Record the
+    // added multi-turn policies to verify a powered interval after every extra turn.
+    if (turns.length >= 2) {
       report.checked++;
       const record = execute(stage, plan, true);
       if (
@@ -364,11 +370,7 @@ export function* exploreMethods(
       for (const p of policyPlans(stage, reference, kind)) {
         if (planConstraints(stage, p).length) continue;
         if (report.attempted >= maxAttempts) break;
-        if (
-          kind === 'multi-turn' &&
-          stage.rocket.parts[0].ignitionLimit > 1 &&
-          familyAttempts >= 24
-        )
+        if (kind === 'multi-turn' && stage.rocket.parts[0].ignitionLimit > 1 && familyAttempts >= 6)
           break;
         familyAttempts++;
         report.attempted++;

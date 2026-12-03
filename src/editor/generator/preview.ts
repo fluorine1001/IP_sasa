@@ -65,8 +65,9 @@ export function candidatePreview(candidate: Candidate): string {
     const [cx, cy] = point(area.position.x, area.position.y);
     band += `<circle cx="${cx}" cy="${cy}" r="${((area.display.min + area.display.max) / 2) * scale}" fill="none" stroke="#82c8ad55" stroke-width="${Math.max(1, (area.display.max - area.display.min) * scale)}"/>`;
   }
-  const caption =
-    recipe.kind === 'free-return'
+  const caption = candidate.basis
+    ? '기본 임무의 변형 배치'
+    : recipe.kind === 'free-return'
       ? '근접 통과·귀환 안전 띠'
       : recipe.kind === 'gravity-assist'
         ? '중력 도움·먼 탐사권'
@@ -77,5 +78,5 @@ export function candidatePreview(candidate: Candidate): string {
             : recipe.kind === 'escape'
               ? '탈출 경계·출구 방향'
               : '발사대·관측소 배치';
-  return `<svg viewBox="0 0 160 150" role="img" aria-label="천체 ${stage.bodies.length}개 · 표면 발사대와 ${escape(templateNames[recipe.kind])} 배치">${band}${bodies}${targets}${rocket}<text x="80" y="145" text-anchor="middle" fill="currentColor">${caption}</text></svg>`;
+  return `<svg viewBox="0 0 160 150" role="img" aria-label="천체 ${stage.bodies.length}개 · ${escape(candidate.basis?.title ?? templateNames[recipe.kind])} 배치">${band}${bodies}${targets}${rocket}<text x="80" y="145" text-anchor="middle" fill="currentColor">${caption}</text></svg>`;
 }

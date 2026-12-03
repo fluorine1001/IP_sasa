@@ -12,6 +12,7 @@ import type { Candidate } from './protocol';
 import { completeMasteryMethods } from './mastery-methods';
 import { practicesFocus } from './mastery';
 import { auditGravity } from './gravity-audit';
+import { generateSavedVariants } from './saved-variants';
 
 export function randomSurfacePlan(stage: Stage, random: () => number): RoutePlan {
   const angle = stage.launchAngle ?? 0;
@@ -65,6 +66,10 @@ export function randomSurfacePlan(stage: Stage, random: () => number): RoutePlan
 /** Bounded authoring worker. No existing document, storage or publication is changed. */
 export function* generateCandidates(input: GenerationRequest): Generator<GenerationReport> {
   const request = validateRequest(input);
+  if (request.source === 'saved') {
+    yield* generateSavedVariants(request);
+    return;
+  }
   const report: GenerationReport = {
     candidates: [],
     seed: request.seed,

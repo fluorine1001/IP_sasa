@@ -1780,18 +1780,23 @@ export function editorScreen(app: App): Screen {
     },
     { signal },
   );
-  stageGenerator(app.root, signal, (stage) => {
-    preserveIncoming(stage);
-    model = new EditorModel(stage);
-    tool = 'select';
-    candidate = undefined;
-    placement = undefined;
-    pinnedTarget = '';
-    showPlacement();
-    Object.assign(camera, stage.camera);
-    changed();
-    message('생성 후보를 초안으로 열었습니다. 이전 초안은 이 기기 목록에 보존됩니다.');
-  });
+  stageGenerator(
+    app.root,
+    signal,
+    (stage) => {
+      preserveIncoming(stage);
+      model = new EditorModel(stage);
+      tool = 'select';
+      candidate = undefined;
+      placement = undefined;
+      pinnedTarget = '';
+      showPlacement();
+      Object.assign(camera, stage.camera);
+      changed();
+      message('생성 후보를 초안으로 열었습니다. 이전 초안은 이 기기 목록에 보존됩니다.');
+    },
+    library.generationBases,
+  );
   organizeEditor(app.root, signal);
   el('scene-list').addEventListener(
     'click',

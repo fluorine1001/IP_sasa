@@ -22,6 +22,9 @@ for (const width of [390, 1440])
     const before = await page.evaluate(() => localStorage.getItem('orbit-editor-draft-v2'));
     await page.getByRole('button', { name: '맵 자동 생성', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: '맵 자동 생성', exact: true });
+    await dialog
+      .getByRole('combobox', { name: '제작 방식', exact: true })
+      .selectOption('templates');
     await dialog.getByRole('combobox', { name: '임무 종류', exact: true }).selectOption('mixed');
     await dialog
       .getByRole('combobox', { name: '천체 구성', exact: true })
@@ -117,6 +120,7 @@ test('가져온 후보는 현재 환경으로 다시 검사하고 잘못된 JSON
   const before = await page.evaluate(() => localStorage.getItem('orbit-editor-draft-v2'));
   await page.getByRole('button', { name: '맵 자동 생성', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: '맵 자동 생성', exact: true });
+  await dialog.getByRole('combobox', { name: '제작 방식', exact: true }).selectOption('templates');
   await dialog.getByRole('combobox', { name: '임무 종류', exact: true }).selectOption('mixed');
   await dialog.getByRole('combobox', { name: '천체 구성', exact: true }).selectOption('planetary');
   const upload = dialog.locator('[data-course-file]');

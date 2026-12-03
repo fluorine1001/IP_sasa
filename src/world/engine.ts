@@ -388,13 +388,14 @@ function applyEngine(run: Run, stage: Stage, command: EngineCommand) {
   return true;
 }
 /** Engine commands armed on an orbital event act when it comes. */
-/** Hold a due clocked reservation back while the one ahead of it has not acted. */
-function holdBack(run: Run, value: { id: string }) {
-  if (isChainedValue(value)) return false;
-  const prev = previousInOrder(run.plan, value.id);
-  if (!prev || acted(run, prev)) return false;
-  run.deferred = [...(run.deferred ?? []), value.id];
-  return true;
+/**
+ * Reservations no longer wait for the one ahead of them (user, 2026-12-03: one chip at a
+ * time cut into the player's freedom). Each acts at its own time, or arms at its own time
+ * for its event; two chips due together both act. Kept as a hook so a later rule could
+ * hold one back; it never does now.
+ */
+function holdBack(_run: Run, _value: { id: string }) {
+  return false;
 }
 /** Held-back reservations whose predecessor has now acted, as schedule entries. */
 function released(run: Run): ReturnType<typeof chainedEvents> {
@@ -483,6 +484,20 @@ function fireArmedCommands(run: Run, stage: Stage) {
       );
       now.apoHeight = c.apoHeight;
       now.periHeight = c.periHeight;
+    }
+    // A cut-off on a speed or an orbit height watches only while its engine burns: with the
+    // engine off the value can pass the set one (a fall speeding up, a coast) and stopping
+    // nothing would use the chip up. Chips no longer wait for the one ahead of them
+    // (user, 2026-12-03), so a cut-off placed before its ignition still means that burn.
+    const watchesBurn =
+      armed.command.throttle === 0 &&
+      (armed.trigger.at === 'speed' ||
+        armed.trigger.at === 'apo-height' ||
+        armed.trigger.at === 'peri-height');
+    const engine = actor.rocket as { throttle?: number } | undefined;
+    if (watchesBurn && !((engine?.throttle ?? 0) > 0)) {
+      armed.prev = armed.last = undefined;
+      continue;
     }
     const fired =
       triggerFired(armed.trigger, armed.last, now, run.firedAt) || alreadyPassed(run, armed, now);
@@ -675,8 +690,7 @@ export function tick(
       const appliedBefore = run.applied.size;
       // Timed reservations first, then those chained to one that just finished (a chain
       // can cascade within the same instant, so it is re-read until nothing new is due).
-      // The plan runs in its timeline order: a reservation whose time has come still waits
-      // until the one ahead of it on the same craft has acted (see previousInOrder).
+      // Every reservation due now acts now: none waits for the one ahead of it.
       const queue = dueEvents(run).filter((e) => !holdBack(run, e.value));
       for (let guard = 0; guard < 4096; guard++) {
         const chained = [...chainedEvents(run), ...released(run)].filter(

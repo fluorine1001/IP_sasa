@@ -1,6 +1,7 @@
 import { paintBody } from '../render/body-art';
 import type { Body } from '../world/types';
 import { paintRocket } from '../render/rocket-sprite';
+import { paintExhaust } from '../render/exhaust';
 import { hullSize } from '../world/hull';
 import { controls, escape, type App, type Screen } from '../app/core.ts';
 import { t } from '../i18n';
@@ -131,30 +132,43 @@ function titleArt(still: boolean) {
     const rocket = at(u);
     const ahead = at(u - 0.01);
     const heading = Math.atan2(ahead.y - rocket.y, ahead.x - rocket.x);
-    const drawRocket = () => {
-      // The trail: the last stretch of the ring it flew, fading out.
+    // The trail: the last stretch of the ring it flew, fading out; each dot drawn on its own
+    // side of the planet, so the trail passes behind it as the rocket does.
+    const trail = (front: boolean) => {
       for (let i = 1; i <= 24; i++) {
         const p = at(u + i * 0.025);
-        if (!p.front && !rocket.front && i > 1) continue;
+        if (p.front !== front) continue;
         ctx.fillStyle = `rgba(255,190,90,${(0.5 * (1 - i / 24)).toFixed(3)})`;
         ctx.beginPath();
         ctx.arc(p.x, p.y, 2.6 * (1 - i / 30), 0, Math.PI * 2);
         ctx.fill();
       }
+    };
+    const drawRocket = () => {
       const hull = hullSize(2);
-      // Shrinks a little on the far side, as if seen in depth.
-      const depth = rocket.front ? 1 : 0.82;
+      // A little smaller on the far side of the ring, growing smoothly as it comes round
+      // (sin u runs from -1 at the far side to 1 at the near side).
+      const depth = 0.9 + 0.1 * Math.sin(u);
       const zoom = (Math.max(48, Math.min(78, r * 0.3)) * depth) / hull.length;
       ctx.save();
       ctx.translate(rocket.x, rocket.y);
       ctx.rotate(heading);
       ctx.translate((-hull.length * zoom) / 2, 0);
-      paintRocket(ctx, 2, 0, false, zoom, !still && Math.sin(t * 30) > -0.6);
+      // The in-flight exhaust, at a low steady thrust; resting with reduced motion.
+      if (!still) {
+        ctx.save();
+        ctx.scale(depth, depth);
+        paintExhaust(ctx, 0.35, 150, t);
+        ctx.restore();
+      }
+      paintRocket(ctx, 2, 0, false, zoom);
       ctx.restore();
     };
+    trail(false);
     if (!rocket.front) drawRocket();
     const image = planetImage(r);
     ctx.drawImage(image, cx - r * 1.1, cy - r * 1.1, r * 2.2, r * 2.2);
+    trail(true);
     if (rocket.front) drawRocket();
   };
 }

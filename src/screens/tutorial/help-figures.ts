@@ -100,16 +100,15 @@ function orderFigure() {
     ${text(10, 152, '실제 실행', { size: 13, fill: C.dim })}${lane(128)}
     <line x1="${px(4.2)}" y1="34" x2="${px(4.2)}" y2="176" stroke="${C.sky}" stroke-width="2" stroke-dasharray="5 4"/>
     ${text(px(4.2), 194, '원점 (가장 높은 곳)', { size: 12, fill: C.sky, anchor: 'middle' })}
-    ${chip(px(0.5), 47, 70, C.ignite, '① 출력')}
-    ${chip(px(2.2), 47, 112, C.ignite, '② 끄기 · 원점')}
-    ${chip(px(3.6), 47, 74, C.turn, '③ 회전')}
-    ${chip(px(0.5), 137, 70, C.ignite, '① 출력')}
-    ${chip(px(4.2), 137, 70, C.ignite, '② 끄기')}
-    ${chip(px(4.2) + 76, 137, 74, C.turn, '③ 회전')}
+    ${chip(px(0.5), 47, 70, C.ignite, '출력')}
+    ${chip(px(2.2), 47, 112, C.stop, '끄기 · 원점')}
+    ${chip(px(3.0), 47, 74, C.turn, '회전')}
+    ${chip(px(0.5), 137, 70, C.ignite, '출력')}
+    ${chip(px(3.0), 137, 74, C.turn, '회전')}
+    ${chip(px(4.2), 137, 70, C.stop, '끄기')}
     <path d="M${px(2.2) + 56} 72 C ${px(2.2) + 60} 110, ${px(4.2) + 10} 100, ${px(4.2) + 20} 132" fill="none" stroke="${C.amber}" stroke-width="2" marker-end="url(#h-order)"/>
-    <path d="M${px(3.6) + 36} 72 C ${px(3.6) + 40} 110, ${px(4.2) + 100} 100, ${px(4.2) + 110} 132" fill="none" stroke="${C.amber}" stroke-width="2" marker-end="url(#h-order)"/>
-    ${text(px(4.2) + 120, 106, '②를 기다림', { size: 12, fill: C.amber })}`,
-    '실행 순서 그림: 원점에 맞춘 끄기는 원점에서 실행되고, 그 뒤의 회전은 끄기를 기다린다',
+    ${text(px(4.2) + 80, 106, '원점에서', { size: 12, fill: C.amber })}`,
+    '실행 그림: 칩은 저마다 제 시각에 실행되고, 원점에 맞춘 끄기는 원점에서 실행된다',
   );
 }
 

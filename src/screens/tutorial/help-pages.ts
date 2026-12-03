@@ -98,31 +98,31 @@ const plan: HelpPage = {
 };
 
 const order: HelpPage = {
-  lead: '칩은 왼쪽부터 <b>한 번에 하나씩</b> 실행됩니다. 앞 칩이 끝나기 전에는 다음 칩이 시작되지 않습니다.',
+  lead: '칩은 <b>저마다 놓인 시각에</b> 실행됩니다. 앞 칩을 기다리지 않습니다.',
   wide: HELP_FIGURES.order(),
   cards: [
     {
-      title: '순서대로',
-      body: '시각이 이른 칩부터 실행됩니다. 같은 시각에 칩이 둘 있으면 먼저 놓은 칩이 먼저입니다.',
+      title: '제 시각에',
+      body: '각 칩은 자기 시각이 되면 실행됩니다. 같은 시각에 놓은 칩은 함께 실행됩니다.',
       figure: card(
-        `${defs('e')}${track(14, 40, W - 28, 50)}${chip(30, 54, 62, C.ignite, '① 출력')}${chip(120, 54, 62, C.turn, '② 회전')}${chip(210, 54, 62, C.stop, '③ 끄기')}${curve('M94 65 L117 65', C.amber, 'e')}${curve('M184 65 L207 65', C.amber, 'e')}${text(150, 116, '왼쪽부터 하나씩', { size: 12, fill: C.amber, anchor: 'middle' })}`,
-        '칩은 왼쪽부터 차례로 실행된다',
+        `${defs('e')}${track(14, 40, W - 28, 50)}${chip(30, 54, 62, C.ignite, '출력')}${chip(120, 54, 62, C.turn, '회전')}${chip(210, 54, 62, C.stop, '끄기')}${text(150, 116, '각자 제 시각에', { size: 12, fill: C.amber, anchor: 'middle' })}`,
+        '칩은 저마다 제 시각에 실행된다',
       ),
     },
     {
       title: '순간에 맞추기',
-      body: '칩을 원점(가장 높은 곳)이나 근점(가장 낮은 곳), 높이, 접근 표시에 붙이면 시각 대신 그 순간을 기다립니다. 칩이 놓인 시각 이후 처음 오는 순간에 실행됩니다.',
+      body: '칩을 원점(가장 높은 곳)이나 근점(가장 낮은 곳), 높이, 접근 표시에 붙이면 시각 대신 그 순간을 기다립니다. 칩의 시각 이후 처음 오는 순간에 실행됩니다.',
       figure: card(
         `${defs('f')}<path d="M20 116 Q 150 -20 280 116" fill="none" stroke="${C.sky}" stroke-width="2" stroke-dasharray="6 5"/><circle cx="150" cy="48" r="7" fill="${C.amber}" stroke="${C.ink}" stroke-width="2"/>${text(150, 30, '원점', { size: 13, fill: C.sky, anchor: 'middle' })}${chip(184, 84, 96, C.ignite, '출력 · 원점')}${curve('M196 82 Q 180 56 160 50', C.amber, 'f')}`,
         '원점에 맞춘 출력은 가장 높은 곳에서 실행된다',
       ),
     },
     {
-      title: '기다림',
-      body: '앞 칩이 원점을 기다리는 동안에는 뒤 칩도 같이 기다립니다. 놓인 시각이 지났더라도 앞 칩이 끝난 뒤에 실행됩니다. 위 큰 그림의 회전 칩이 이런 경우입니다.',
+      title: '속력·높이로 끄기',
+      body: '속력이나 궤도 높이로 정한 끄기는 엔진이 켜져 있는 동안에만 그 값을 봅니다. 출력보다 앞에 놓아도 그 출력을 끕니다.',
       figure: card(
-        `${track(14, 30, W - 28, 40)}${chip(30, 39, 84, C.ignite, '② 끄기 …')}${chip(130, 39, 64, C.turn, '③ 회전')}${text(162, 94, '②가 끝날 때까지 대기', { size: 12, fill: C.amber, anchor: 'middle' })}<path d="M162 66 v12" stroke="${C.amber}" stroke-width="2" stroke-dasharray="3 3"/>`,
-        '앞 예약이 늦어지면 뒤 예약은 기다린다',
+        `${track(14, 30, W - 28, 40)}${chip(30, 39, 84, C.stop, '끄기 · 속력')}${chip(130, 39, 64, C.ignite, '출력')}${text(150, 94, '켜진 뒤에 속력을 본다', { size: 12, fill: C.amber, anchor: 'middle' })}`,
+        '앞에 놓인 끄기도 뒤의 출력을 끈다',
       ),
     },
     {

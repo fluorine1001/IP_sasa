@@ -31,7 +31,6 @@ import { plannedChanges } from '../../world/plan-preview';
 import { atLaunchEnd, shiftReservations } from '../../stages/unchain';
 import { noseRelative } from '../../stages/nose-relative';
 import { EVENT_NAMES, triggerFor, type FlightEvent } from '../../world/flight-events';
-import { previousInOrder } from '../../world/event-schedule';
 
 /** Button words, short enough for a three-across choice group (full names in the diagram). */
 /** When a reservation acts, in words a player would say. */
@@ -269,24 +268,11 @@ export function timelinePlanner(
       (c ?? m)!.time = time;
       return;
     }
-    // Wait from the reservation just ahead (the plan runs in order): "the next apoapsis
-    // after that one". Only when another of the same kind falls between them in the last
-    // flight does it wait from midway to this one instead.
+    // Chips act on their own (user, 2026-12-03), so a moment waits from midway since the
+    // previous moment of its kind in the last flight: "this apoapsis", whatever is ahead.
     const all = get().flightEvents ?? [];
     (c ?? m)!.time = moment.time;
-    const prevId = previousInOrder(p, id);
-    const prev = prevId ? (command(prevId) ?? push(prevId)) : undefined;
-    const prevAt = prevId ? (get().estimates?.[prevId] ?? prev?.time ?? 0) : 0;
-    const between = all.some(
-      (e) =>
-        e.kind === moment.kind &&
-        e.target === moment.target &&
-        e.time > prevAt + 1e-6 &&
-        e.time < moment.time - 1e-6,
-    );
-    const arm = between
-      ? undefined
-      : Math.round(((prev?.time ?? 0) + (prev ? 0.01 : 0)) * 100) / 100;
+    const arm = undefined;
     const t = triggerFor(
       moment,
       all,
@@ -615,7 +601,7 @@ export function timelinePlanner(
       } else if (attached) {
         fields =
           `<div class="when-row"><span class="when-pin" aria-hidden="true"></span><b>${escape(momentName())}${trigger!.at === 'near' || trigger!.at === 'altitude' ? '' : '에 맞춤'}</b><button type="button" data-detach>시각에 고정</button></div>` +
-          '<p class="when-note">앞 예약 다음의 그 순간에 실행됩니다. 궤도가 바뀌어도 따라갑니다.</p>';
+          '<p class="when-note">칩의 시각 이후 처음 오는 그 순간에 실행됩니다.</p>';
         if (trigger!.at === 'near')
           fields += range(
             '이 거리 안에 들면',

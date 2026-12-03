@@ -59,12 +59,6 @@
    * The course: a quiet numbered list with room to breathe (user, 2026-12-01: dense cards
    * read badly). Number, title, one or two lines of what it is about, and a status word.
    */
-  .tutorial-intro {
-    max-width: 640px;
-    margin: 8px 0 0;
-    line-height: 1.6;
-    color: var(--n-100);
-  }
   .tutorial-count {
     margin: 6px 0 0;
     font-size: var(--fs-1);
@@ -157,13 +151,6 @@
     grid-template-rows: auto minmax(0, 1fr);
     gap: 12px;
     min-height: 0;
-  }
-  body.game-ui .tutorial-hub.cs-sheet .tutorial-intro {
-    max-width: none;
-    margin: 0 4px;
-    color: var(--cs-dim);
-    font-size: var(--fs-2);
-    line-height: 1.5;
   }
   body.game-ui .tutorial-hub.cs-sheet .tutorial-grid.tutorial-course {
     display: grid;

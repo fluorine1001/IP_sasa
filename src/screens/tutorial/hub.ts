@@ -70,7 +70,7 @@ export function tutorialsScreen(app: App): Screen {
     const done = lessons.filter((s) => completed.has(s.id)).length;
     // The settings screen's console sheet (2026-12-01): the two lessons side by side, each a
     // sunk plate listing its parts.
-    app.root.innerHTML = `<canvas class="space" aria-hidden="true"></canvas><main class="menu-sheet cs-sheet tutorial-hub"><header class="cs-head"><h1>튜토리얼</h1><p class="cs-meta tutorial-count"><b>${done} / ${lessons.length}</b>수료</p>${backKey()}</header><div class="tutorial-main"><p class="tutorial-intro">꼭 알아야 할 기초만 다루는 두 훈련입니다. 나머지는 임무를 하며 알아 갑니다. <kbd>1</kbd>·<kbd>2</kbd>로 고르고 <kbd>Enter</kbd>로 시작합니다.</p><ol class="tutorial-grid tutorial-course">${lessons
+    app.root.innerHTML = `<canvas class="space" aria-hidden="true"></canvas><main class="menu-sheet cs-sheet tutorial-hub"><header class="cs-head"><h1>튜토리얼</h1><p class="cs-meta tutorial-count"><b>${done} / ${lessons.length}</b>수료</p>${backKey()}</header><div class="tutorial-main"><ol class="tutorial-grid tutorial-course">${lessons
       .map((stage, i) => {
         const isDone = completed.has(stage.id),
           isNext = i === nextIndex;

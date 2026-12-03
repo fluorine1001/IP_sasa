@@ -331,10 +331,10 @@ export function build(p = {}) {
       kind: 'planet',
       position: { x: 0, y: 0 },
       radius: 0.22,
-      mu: 0.02,
+      mu: p.giantMu ?? 0.05,
       color: '#c99a6b',
       hiddenGravity: false,
-      estimateMu: 0.02,
+      estimateMu: p.giantMu ?? 0.05,
       motion: { parentId: sun.id, radius: 6, phase: (p.giantPhase ?? 140) * (Math.PI / 180) },
     };
     const r0 = 2;
@@ -344,9 +344,9 @@ export function build(p = {}) {
         order: 29,
         title: '오르트 구름까지',
         description:
-          '보이저 1호의 길을 따라, 태양에서 12 u의 태양권 계면을 지나 30 u의 오르트 구름 안쪽 가장자리까지 가세요.',
+          '보이저 1호의 길을 따라, 태양에서 12 u의 태양권 계면을 지나 30 u의 오르트 구름 안쪽 가장자리까지 가세요. 연료만으로는 태양을 벗어나지 못합니다.',
         briefing:
-          '보이저 1호는 1977년에 떠나 목성과 토성 곁을 지나며 속도를 얻었고, 2012년 8월 태양풍이 닿는 끝인 태양권 계면을 넘었습니다. 그래도 아직 태양계 안입니다. 혜성들의 고향인 오르트 구름의 안쪽 가장자리에 닿기까지 약 300년, 그 구름을 다 지나는 데는 수만 년이 걸립니다. 이 임무도 시간 제한이 없습니다(거리는 게임에 맞게 크게 줄였습니다). 태양의 중력을 벗어날 만큼 빠르게 떠나면 언젠가는 닿고, 조금이라도 모자라면 멀리 갔다가 다시 떨어집니다. 거대 행성 곁을 지나며 속도를 얻는 길도 있습니다.',
+          '보이저 1호는 1977년에 떠나 목성과 토성 곁을 지나며 속도를 얻었고, 2012년 8월 태양풍이 닿는 끝인 태양권 계면을 넘었습니다. 그래도 아직 태양계 안입니다. 혜성들의 고향인 오르트 구름의 안쪽 가장자리에 닿기까지 약 300년, 그 구름을 다 지나는 데는 수만 년이 걸립니다. 이 임무도 시간 제한이 없습니다(거리는 게임에 맞게 크게 줄였습니다). 태양의 중력을 벗어날 만큼 빠르게 떠나면 언젠가는 닿고, 조금이라도 모자라면 멀리 갔다가 다시 떨어집니다. 이 기체의 연료로는 모자라니, 나머지는 거대 행성 곁을 지나며 얻어야 합니다.',
         ownBodies: [sun, giant],
         spawn: {
           placed: true,
@@ -355,7 +355,13 @@ export function build(p = {}) {
         },
         rocket: {
           payloadMass: 0.05,
-          parts: [engine('e7be34ad-2e86-4b7a-ade9-eb3f1f9aa79e', '심우주 엔진')],
+          parts: [
+            engine('e7be34ad-2e86-4b7a-ade9-eb3f1f9aa79e', '심우주 엔진', {
+              // Not enough to leave the sun alone (user, 2026-12-03: make it harder): the
+              // giant planet's pull has to make up the rest, as Jupiter and Saturn did.
+              fuelMass: p.oortFuel ?? 0.08,
+            }),
+          ],
         },
         goals: [
           {
@@ -368,20 +374,23 @@ export function build(p = {}) {
             display: { targetId: sun.id, min: 12, max: 30 },
           },
         ],
-        auditTime: 300,
+        // The flung path is slow: a few hundred seconds to the cloud's edge.
+        auditTime: 600,
         reference: {
           launch: { x: 0, y: 0 },
           impulses: [],
           engineCommands: [
             { id: 'aim', time: 0, actorId: 'craft', rotate: 90 },
-            { id: 'go', time: 0.6, actorId: 'craft', throttle: 1 },
+            // Leave when the giant is this far round, burn everything, and let it fling.
             {
-              id: 'cut',
-              time: 0.7,
+              id: 'go',
+              time: 0.6,
               actorId: 'craft',
-              throttle: 0,
-              at: 'speed',
-              altitude: p.v4 ?? 1.1,
+              throttle: 1,
+              at: 'phase',
+              atAngle: p.oortLead ?? -138,
+              phaseTarget: giant.id,
+              body: sun.id,
             },
           ],
         },

@@ -63,8 +63,9 @@ export const SHORTCUTS: ShortcutGroup[] = [
     where: '메뉴 화면',
     keys: [
       { keys: [['Esc']], action: '뒤로' },
-      // Chapters and lessons may grow in number: the key is just "a number key".
-      { keys: [['숫자']], action: '챕터 · 튜토리얼 고르기' },
+      // Chapters and lessons may grow in number; the keys run 1–9 (Digit1–9) whatever
+      // the count, so the row shows the run rather than today's last number.
+      { keys: [['1'], ['9']], range: true, action: '챕터 · 튜토리얼 고르기' },
       { keys: [['Enter']], action: '고른 튜토리얼 시작' },
     ],
   },

@@ -115,18 +115,22 @@ function titleArt(still: boolean) {
     ctx.translate(moonAt.x, moonAt.y);
     paintBody(ctx, moon, Math.max(10, r * 0.16));
     ctx.restore();
-    // The orbit, dashes drifting along it.
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate(TILT);
-    ctx.setLineDash([7, 9]);
-    ctx.lineDashOffset = still ? 0 : -t * 14;
-    ctx.strokeStyle = 'rgba(242,181,74,.45)';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, orbit.rx, orbit.ry, 0, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
+    // The orbit, dashes drifting along it, drawn in two halves: the far half before the
+    // planet (hidden behind it), the near half after (in front of it).
+    const ring = (from: number, to: number) => {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(TILT);
+      ctx.setLineDash([7, 9]);
+      // Both halves count their dashes from the same point, so they meet without a seam.
+      ctx.lineDashOffset = (still ? 0 : -t * 14) + from * ((orbit.rx + orbit.ry) / 2);
+      ctx.strokeStyle = 'rgba(242,181,74,.45)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, orbit.rx, orbit.ry, 0, from, to);
+      ctx.stroke();
+      ctx.restore();
+    };
     // Counter-clockwise on screen: the angle falls with time.
     const u = still ? -2.2 : -((t / PERIOD) * Math.PI * 2) - 2.2;
     const rocket = at(u);
@@ -164,10 +168,12 @@ function titleArt(still: boolean) {
       paintRocket(ctx, 2, 0, false, zoom);
       ctx.restore();
     };
+    ring(Math.PI, Math.PI * 2);
     trail(false);
     if (!rocket.front) drawRocket();
     const image = planetImage(r);
     ctx.drawImage(image, cx - r * 1.1, cy - r * 1.1, r * 2.2, r * 2.2);
+    ring(0, Math.PI);
     trail(true);
     if (rocket.front) drawRocket();
   };

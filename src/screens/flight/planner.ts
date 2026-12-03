@@ -1768,6 +1768,8 @@ export function timelinePlanner(
     'keydown',
     (e) => {
       if (e.key !== 'Delete' && e.key !== 'Backspace') return;
+      // Ctrl/Cmd+Delete clears the saved progress instead (screen.ts).
+      if (e.ctrlKey || e.metaKey) return;
       if (!editable() || !selected || selected === 'launch' || drag) return;
       if (document.querySelector('dialog[open]')) return;
       if ((e.target as HTMLElement).matches?.('input, select, textarea, [contenteditable]')) return;

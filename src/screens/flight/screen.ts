@@ -1058,7 +1058,7 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight with-label')}
   el('goal-close').onclick = () => goalDialog.close();
   app.root.insertAdjacentHTML(
     'beforeend',
-    `<dialog id="pause-menu" class="ui-dialog ui-panel pause-menu" aria-label="${t('pause.title')}"><h2 class="ui-h2">${t('pause.title')}</h2><div class="pause-actions"><button id="pause-resume" class="ui-btn primary lg">${t('pause.resume')}</button><button id="pause-briefing" class="ui-btn">${t('pause.briefing')}</button><button id="pause-settings" class="ui-btn">${t('pause.settings')}</button>${saveable ? `<button id="pause-save" class="ui-btn">${t('pause.save')}</button><button id="pause-fresh" class="ui-btn"${session?.savedAt ? '' : ' hidden'}>${t('pause.fresh')}</button>` : ''}<button id="pause-exit" class="ui-btn">${t('pause.exit')}</button></div><label class="pause-row"><span>${t('settings.master')}</span><input id="pause-volume" type="range" min="0" max="1" step=".05" value="${app.settings.volume}"></label><label class="pause-row"><span>${t('settings.orbitTool')}</span><input id="pause-orbit" type="checkbox" ${app.settings.orbitTool ? 'checked' : ''}></label><h3 class="ui-h3">${t('pause.keys')}</h3><div class="pause-keys">${shortcutSections(
+    `<dialog id="pause-menu" class="ui-dialog ui-panel pause-menu" aria-label="${t('pause.title')}"><h2 class="ui-h2">${t('pause.title')}</h2><div class="pause-actions"><button id="pause-resume" class="ui-btn primary lg">${t('pause.resume')}</button><button id="pause-briefing" class="ui-btn">${t('pause.briefing')}</button><button id="pause-settings" class="ui-btn">${t('pause.settings')}</button>${saveable ? `<button id="pause-save" class="ui-btn">${t('pause.save')}</button><button id="pause-clear" class="ui-btn"${session?.savedAt ? '' : ' hidden'}>${t('pause.clear')}</button><button id="pause-fresh" class="ui-btn"${session?.savedAt ? '' : ' hidden'}>${t('pause.fresh')}</button>` : ''}<button id="pause-exit" class="ui-btn">${t('pause.exit')}</button></div><label class="pause-row"><span>${t('settings.master')}</span><input id="pause-volume" type="range" min="0" max="1" step=".05" value="${app.settings.volume}"></label><label class="pause-row"><span>${t('settings.orbitTool')}</span><input id="pause-orbit" type="checkbox" ${app.settings.orbitTool ? 'checked' : ''}></label><h3 class="ui-h3">${t('pause.keys')}</h3><div class="pause-keys">${shortcutSections(
       SHORTCUTS.filter((g) => g.id !== 'menu'),
       'pause-key-list',
     )}</div></dialog><dialog id="settings-dialog" class="flight-settings" aria-label="${t('pause.settings')}"></dialog>`,
@@ -1107,13 +1107,47 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight with-label')}
     });
     if (ok) {
       savedAt = Date.now();
-      const fresh = app.root.querySelector<HTMLElement>('#pause-fresh');
-      if (fresh) fresh.hidden = false;
+      showSaveKeys(true);
     }
     callout(ok ? `진행 저장 · ${clockText(savedAt)}` : '저장하지 못함', ok ? 'info' : 'warn');
   }
+  function showSaveKeys(saved: boolean) {
+    for (const id of ['pause-clear', 'pause-fresh']) {
+      const b = app.root.querySelector<HTMLButtonElement>('#' + id);
+      if (b) b.hidden = !saved;
+    }
+  }
+  // Clearing the save (user, 2026-12-03): Ctrl+Delete or the pause menu, pressed twice, as
+  // it cannot be undone. The mission goes on as it is; it just no longer opens from a save.
+  let clearArmed = -Infinity;
+  async function clearSave(from: 'key' | 'menu') {
+    if (!saveable || !savedAt) {
+      if (from === 'key') callout('저장한 진행이 없음', 'info');
+      return;
+    }
+    if (performance.now() - clearArmed > 3000) {
+      clearArmed = performance.now();
+      if (from === 'key') callout('한 번 더 누르면 저장한 진행을 지웁니다', 'warn');
+      else {
+        const b = el('pause-clear') as HTMLButtonElement;
+        b.textContent = t('pause.clearConfirm');
+        setTimeout(() => {
+          if (performance.now() - clearArmed >= 3000) b.textContent = t('pause.clear');
+        }, 3050);
+      }
+      return;
+    }
+    clearArmed = -Infinity;
+    await clearMission(stage.id);
+    savedAt = undefined;
+    showSaveKeys(false);
+    const b = app.root.querySelector<HTMLButtonElement>('#pause-clear');
+    if (b) b.textContent = t('pause.clear');
+    callout('저장한 진행 지움', 'info');
+  }
   if (saveable) {
     el('pause-save').onclick = () => void saveProgress();
+    el('pause-clear').onclick = () => void clearSave('menu');
     const fresh = el('pause-fresh') as HTMLButtonElement;
     fresh.onclick = () => {
       if (fresh.dataset.confirm !== '1') {
@@ -1127,7 +1161,14 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight with-label')}
   window.addEventListener(
     'keydown',
     (e) => {
-      if (!(e.ctrlKey || e.metaKey) || e.code !== 'KeyS' || e.altKey) return;
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      if (e.code === 'Delete') {
+        if (document.querySelector('dialog[open]:not(#pause-menu)')) return;
+        e.preventDefault();
+        if (!e.repeat) void clearSave('key');
+        return;
+      }
+      if (e.code !== 'KeyS') return;
       e.preventDefault();
       if (!e.repeat) void saveProgress();
     },

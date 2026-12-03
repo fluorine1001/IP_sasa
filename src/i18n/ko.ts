@@ -36,6 +36,8 @@ export const ko = {
   'pause.briefing': '임무 브리핑',
   'pause.settings': '설정',
   'pause.save': '진행 저장',
+  'pause.clear': '저장 지우기',
+  'pause.clearConfirm': '한 번 더 누르면 지웁니다',
   'pause.fresh': '저장 지우고 처음부터',
   'pause.freshConfirm': '한 번 더 누르면 처음부터 시작',
   'pause.keys': '조작키',

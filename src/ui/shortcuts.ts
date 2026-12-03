@@ -43,6 +43,7 @@ export const SHORTCUTS: ShortcutGroup[] = [
       { keys: [['Ctrl', 'Z']], action: '되돌리기' },
       { keys: [['Ctrl', 'Shift', 'Z']], action: '다시 하기' },
       { keys: [['Ctrl', 'S']], action: '진행 저장', note: '다음에 이 임무를 열면 이어서' },
+      { keys: [['Ctrl', 'Delete']], action: '저장한 진행 지우기', note: '두 번 눌러 확인' },
     ],
   },
   {
@@ -62,8 +63,9 @@ export const SHORTCUTS: ShortcutGroup[] = [
     where: '메뉴 화면',
     keys: [
       { keys: [['Esc']], action: '뒤로' },
-      { keys: [['1'], ['5']], range: true, action: '탐사 챕터 고르기', note: '숫자가 챕터 순서' },
-      { keys: [['1'], ['2']], action: '튜토리얼 고르기', note: 'Enter로 시작' },
+      // Chapters and lessons may grow in number: the key is just "a number key".
+      { keys: [['숫자']], action: '챕터 · 튜토리얼 고르기' },
+      { keys: [['Enter']], action: '고른 튜토리얼 시작' },
     ],
   },
 ];

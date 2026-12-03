@@ -98,7 +98,7 @@ const plan: HelpPage = {
 };
 
 const order: HelpPage = {
-  lead: '칩은 <b>저마다 놓인 시각에</b> 실행됩니다. 앞 칩을 기다리지 않습니다.',
+  lead: '칩은 <b>저마다 놓인 시각에</b> 실행됩니다.',
   wide: HELP_FIGURES.order(),
   cards: [
     {

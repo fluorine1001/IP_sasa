@@ -22,6 +22,7 @@ import { pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { allowServer, contentType, insideRoot, serverConfigUrl } from './serve.mjs';
+import { setupUpdater } from './update/updater.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 // The game edition (the player installer) carries only the game: built into dist-game,
@@ -58,7 +59,15 @@ protocol.registerSchemesAsPrivileged([
   },
 ]);
 
-if (!app.requestSingleInstanceLock()) app.quit();
+// A copy that an update just started (`--replaced=`) waits for the old one to close.
+const replacing = process.argv.some((a) => a.startsWith('--replaced='));
+let singleLock = app.requestSingleInstanceLock();
+if (!singleLock && !replacing) app.quit();
+
+// New versions: checked from the source in update-config.json (GitHub releases for now).
+// Only the game edition updates itself (the releases carry the game installers); the
+// workshop app and its local mode do not.
+const updater = LOCAL || !GAME_ONLY ? undefined : setupUpdater({ here });
 
 /** The shared server: APOLLO_SERVER overrides the project's server-config.json. */
 let sharedServer = '';
@@ -368,6 +377,11 @@ async function startLocalWorkshop() {
 }
 
 app.whenReady().then(async () => {
+  for (let i = 0; !singleLock && i < 30; i++) {
+    await new Promise((r) => setTimeout(r, 500));
+    singleLock = app.requestSingleInstanceLock();
+  }
+  if (!singleLock) return app.quit();
   if (LOCAL) {
     try {
       await startLocalWorkshop();
@@ -389,6 +403,7 @@ app.whenReady().then(async () => {
   connectWorkshop();
   menu();
   open(process.argv.includes('--editor') && !GAME_ONLY ? '/editor.html' : '/');
+  updater?.start();
   // The free shared server sleeps when idle; wake it now so the workshop and the
   // latest stage list answer quickly later. Offline, this quietly does nothing.
   if (sharedServer) net.fetch(sharedServer + '/healthz').catch(() => {});

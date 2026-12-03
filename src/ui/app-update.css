@@ -1,0 +1,71 @@
+/* The new-version notice on the title screen (src/ui/app-update.ts). */
+@layer components {
+  .update-notice {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 5;
+    width: min(300px, calc(100vw - 40px));
+    display: grid;
+    gap: 8px;
+    padding: 14px 16px;
+  }
+  .update-notice[hidden] {
+    display: none;
+  }
+  .update-notice .update-title {
+    color: var(--amber-400);
+    font-size: 1.05rem;
+  }
+  .update-notice .update-title small {
+    margin-left: 4px;
+    color: var(--n-200);
+    font-size: 0.85rem;
+    font-weight: normal;
+  }
+  .update-notice .update-line {
+    margin: 0;
+    color: var(--n-200);
+    font-size: 0.9rem;
+  }
+  .update-notice .update-notes summary {
+    cursor: pointer;
+    color: var(--n-200);
+    font-size: 0.9rem;
+  }
+  .update-notice .update-notes p {
+    margin: 6px 0 0;
+    max-height: 9em;
+    overflow: auto;
+    color: var(--n-100);
+    font-size: 0.88rem;
+    line-height: 1.45;
+  }
+  .update-notice progress {
+    width: 100%;
+    height: 8px;
+    accent-color: var(--amber-400);
+  }
+  .update-notice .update-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .update-row,
+  .update-row .update-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: nowrap;
+  }
+  .update-row .ui-btn {
+    width: auto;
+  }
+  .update-status {
+    color: var(--n-200);
+    white-space: nowrap;
+  }
+  .update-notice .update-actions .ui-btn {
+    width: auto;
+  }
+}

@@ -15,6 +15,10 @@ on:
         description: '초안으로 만들기 (공개 전 확인용)'
         type: boolean
         default: false
+      changes:
+        description: '바뀐 점 (앱의 업데이트 알림에 보임, 줄바꿈은 \n)'
+        required: false
+        default: ''
 permissions:
   contents: write
 jobs:
@@ -59,21 +63,34 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            desktop/update
+            scripts/release-manifest.mjs
+          sparse-checkout-cone-mode: false
+          path: src
       - uses: actions/download-artifact@v4
         with:
           path: files
           merge-multiple: true
+      # The update manifest: version, change notes, and each installer's size and SHA-256.
+      # The app reads it to update itself; the same file works from any host (docs/updates.md).
+      - name: Write the update manifest
+        env:
+          VERSION: ${{ inputs.version }}
+          CHANGES: ${{ inputs.changes }}
+        run: node src/scripts/release-manifest.mjs files "$VERSION" "$(printf '%b' "$CHANGES")"
       - name: Create the release
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ inputs.version }}
           DRAFT: ${{ inputs.draft && '--draft' || '' }}
+          CHANGES: ${{ inputs.changes }}
         run: |
-          gh release create "v$VERSION" files/* $DRAFT \
-            --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" \
-            --title "아폴로 $VERSION" \
-            --notes-file - <<'NOTES'
+          {
+            if [ -n "$CHANGES" ]; then printf '## 바뀐 점\n\n%b\n\n' "$CHANGES"; fi
+            cat <<'NOTES'
           ## 받을 파일
 
           | 컴퓨터 | 파일 | 하는 일 |
@@ -87,4 +104,12 @@ jobs:
 
           게임은 인터넷 없이 실행됩니다. 인터넷이 연결되면 공유 서버에 새로 공개된 임무도 함께 보입니다.
           스테이지 제작소는 이 파일에 들어 있지 않으며 웹에서 엽니다: https://ip-sasa-workshop.onrender.com/editor.html
+
+          설치한 게임은 새 버전이 공개되면 스스로 알려 주고 업데이트합니다 (`apollo-update.json`).
           NOTES
+          } > notes.md
+          gh release create "v$VERSION" files/* $DRAFT \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "아폴로 $VERSION" \
+            --notes-file notes.md

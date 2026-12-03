@@ -5,7 +5,8 @@
 // --exe <path>. Needs a display: on Linux CI run `xvfb-run -a npm run check:game`.
 import { _electron as electron } from 'playwright';
 import { createRequire } from 'node:module';
-import { mkdtemp } from 'node:fs/promises';
+import { mkdtemp, readFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -68,6 +69,74 @@ try {
   );
 } finally {
   await app.close();
+}
+// The updater: a newer version from the update source is offered on the title screen,
+// downloaded and checked against its SHA-256 (the network is replaced, nothing is
+// installed). APPIMAGE makes this copy act like an installed AppImage on every system.
+{
+  const fakeDir = await mkdtemp(path.join(tmpdir(), 'apollo-update-check-'));
+  const appUpdate = await electron.launch({
+    executablePath,
+    args: [...args, '--user-data-dir=' + profile],
+    env: {
+      ...env,
+      APOLLO_UPDATE_TEST: '1',
+      APOLLO_UPDATE_SOURCE: 'https://updates.test/apollo/latest.json',
+      APPIMAGE: path.join(fakeDir, 'Apollo-1.0.0-linux.AppImage'),
+      PORTABLE_EXECUTABLE_FILE: path.join(fakeDir, 'Apollo-Portable-1.0.0.exe'),
+    },
+  });
+  try {
+    const page = await appUpdate.firstWindow();
+    await page.locator('#start').waitFor({ timeout: 20000 });
+    const body = 'new apollo build';
+    const sha256 = createHash('sha256').update(body).digest('hex');
+    const file = await appUpdate.evaluate(
+      ({ net }, { body, sha256 }) => {
+        const names = {
+          linux: ['linux-appimage', 'Apollo-99.0.0-linux.AppImage'],
+          win32: ['win-portable', 'Apollo-Portable-99.0.0.exe'],
+          darwin: ['mac-dmg', 'Apollo-99.0.0-mac.dmg'],
+        };
+        const [kind, name] = names[process.platform];
+        net.fetch = async (url) =>
+          String(url).endsWith('latest.json')
+            ? Response.json({
+                format: 1,
+                version: '99.0.0',
+                notes: '점검용 새 버전',
+                assets: { [kind]: { file: name, size: body.length, sha256 } },
+              })
+            : new Response(body, { headers: { 'content-length': String(body.length) } });
+        return name;
+      },
+      { body, sha256 },
+    );
+    const state = await page.evaluate(() => window.apolloUpdate.check());
+    check(
+      state.phase === 'available' && state.available.version === '99.0.0',
+      'updater finds a newer version',
+    );
+    await page.locator('.update-notice').waitFor({ timeout: 5000 });
+    check(
+      (await page.locator('.update-notice').textContent()).includes('99.0.0'),
+      'title shows the new version',
+    );
+    await page.locator('.update-notice [data-update="download"]').click();
+    await page.waitForFunction(
+      async () => (await window.apolloUpdate.state()).phase === 'ready',
+      undefined,
+      { timeout: 10000 },
+    );
+    const where =
+      process.platform === 'darwin'
+        ? await appUpdate.evaluate(({ app }) => app.getPath('downloads'))
+        : fakeDir;
+    const saved = await readFile(path.join(where, file), 'utf8').catch(() => '');
+    check(saved === 'new apollo build', 'the new version is downloaded and verified');
+  } finally {
+    await appUpdate.close();
+  }
 }
 if (failures.length) {
   console.error(failures.length + ' check(s) failed');

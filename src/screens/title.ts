@@ -6,6 +6,7 @@ import { hullSize } from '../world/hull';
 import { controls, escape, type App, type Screen } from '../app/core.ts';
 import { t } from '../i18n';
 import { backdrop, prepare } from '../render/world.ts';
+import { mountUpdateNotice } from '../ui/app-update';
 export function titleScreen(app: App): Screen {
   const abort = new AbortController();
   const desktop = /Electron/.test(navigator.userAgent);
@@ -26,6 +27,7 @@ export function titleScreen(app: App): Screen {
     },
     abort.signal,
   );
+  mountUpdateNotice(app.root, abort.signal);
   const canvas = app.root.querySelector('canvas')!;
   return {
     frame: () => {

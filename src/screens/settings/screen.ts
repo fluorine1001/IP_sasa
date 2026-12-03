@@ -1,5 +1,6 @@
 import { SHORTCUTS, shortcutSections } from '../../ui/shortcuts';
 import './style.css';
+import { bindUpdateRows, updateRowsHtml } from '../../ui/app-update';
 import {
   backdrop,
   controls,
@@ -266,8 +267,9 @@ export function settingsScreen(app: App, embed?: { host: HTMLElement; back: () =
           ) +
           row(
             '플레이 기록',
-            `<button id="playtest-export" class="ui-btn sm">내보내기 (${readPlaytest().length})</button> <button id="playtest-clear" class="ui-btn sm">지우기</button>`,
+            `<span class="update-row"><button id="playtest-export" class="ui-btn sm">내보내기 (${readPlaytest().length})</button><button id="playtest-clear" class="ui-btn sm">지우기</button></span>`,
           ) +
+          updateRowsHtml(row) +
           row(
             t('settings.reset'),
             `<button id="reset-progress" class="ui-btn danger sm">${t('settings.reset')}</button>`,
@@ -287,6 +289,7 @@ export function settingsScreen(app: App, embed?: { host: HTMLElement; back: () =
     ).join('')}</section></div></main>`;
   };
   render();
+  bindUpdateRows(root, abort.signal);
   const el = <T extends HTMLElement = HTMLInputElement>(id: string) =>
     root.querySelector<T>('#' + id);
   /** Show the app window's mode and size; the size list holds the sizes that fit this

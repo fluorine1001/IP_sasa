@@ -81,6 +81,22 @@
   body.game-ui dialog.mission-goals .briefing-section + .briefing-section {
     margin-top: var(--gap-stack);
   }
+  /* The extras behind one line under the goal (plan v2, 2026-12-03). */
+  body.game-ui dialog.mission-goals .briefing-more {
+    margin-top: var(--gap-stack);
+  }
+  body.game-ui dialog.mission-goals .briefing-more > summary {
+    cursor: pointer;
+    padding: var(--sp-2) 0;
+    color: var(--n-200);
+    font-weight: 700;
+  }
+  body.game-ui dialog.mission-goals .briefing-more > .briefing-section:first-of-type {
+    margin-top: var(--sp-2);
+  }
+  body.game-ui dialog.mission-goals .briefing-more > .briefing-section + .briefing-section {
+    margin-top: var(--gap-stack);
+  }
   body.game-ui dialog.mission-goals .goal-text {
     display: grid;
     gap: var(--sp-2);

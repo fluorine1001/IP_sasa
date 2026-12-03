@@ -138,13 +138,17 @@ function controlsHtml(stage: Stage) {
   return `<ul class="briefing-controls">${items.join('')}</ul>`;
 }
 
+/** The goal first; medals, craft, bodies and controls one click away (plan v2, 2026-12-03:
+ * the first briefing asked a new player to read four tables before the first flight). */
 export function briefingHtml(stage: Stage, eyebrow: string) {
   return `<header class="briefing-head"><span class="ui-eyebrow">${escape(eyebrow)}</span><h2 class="ui-h2">${escape(stage.title)}</h2>${stage.description ? `<p class="ui-body">${escape(stage.description)}</p>` : ''}<button id="goal-close" class="ui-btn ghost sm briefing-close" aria-label="브리핑 닫기">${controlIcon('close')}</button></header>
 <section class="briefing-section"><h3 class="ui-h3">성공 조건</h3>${missionGoalsHtml(stage)}</section>
+<details class="briefing-more"><summary>메달 · 기체 · 천체 · 조작</summary>
 <section class="briefing-section"><h3 class="ui-h3">메달</h3><ul class="briefing-medals"><li>${medalBadge('success', true, 36)}<b>성공</b><span>성공 조건을 모두 충족</span></li><li>${medalBadge('budget', true, 36)}<b>예산 안</b><span>${stage.rocket ? '연료' : '추진'}를 90% 이하로 사용</span></li><li>${medalBadge('clean', true, 36)}<b>무손상</b><span>예산 안 + 기체 하중이 한계 미만</span></li></ul></section>
 ${stage.rocket ? `<section class="briefing-section"><h3 class="ui-h3">기체</h3>${craftHtml(stage)}</section>` : ''}
 <section class="briefing-section"><h3 class="ui-h3">천체</h3>${bodiesHtml(stage)}</section>
 <section class="briefing-section"><h3 class="ui-h3">조작</h3>${controlsHtml(stage)}</section>
+</details>
 <footer class="briefing-foot"><button id="briefing-ready" class="ui-btn primary lg">계획 세우기</button></footer>`;
 }
 

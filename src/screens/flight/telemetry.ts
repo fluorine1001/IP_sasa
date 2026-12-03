@@ -39,14 +39,14 @@ export function speedScale(sense: SpeedSense) {
 }
 
 /** Large, labelled numbers for the craft as it is now. `stage` must be the dynamic view. */
-export function telemetryHtml(stage: Stage, run: Run) {
+export function telemetryHtml(stage: Stage, run: Run, marks = true) {
   const high = altitude(stage, run);
   const sense = speedSense(stage, run.position, run.velocity, run.time);
   // Speed is read against the body the craft is around, like every goal and trigger.
   const speed = sense?.speed ?? length(run.velocity);
   return (
     // Slow goals (e.g. 0.006 u/s station keeping) need a third decimal to be readable.
-    `<div class="telemetry-tile speed-tile"><span class="telemetry-label">속력${sense ? `<small>· ${escape(sense.bodyName)}</small>` : ''}</span><b class="telemetry-value">${speed.toFixed(speed < 1 ? 3 : 2)}<small>u/s</small></b>${sense ? speedScale(sense) : ''}</div>` +
+    `<div class="telemetry-tile speed-tile"><span class="telemetry-label">속력${sense ? `<small>· ${escape(sense.bodyName)}</small>` : ''}</span><b class="telemetry-value">${speed.toFixed(speed < 1 ? 3 : 2)}<small>u/s</small></b>${sense && marks ? speedScale(sense) : ''}</div>` +
     (high
       ? tile(
           '고도',
@@ -133,16 +133,19 @@ export function brakingHtml(stage: Stage, run: Run) {
  * leaving marks where they are for this pad, and the height on the pad. Facts of the
  * pad, not a forecast.
  */
-export function telemetryIdle(powered: boolean, stage?: Stage) {
+export function telemetryIdle(powered: boolean, stage?: Stage, marks = true) {
   const sense = stage
     ? speedSense(stage, stage.spawn.position, stage.spawn.velocity, 0, stage.launchBodyId)
     : undefined;
   const pad = stage
     ? altitude(stage, { position: stage.spawn.position, time: 0 } as Run)
     : undefined;
-  const scale = sense
-    ? speedScale(sense)
-    : '<div class="speed-scale"><div class="track"></div></div>';
+  // A mission with no orbit to make (heights over the ground, a touchdown): just the speed.
+  const scale = !marks
+    ? ''
+    : sense
+      ? speedScale(sense)
+      : '<div class="speed-scale"><div class="track"></div></div>';
   return (
     `<div class="telemetry-tile speed-tile idle"><span class="telemetry-label">속력${sense ? `<small>· ${escape(sense.bodyName)}</small>` : ''}</span><b class="telemetry-value">${sense ? sense.speed.toFixed(3) : '—'}<small>u/s</small></b>` +
     scale +
@@ -153,6 +156,8 @@ export function telemetryIdle(powered: boolean, stage?: Stage) {
       'u',
       pad ? '· ' + escape(pad.name) : '',
     ) +
-    (powered ? tile('엔진 출력', '0', '%') : '')
+    // Before launch the engine is off by definition (powered or not); its output tile
+    // appears once it can change.
+    ''
   );
 }

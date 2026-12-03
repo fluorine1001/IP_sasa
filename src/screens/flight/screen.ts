@@ -26,6 +26,7 @@ import {
 } from '../../ui/playback-rate';
 import { craftCenter } from '../../world/craft-center';
 import { actorDiagram } from './engine-bench';
+import { orbital, singleCraft } from './uses';
 import './base.css';
 import './console.css';
 import { controlButton, controlIcon, setControl } from './controls';
@@ -142,6 +143,10 @@ export function playScreen(app: App, args: PlayArgs, session?: FlightSession): S
     camera = startView(stage, innerWidth, innerHeight),
     keys = new Set<string>();
   const training = args.tutorial ? stage.tutorial : undefined;
+  // What this mission's screen needs (uses.ts): orbit marks and the orbit calculator only
+  // where an orbit is made; the stage stack and the view switch only with more than one craft.
+  const orbitMarks = orbital(stage),
+    single = singleCraft(stage);
   let trainingWon = false,
     trainingSaved = false;
   syncLaunch(stage);
@@ -1765,12 +1770,12 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight with-label')}
     el('landing-readout').hidden = !landing;
     if (landing) el('landing-readout').innerHTML = landing;
     el('flight-readouts').innerHTML = displayed
-      ? telemetryHtml(dynamicView(stage, displayed), displayed) +
-        (app.settings.orbitTool
+      ? telemetryHtml(dynamicView(stage, displayed), displayed, orbitMarks) +
+        (app.settings.orbitTool && orbitMarks
           ? orbitHtml(dynamicView(stage, displayed), displayed) +
             brakingHtml(dynamicView(stage, displayed), displayed)
           : '')
-      : telemetryIdle(!!stage.rocket, stage);
+      : telemetryIdle(!!stage.rocket, stage, orbitMarks);
     el('trial-count').textContent = String(trials.length);
     el('launch').hidden = replayIndex >= 0 || (!!run && !ended);
     timeline.update();
@@ -1783,6 +1788,10 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight with-label')}
     el('initial-output').hidden = true;
     (el('pause') as HTMLButtonElement).disabled = !run && replayIndex < 0;
     (el('follow') as HTMLButtonElement).disabled = !run && replayIndex < 0;
+    (el('follow') as HTMLButtonElement).hidden = single;
+    // The records key also holds probes set before a flight, so it stays; its count shows
+    // once there is a flight to count.
+    el('trial-count').style.display = trials.length === 0 ? 'none' : '';
     {
       const state = replayIndex >= 0 ? replayView : run;
       const index = state?.rocket?.partIndex ?? 0;
@@ -1790,6 +1799,8 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight with-label')}
       if (key !== vehicleViewKey) {
         vehicleViewKey = key;
         el('vehicle-map').innerHTML = actorDiagram(stage, controlledId, index);
+        // One craft from start to end: its stage stack and the view switch say nothing.
+        el('vehicle-map').hidden = single;
       }
     }
     if (replayIndex >= 0) {
@@ -1930,7 +1941,11 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight with-label')}
     // Out of planning the check list keeps its room (invisible), so the panel does not
     // shrink at launch and grow back in planning.
     el('preflight').classList.toggle('held', !!run || replayIndex >= 0);
-    if (!run && replayIndex < 0) el('preflight').innerHTML = check.html;
+    if (!run && replayIndex < 0) {
+      el('preflight').innerHTML = check.html;
+      // Nothing to flag: no empty well under the fuel bar.
+      el('preflight').hidden = check.html === '<ul></ul>';
+    }
     for (const event of app.root.querySelectorAll<HTMLButtonElement>(
       '#timeline-markers [data-time]',
     )) {

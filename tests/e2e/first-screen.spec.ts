@@ -5,7 +5,8 @@ import { openMission } from './helpers';
 // elements at once). Counts what is on screen before anything is touched: controls one can
 // press or drag, and readouts that carry a number. The first chapter sets the bar.
 const FIRST = '03932525-ba06-485c-bbe4-b3544c9ca766'; // 처음 올라가기
-const LIMITS = { controls: 17, numbers: 17 }; // tightened as the overhaul lands
+// Was 17 and 17 before the overhaul (2026-12-03); the plan's target is 9 and 8.
+const LIMITS = { controls: 14, numbers: 9 };
 
 async function count(page: Page) {
   return page.evaluate(() => {
@@ -19,7 +20,9 @@ async function count(page: Page) {
         s.display !== 'none' &&
         Number(s.opacity) > 0.05 &&
         r.bottom > 0 &&
-        r.top < innerHeight
+        r.top < innerHeight &&
+        // Read aloud only, never seen.
+        !e.closest('.sr-only')
       );
     };
     const controls = [
@@ -28,7 +31,10 @@ async function count(page: Page) {
     const numbers = [...document.querySelectorAll('body *')].filter(
       (e) => e.children.length === 0 && shown(e) && /[0-9]/.test(e.textContent ?? ''),
     ).length;
-    return { controls, numbers };
+    const list = [...document.querySelectorAll('body *')]
+      .filter((e) => e.children.length === 0 && shown(e) && /[0-9]/.test(e.textContent ?? ''))
+      .map((e) => (e.id || e.className) + ':' + e.textContent);
+    return { controls, numbers, list };
   });
 }
 
@@ -42,7 +48,11 @@ test('첫 임무 첫 화면의 조작·숫자 개수가 기준 이하다', async
   await expect(page.locator('#timeline-track')).toBeVisible();
   await page.waitForTimeout(400);
   const n = await count(page);
-  console.log('first screen', JSON.stringify(n));
+  console.log(
+    'first screen',
+    JSON.stringify({ controls: n.controls, numbers: n.numbers }),
+    n.list.join(' | '),
+  );
   expect(n.controls).toBeLessThanOrEqual(LIMITS.controls);
   expect(n.numbers).toBeLessThanOrEqual(LIMITS.numbers);
 });

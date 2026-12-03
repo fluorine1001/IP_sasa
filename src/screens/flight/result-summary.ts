@@ -113,7 +113,14 @@ export function resultSummary(
     // Tipped over: the lean is the number that failed, not a speed that was within limits.
     const deg = (x: number) => Math.round((x * 180) / Math.PI);
     measure = `<div class="result-measure"><span>닿을 때 기울기</span><b>${deg(run.touchdownTilt)}°<small> / 한계 ${deg(tiltLimit)}°</small></b><meter min="0" max="1.5" low="0.99" high="1" optimum="0" value="${Math.min(1.5, run.touchdownTilt / tiltLimit)}"></meter></div>`;
-  } else if (run.status !== 'won' && n !== undefined && t !== undefined) {
+  } else if (
+    run.status !== 'won' &&
+    n !== undefined &&
+    t !== undefined &&
+    // A soft touchdown in a mission that is not about landing is not why it failed (it ran
+    // out of time with the craft back on the ground): the goal's own reading says more.
+    (wantsLanding(stage) || n / bounds.normal > 1 || t / bounds.tangent > 1)
+  ) {
     const normalWorse = n / bounds.normal >= t / bounds.tangent;
     const value = normalWorse ? n : t,
       limit = normalWorse ? bounds.normal : bounds.tangent;

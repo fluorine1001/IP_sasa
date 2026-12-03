@@ -40,6 +40,9 @@ export function preflightChecklist(stage: Stage, plan: RoutePlan) {
     parts.forEach((p, i) => {
       if (i > index) return;
       const over = ignitions[i] > p.ignitionLimit;
+      // Only worth a line once the plan uses every ignition the stage has (user, 2026-12-03:
+      // a row of figures that are all fine is something more to read, not to use).
+      if (ignitions[i] < p.ignitionLimit) return;
       rows.push({
         tone: over ? 'bad' : 'ok',
         label: `${i + 1}단 점화`,

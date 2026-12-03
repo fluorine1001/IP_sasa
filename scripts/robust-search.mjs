@@ -36,8 +36,11 @@ const patched = spec.patch ? merge(raw, spec.patch) : raw;
 const stage = parseStage(structuredClone(patched));
 const fill = (node, v) => {
   if (typeof node === 'string' && node.startsWith('$')) {
-    const [name, k] = node.slice(1).split('*');
-    return v[name] * (k ? Number(k) : 1);
+    // "$a", "$a*k", or a sum "$a+$b" (a cut placed a chosen gap after its ignition).
+    return node.split('+').reduce((sum, term) => {
+      const [name, k] = term.replace(/^\$/, '').split('*');
+      return sum + v[name] * (k ? Number(k) : 1);
+    }, 0);
   }
   if (Array.isArray(node)) return node.map((x) => fill(x, v));
   if (node && typeof node === 'object')

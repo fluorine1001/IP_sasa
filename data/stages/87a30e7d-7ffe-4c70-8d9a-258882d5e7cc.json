@@ -66,7 +66,7 @@
               "operator": "lte",
               "right": {
                 "kind": "constant",
-                "value": 0.2
+                "value": 0.35
               }
             },
             {
@@ -79,7 +79,7 @@
               "operator": "lte",
               "right": {
                 "kind": "constant",
-                "value": 0.06
+                "value": 0.08
               }
             }
           ]
@@ -89,7 +89,7 @@
       "display": {
         "targetId": "d8c96f5a-3681-4963-b530-0bb4835bde8d",
         "min": 0,
-        "max": 0.2
+        "max": 0.35
       }
     }
   ],
@@ -128,14 +128,15 @@
   "referencePlans": [
     {
       "impulses": [],
+      "deployments": [],
       "launch": {
         "x": 1,
         "y": 0
       },
-      "launchDv": 1.512,
+      "launchDv": 1.52,
       "launchHold": {
         "at": "phase",
-        "atAngle": -54,
+        "atAngle": -52,
         "phaseTarget": "d8c96f5a-3681-4963-b530-0bb4835bde8d"
       },
       "engineCommands": [
@@ -150,26 +151,26 @@
         },
         {
           "id": "c3a",
-          "time": 3.66,
+          "time": 3.8,
           "actorId": "craft",
-          "rotate": 99.1
+          "rotate": 103
         },
         {
           "id": "c3b",
-          "time": 3.7600000000000002,
+          "time": 3.876,
           "actorId": "craft",
           "throttle": 1,
           "at": "near",
           "phaseTarget": "d8c96f5a-3681-4963-b530-0bb4835bde8d",
-          "altitude": 0.2
+          "altitude": 0.3
         },
         {
           "id": "c3",
-          "time": 3.8600000000000003,
+          "time": 3.876,
           "actorId": "craft",
           "throttle": 0,
           "at": "speed",
-          "altitude": 0.01,
+          "altitude": 0.045,
           "phaseTarget": "d8c96f5a-3681-4963-b530-0bb4835bde8d"
         }
       ]

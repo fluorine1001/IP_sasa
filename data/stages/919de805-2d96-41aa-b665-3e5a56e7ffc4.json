@@ -134,12 +134,12 @@
     "maxTime": 12,
     "timelineDuration": 12,
     "commandLimits": {
-      "ignite": 6,
-      "stop": 6,
-      "turn": 6,
-      "separate": 2,
-      "push": 3,
-      "deploy": 2
+      "ignite": 2,
+      "stop": 2,
+      "turn": 0,
+      "separate": 0,
+      "push": 0,
+      "deploy": 0
     },
     "worldRadius": 64,
     "sensorSlots": 0,

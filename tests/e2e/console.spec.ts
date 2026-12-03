@@ -5,7 +5,9 @@ test('관제 콘솔이 시야를 확보하며 창 크기에 따라 버튼·편�
 }) => {
   await page.goto('/');
   await page.getByRole('button', { name: '탐사 시작' }).click();
-  await page.locator('.stage-card').first().click();
+  await // The first mission shows only its launch chip (plan v2): open '옆으로', which has
+  // the turn, light and cut keys.
+  await page.locator('[data-stage="e3a7c1d9-5b2f-4e8a-b6c4-9d0f2a7e1c35"]').click();
   for (const size of [
     { width: 1920, height: 1080 },
     { width: 1440, height: 1000 },

@@ -7,7 +7,9 @@ test('회전 방향은 다이얼을 끌어 가리키고 −/+로 미세 조정�
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/');
   await page.locator('#start').click();
-  await page.locator('.stage-card').first().click();
+  await // The first mission shows only its launch chip (plan v2): open '옆으로', which has
+  // the turn, light and cut keys.
+  await page.locator('[data-stage="e3a7c1d9-5b2f-4e8a-b6c4-9d0f2a7e1c35"]').click();
   const rail = (await page.locator('#timeline-track').boundingBox())!,
     button = (await page.locator('[data-tool="turn"]').boundingBox())!;
   await page.mouse.move(button.x + button.width / 2, button.y + button.height / 2);

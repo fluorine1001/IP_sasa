@@ -11,11 +11,16 @@ export const defaultChapters = [
     id: 'departure',
     title: '첫 항해',
     order: 1,
-    subtitle: '올라가기 · 내려앉기 · 첫 궤도',
+    subtitle: '올라가기 · 다시 켜기 · 내려앉기 · 옆으로 · 첫 궤도',
     color: '#8bc9ac',
+    // One new control per mission (plan v2, 2026-12-03): launch burn → light again and cut
+    // at a time → cut on a speed or height → turn the nose → the first orbit (cut-offs on
+    // orbit heights, a burn matched to the far point).
     stages: [
-      '03932525-ba06-485c-bbe4-b3544c9ca766', // 처음 올라가기 — 높이와 속도(에너지)
-      '919de805-2d96-41aa-b665-3e5a56e7ffc4', // 연료를 남긴 착륙 — 감속 시점
+      '03932525-ba06-485c-bbe4-b3544c9ca766', // 처음 올라가기 — 발사 연소만
+      'b6f2a0c4-1d7e-4a3b-9c58-2e4f7a91d0b3', // 다시 켜기 — 출력·끄기(시각)
+      '919de805-2d96-41aa-b665-3e5a56e7ffc4', // 연료를 남긴 착륙 — 높이에서 켜고 속력에서 끄기
+      'e3a7c1d9-5b2f-4e8a-b6c4-9d0f2a7e1c35', // 옆으로 — 회전(엔진은 기수 쪽으로)
       'aefa2afd-1717-4954-9413-a63c077320e8', // 올라가기와 옆으로 밀기 — 원지점에서 원궤도
     ],
   },
@@ -23,12 +28,13 @@ export const defaultChapters = [
     id: 'orbits',
     title: '궤도의 법칙',
     order: 2,
-    subtitle: '단 분리 · 궤도 옮기기 · 궤도 이탈',
+    subtitle: '단 분리 · 궤도 이탈 · 냉가스 기체',
     color: '#7fb4d8',
     stages: [
-      '8bd96b65-4665-436c-b0da-e691771ac9e0', // 대기권의 문을 지나 — 단 분리, 대기
-      'e2f965c4-0b94-4581-8470-28c961032e41', // 두 궤도 사이 — 호만 전이
+      '8bd96b65-4665-436c-b0da-e691771ac9e0', // 빈 단을 버리고 더 높이 — 단 분리
       '574342ee-254b-4d13-b91d-dfacceb34a25', // 궤도에서 내려오기 — 옆 속도 없애기(궤도 이탈)
+      // The craft changes once, at the chapter's end: cold gas instead of an engine.
+      'e2f965c4-0b94-4581-8470-28c961032e41', // 두 궤도 사이 — 냉가스 기체, 호만 전이
     ],
   },
   {

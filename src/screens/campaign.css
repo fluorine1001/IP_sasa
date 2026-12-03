@@ -324,6 +324,16 @@
     color: color-mix(in srgb, var(--k-text) 52%, transparent);
     font-size: var(--fs-1);
   }
+  /* A chip key met here for the first time (plan v2, 2026-12-03). */
+  body.game-ui .campaign.cs-sheet .stage-new {
+    align-self: flex-start;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--chapter-accent, #8bc9ac) 22%, transparent);
+    color: var(--k-text);
+    font-size: var(--fs-1);
+    font-weight: 700;
+  }
   body.game-ui .campaign.cs-sheet .stage-foot {
     display: flex;
     align-items: center;

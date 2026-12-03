@@ -1,0 +1,206 @@
+{
+  "version": 2,
+  "id": "b6f2a0c4-1d7e-4a3b-9c58-2e4f7a91d0b3",
+  "order": 30,
+  "title": "다시 켜기",
+  "description": "낮은 띠에서 3초 머문 뒤, 높은 띠까지 올라가 1.5초 머무르세요.",
+  "theme": "frontier",
+  "bodies": [
+    {
+      "id": "ffe05052-9a08-42d7-9aa3-c856825202f3",
+      "name": "지구",
+      "kind": "planet",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "radius": 0.8,
+      "mu": 0.12,
+      "color": "#699c90",
+      "hiddenGravity": false,
+      "estimateMu": 0.12
+    }
+  ],
+  "objects": [],
+  "goals": [
+    {
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "startTime": 0,
+      "endTime": 30,
+      "dependsOn": [],
+      "id": "5b0c9e2a-7f41-4c6d-8a3e-1d2b9f60c7a4",
+      "title": "낮은 띠에서 3초, 그다음 높은 띠에서 1.5초",
+      "condition": {
+        "kind": "sequence",
+        "children": [
+          {
+            "kind": "hold",
+            "duration": 3,
+            "child": {
+              "kind": "all",
+              "children": [
+                {
+                  "kind": "compare",
+                  "left": {
+                    "kind": "metric",
+                    "metric": "altitude",
+                    "targetId": "ffe05052-9a08-42d7-9aa3-c856825202f3"
+                  },
+                  "operator": "gte",
+                  "right": {
+                    "kind": "constant",
+                    "value": 0.2
+                  }
+                },
+                {
+                  "kind": "compare",
+                  "left": {
+                    "kind": "metric",
+                    "metric": "altitude",
+                    "targetId": "ffe05052-9a08-42d7-9aa3-c856825202f3"
+                  },
+                  "operator": "lte",
+                  "right": {
+                    "kind": "constant",
+                    "value": 0.9
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "kind": "hold",
+            "duration": 1.5,
+            "child": {
+              "kind": "all",
+              "children": [
+                {
+                  "kind": "compare",
+                  "left": {
+                    "kind": "metric",
+                    "metric": "altitude",
+                    "targetId": "ffe05052-9a08-42d7-9aa3-c856825202f3"
+                  },
+                  "operator": "gte",
+                  "right": {
+                    "kind": "constant",
+                    "value": 1.7
+                  }
+                },
+                {
+                  "kind": "compare",
+                  "left": {
+                    "kind": "metric",
+                    "metric": "altitude",
+                    "targetId": "ffe05052-9a08-42d7-9aa3-c856825202f3"
+                  },
+                  "operator": "lte",
+                  "right": {
+                    "kind": "constant",
+                    "value": 2.5
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "display": {
+        "targetId": "ffe05052-9a08-42d7-9aa3-c856825202f3",
+        "min": 2.5,
+        "max": 3.3
+      }
+    }
+  ],
+  "goalMode": "all",
+  "spawn": {
+    "position": {
+      "x": 0.805,
+      "y": 0
+    },
+    "velocity": {
+      "x": 0,
+      "y": 0
+    }
+  },
+  "rules": {
+    "launchLimit": 1,
+    "maneuverBudget": 0,
+    "maxTime": 30,
+    "worldRadius": 24,
+    "sensorSlots": 4,
+    "attempts": 8,
+    "commandLimits": {
+      "ignite": 2,
+      "stop": 2,
+      "turn": 0,
+      "separate": 0,
+      "push": 0
+    },
+    "timelineDuration": 30
+  },
+  "camera": {
+    "x": 0,
+    "y": 0,
+    "zoom": 85
+  },
+  "referencePlans": [
+    {
+      "launch": {
+        "x": 1,
+        "y": 0
+      },
+      "launchDv": 0.38,
+      "impulses": [],
+      "engineCommands": [
+        {
+          "id": "r1",
+          "time": 4.9,
+          "actorId": "craft",
+          "throttle": 0.4
+        },
+        {
+          "id": "r2",
+          "time": 6.4,
+          "actorId": "craft",
+          "throttle": 0
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "samples": 256,
+    "maxPassRate": 0.01,
+    "seed": 31415
+  },
+  "published": true,
+  "launchBodyId": "ffe05052-9a08-42d7-9aa3-c856825202f3",
+  "launchAngle": 0,
+  "learning": {
+    "instruments": [],
+    "cues": [],
+    "briefing": "엔진은 껐다가 다시 켤 수 있습니다. 낮은 띠에서 머문 다음 엔진을 다시 켜고, 알맞을 때 끄세요."
+  },
+  "rocket": {
+    "payloadMass": 0.3,
+    "parts": [
+      {
+        "id": "00566d0b-441d-4e67-8020-0d2f7fa92c40",
+        "name": "비행·제동 엔진",
+        "dryMass": 0.3,
+        "fuelMass": 1.4,
+        "thrust": 1.2,
+        "exhaustSpeed": 3,
+        "area": 0.01,
+        "maxQ": 1,
+        "maxHeat": 2,
+        "ignitionLimit": 4,
+        "turnRate": 3.141592653589793,
+        "maxLandingSpeed": 0.16
+      }
+    ]
+  }
+}

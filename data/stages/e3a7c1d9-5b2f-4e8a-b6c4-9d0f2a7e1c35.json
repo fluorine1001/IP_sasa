@@ -1,0 +1,150 @@
+{
+  "version": 2,
+  "id": "e3a7c1d9-5b2f-4e8a-b6c4-9d0f2a7e1c35",
+  "order": 31,
+  "title": "옆으로",
+  "description": "곧게 올라가면 닿지 않는 옆쪽 관문을 지나가세요.",
+  "theme": "frontier",
+  "bodies": [
+    {
+      "id": "ffe05052-9a08-42d7-9aa3-c856825202f3",
+      "name": "지구",
+      "kind": "planet",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "radius": 0.8,
+      "mu": 0.12,
+      "color": "#699c90",
+      "hiddenGravity": false,
+      "estimateMu": 0.12
+    }
+  ],
+  "objects": [
+    {
+      "id": "7c2e9a41-3f5b-4d8c-a1e6-0b9d4f2c8a57",
+      "kind": "gate",
+      "name": "옆쪽 관문",
+      "position": {
+        "x": 1.3925584752912863,
+        "y": 0.9750799417967784
+      },
+      "radius": 0.4,
+      "angle": 2.181661564992912,
+      "sensor": "gravity"
+    }
+  ],
+  "goals": [
+    {
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "startTime": 0,
+      "endTime": 30,
+      "dependsOn": [],
+      "id": "2f8d4b1c-6a3e-4c9f-b2d7-8e1a5c0f3b96",
+      "title": "옆쪽 관문 지나기",
+      "condition": {
+        "kind": "event",
+        "event": "gate",
+        "targetId": "7c2e9a41-3f5b-4d8c-a1e6-0b9d4f2c8a57"
+      }
+    }
+  ],
+  "goalMode": "all",
+  "spawn": {
+    "position": {
+      "x": 0.805,
+      "y": 0
+    },
+    "velocity": {
+      "x": 0,
+      "y": 0
+    }
+  },
+  "rules": {
+    "launchLimit": 1,
+    "maneuverBudget": 0,
+    "maxTime": 30,
+    "worldRadius": 24,
+    "sensorSlots": 4,
+    "attempts": 8,
+    "commandLimits": {
+      "ignite": 2,
+      "stop": 2,
+      "turn": 2,
+      "separate": 0,
+      "push": 0
+    },
+    "timelineDuration": 30
+  },
+  "camera": {
+    "x": 0,
+    "y": 0,
+    "zoom": 85
+  },
+  "referencePlans": [
+    {
+      "launch": {
+        "x": 1,
+        "y": 0
+      },
+      "launchDv": 0.35,
+      "impulses": [],
+      "engineCommands": [
+        {
+          "id": "s1",
+          "time": 1.9,
+          "actorId": "craft",
+          "rotate": 88
+        },
+        {
+          "id": "s2",
+          "time": 2.5999999999999996,
+          "actorId": "craft",
+          "throttle": 1
+        },
+        {
+          "id": "s3",
+          "time": 3.3999999999999995,
+          "actorId": "craft",
+          "throttle": 0
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "samples": 256,
+    "maxPassRate": 0.01,
+    "seed": 31415
+  },
+  "published": true,
+  "launchBodyId": "ffe05052-9a08-42d7-9aa3-c856825202f3",
+  "launchAngle": 0,
+  "learning": {
+    "instruments": [],
+    "cues": [],
+    "briefing": "엔진은 기수가 향한 쪽으로 밉니다. 기수를 돌린 다음 엔진을 켜 보세요."
+  },
+  "rocket": {
+    "payloadMass": 0.3,
+    "parts": [
+      {
+        "id": "00566d0b-441d-4e67-8020-0d2f7fa92c40",
+        "name": "비행·제동 엔진",
+        "dryMass": 0.3,
+        "fuelMass": 1.4,
+        "thrust": 1.2,
+        "exhaustSpeed": 3,
+        "area": 0.01,
+        "maxQ": 1,
+        "maxHeat": 2,
+        "ignitionLimit": 4,
+        "turnRate": 3.141592653589793,
+        "maxLandingSpeed": 0.16
+      }
+    ]
+  }
+}

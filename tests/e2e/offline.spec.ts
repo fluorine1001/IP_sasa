@@ -54,7 +54,9 @@ test('단일 HTML은 서버·네트워크 없이 플레이·예약·비행·다�
   await expect(page.locator('.stage-card')).toHaveCount(
     stages.filter((stage) => stage.track !== 'tutorial' && stage.published !== false).length,
   );
-  await page.locator('.stage-card').first().click();
+  await // The first mission shows only its launch chip (plan v2): open '옆으로', which has
+  // the turn, light and cut keys.
+  await page.locator('[data-stage="e3a7c1d9-5b2f-4e8a-b6c4-9d0f2a7e1c35"]').click();
   await page.locator('#goal-close').click();
   await page.locator('#timeline-time').evaluate((e: HTMLInputElement) => {
     e.value = '4.23';

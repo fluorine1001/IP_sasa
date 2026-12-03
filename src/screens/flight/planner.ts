@@ -1376,6 +1376,9 @@ export function timelinePlanner(
         : []),
       ...(stage.rocket?.payloads?.length ? ['deploy'] : []),
     ]
+      // A mission that gives none of a chip (limit 0) does not show its key: the first
+      // missions open one control at a time (plan v2, 2026-12-03).
+      .filter((k) => (stage.rules.commandLimits as Record<string, number | undefined>)?.[k] !== 0)
       .map(
         (k) =>
           '<button data-tool="' +

@@ -18,6 +18,7 @@ import { liveCatalog } from '../stages/live-catalog';
 import { readMedals } from '../app/records';
 import type { Stage } from '../world/types';
 import { objectiveGoals } from '../world/goals';
+import { paletteTools, TOOL_NAMES } from '../stages/curriculum';
 
 function vehicleLabel(stage: Stage) {
   const parts = stage.rocket?.parts.length ?? 0;
@@ -75,6 +76,20 @@ export function stagesScreen(app: App): Screen {
       done = chapters.reduce((n, c) => n + c.completed, 0);
     const medals = readMedals();
     const recommended = chapters.flatMap((c) => c.stages).find((s) => !app.completed.has(s.id))?.id;
+    // A chip key a mission shows for the first time in the campaign: one small tag on its
+    // card (plan v2, 2026-12-03), no explanation in the flight screen.
+    const newTools = new Map<string, string[]>();
+    {
+      const seen = new Set<string>();
+      chapters
+        .flatMap((c) => c.stages)
+        .forEach((s, i) => {
+          const fresh = paletteTools(s).filter((k) => !seen.has(k));
+          fresh.forEach((k) => seen.add(k));
+          // The very first mission is new in every way; no tag there.
+          if (fresh.length && i > 0) newTools.set(s.id, fresh);
+        });
+    }
     const missionCard = (s: Stage, i: number) => {
       const done = app.completed.has(s.id),
         m = medals[s.id];
@@ -91,7 +106,14 @@ export function stagesScreen(app: App): Screen {
         ? `<span class="stage-goal">${escape(goals[0])}${goals.length > 1 ? ` <em>외 ${goals.length - 1}개</em>` : ''}</span>`
         : '';
       const next = s.id === recommended;
-      return `<button class="stage-card ${done ? 'completed' : ''} ${next ? 'recommended' : ''}" data-stage="${s.id}"><span class="stage-top"><span class="stage-number">${String(i + 1).padStart(2, '0')}</span>${next ? '<span class="stage-next">다음 추천</span>' : ''}</span><strong>${escape(s.title)}</strong>${goal}<span class="stage-tags">${escape(missionTags(s).join(' · '))}</span><span class="stage-foot"><span class="stage-medals" aria-label="메달: 성공 ${done ? '받음' : '없음'}, 예산 안 ${m?.budget ? '받음' : '없음'}, 무손상 ${m?.clean ? '받음' : '없음'}">${medalBadge('success', done, 26)}${medalBadge('budget', !!m?.budget, 26)}${medalBadge('clean', !!m?.clean, 26)}</span><small class="stage-status">${status}</small></span></button>`;
+      return `<button class="stage-card ${done ? 'completed' : ''} ${next ? 'recommended' : ''}" data-stage="${s.id}"><span class="stage-top"><span class="stage-number">${String(i + 1).padStart(2, '0')}</span>${next ? '<span class="stage-next">다음 추천</span>' : ''}</span><strong>${escape(s.title)}</strong>${goal}${
+        newTools.has(s.id)
+          ? `<span class="stage-new">새 칩 · ${newTools
+              .get(s.id)!
+              .map((k) => TOOL_NAMES[k])
+              .join(' · ')}</span>`
+          : ''
+      }<span class="stage-tags">${escape(missionTags(s).join(' · '))}</span><span class="stage-foot"><span class="stage-medals" aria-label="메달: 성공 ${done ? '받음' : '없음'}, 예산 안 ${m?.budget ? '받음' : '없음'}, 무손상 ${m?.clean ? '받음' : '없음'}">${medalBadge('success', done, 26)}${medalBadge('budget', !!m?.budget, 26)}${medalBadge('clean', !!m?.clean, 26)}</span><small class="stage-status">${status}</small></span></button>`;
     };
     // The settings screen's console sheet (2026-12-01): chapters as lit tabs on the left,
     // the chosen chapter's missions on one sunk plate.

@@ -34,7 +34,8 @@ test('개발 에디터의 계획 길이·종류별 한도를 실제 타임라인
   await expect(page.locator('#timeline-clock')).toContainText(
     '/ ' + Number(missionTime).toFixed(1) + '초',
   );
-  await expect(page.locator('[data-tool="stop"]')).toBeDisabled();
+  // A chip with a limit of 0 has no key at all (plan v2, 2026-12-03).
+  await expect(page.locator('[data-tool="stop"]')).toHaveCount(0);
   const r = (await page.locator('#timeline-track').boundingBox())!;
   await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2);
   await page.locator('[data-tool="turn"]').click();

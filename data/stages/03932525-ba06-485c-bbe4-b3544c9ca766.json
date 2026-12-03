@@ -94,9 +94,9 @@
     "sensorSlots": 4,
     "attempts": 8,
     "commandLimits": {
-      "ignite": 1,
-      "stop": 1,
-      "turn": 1,
+      "ignite": 0,
+      "stop": 0,
+      "turn": 0,
       "separate": 0,
       "push": 0
     },

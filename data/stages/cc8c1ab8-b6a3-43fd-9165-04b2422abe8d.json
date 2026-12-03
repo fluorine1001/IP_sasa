@@ -189,7 +189,7 @@
           "actorId": "craft",
           "throttle": 1,
           "at": "phase",
-          "atAngle": 72,
+          "atAngle": 70,
           "phaseTarget": "93001791-02af-4571-b846-3fe9aa25fe0a",
           "body": "1d90953f-82ca-41de-b596-c2f4b0e1892e"
         },
@@ -199,7 +199,7 @@
           "actorId": "craft",
           "throttle": 0,
           "at": "apo-height",
-          "altitude": 2,
+          "altitude": 2.1,
           "body": "1d90953f-82ca-41de-b596-c2f4b0e1892e"
         },
         {
@@ -222,7 +222,7 @@
           "actorId": "craft",
           "throttle": 0,
           "at": "peri-height",
-          "altitude": 1.93,
+          "altitude": 2,
           "body": "1d90953f-82ca-41de-b596-c2f4b0e1892e"
         }
       ]

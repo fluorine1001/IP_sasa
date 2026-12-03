@@ -457,6 +457,28 @@ function alreadyPassed(run: Run, armed: ArmedCommand, now: TriggerReading) {
   if (a === undefined || b === undefined || Math.abs(b - a) < 1e-12) return false;
   return (b - a) * (v - b) < 0;
 }
+/**
+ * "끄기 at orbit height" that this burn can no longer reach: the near point has stopped
+ * rising (or the far point stopped falling) short of the set height, and turns back. A
+ * near point cannot rise above where the craft is, and a long burn's fixed nose leaves the
+ * orbit's near point well short of that; burning on only throws the far point away (user,
+ * 2026-12-03: both cut-offs at the station's height flew the craft out of the map). The
+ * player meant "as far as this gets"; it is as far as it gets, so the engine stops there.
+ */
+function outOfReach(run: Run, armed: ArmedCommand, now: TriggerReading) {
+  if (armed.command.throttle !== 0 || !armed.last || !armed.prev) return false;
+  const at = armed.trigger.at;
+  if (at !== 'apo-height' && at !== 'peri-height') return false;
+  const rocket = actorState(run, armed.command.actorId)?.rocket;
+  if (!rocket || !(rocket.throttle > 0)) return false;
+  if (run.turning?.some((t) => t.actorId === armed.command.actorId)) return false;
+  const a = watched(at, armed.last),
+    b = watched(at, now),
+    v = armed.trigger.altitude ?? 0;
+  if (a === undefined || b === undefined) return false;
+  // Moving away from the set height, which is still ahead of it.
+  return (b - a) * (v - b) < -1e-9;
+}
 function fireArmedCommands(run: Run, stage: Stage) {
   if (!run.armedCommands?.length) return true;
   for (const armed of [...run.armedCommands]) {
@@ -500,7 +522,9 @@ function fireArmedCommands(run: Run, stage: Stage) {
       continue;
     }
     const fired =
-      triggerFired(armed.trigger, armed.last, now, run.firedAt) || alreadyPassed(run, armed, now);
+      triggerFired(armed.trigger, armed.last, now, run.firedAt) ||
+      alreadyPassed(run, armed, now) ||
+      outOfReach(run, armed, now);
     armed.prev = armed.last;
     armed.last = now;
     if (!fired) continue;

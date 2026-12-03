@@ -202,7 +202,9 @@ export function build(p = {}) {
               actorId: 'craft',
               throttle: 1,
               at: 'phase',
-              atAngle: p.lead ?? 72,
+              // A human-checked centre (2026-12-03): far point a little above the station's
+              // height, then round at its height; one slider step either way still meets.
+              atAngle: p.lead ?? 70,
               phaseTarget: station,
               body: planet.id,
             },
@@ -212,7 +214,7 @@ export function build(p = {}) {
               actorId: 'craft',
               throttle: 0,
               at: 'apo-height',
-              altitude: p.apo2 ?? r2 - R,
+              altitude: p.apo2 ?? r2 - R + 0.1,
               body: planet.id,
             },
             // Halfway out, turn round for the second burn at the far side.
@@ -231,7 +233,7 @@ export function build(p = {}) {
               actorId: 'craft',
               throttle: 0,
               at: 'peri-height',
-              altitude: p.peri2 ?? 1.93,
+              altitude: p.peri2 ?? r2 - R,
               body: planet.id,
             },
           ],

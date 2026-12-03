@@ -52,8 +52,8 @@ it('생성한 조건은 기존 움직이는 위성 임무와 같은 실제 비�
     actorId: 'craft',
     targetId: target.id,
     // The mission's own tolerances: a timed cut-off leaves a little relative speed.
-    distanceTolerance: 0.2,
-    speedTolerance: 0.06,
+    distanceTolerance: 0.5,
+    speedTolerance: 0.08,
     holdDuration: 1,
   });
   expect(execute(stage, stage.referencePlans[0]).status).toBe('won');

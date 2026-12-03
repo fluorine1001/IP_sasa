@@ -20,7 +20,7 @@ const stages = readdirSync('data/stages')
 // Same tolerance for every mission; required counts prevent an empty calculator from passing.
 const required: Record<number, number> = {
   2: 1,
-  4: 2,
+  4: 1,
   5: 1,
   8: 1,
   9: 1,

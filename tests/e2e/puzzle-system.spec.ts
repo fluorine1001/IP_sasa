@@ -29,7 +29,11 @@ test('recorded planning and signed cut measurements fit both desktop sizes', asy
   await page.getByRole('button', { name: '계획으로', exact: true }).click();
   await expect(page.locator('#timeline-known')).toBeVisible();
   await expect(page.locator('#timeline-confidence')).toContainText('기록');
-  await page.locator('.timeline-event').filter({ hasText: '끄기' }).last().click();
+  // The meeting burn is late in the flight: look further along the timeline for its cut.
+  const cut = page.locator('.timeline-event').filter({ hasText: '끄기' }).last();
+  for (let i = 0; i < 6 && !(await cut.isVisible()); i++)
+    await page.locator('#timeline-pan-ahead').click();
+  await cut.click();
   // The record lists what this cut met in that flight, in units a goal uses.
   await expect(page.locator('#command-popover .flight-record')).toContainText('번째 비행 기록');
   await expect(page.locator('#command-popover .flight-record')).toContainText('마친 시각');

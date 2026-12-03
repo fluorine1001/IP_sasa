@@ -5,7 +5,7 @@
     "chapter": 1,
     "oneStep": 1,
     "threeSteps": 1,
-    "wide": 0.3,
+    "wide": 0.17,
     "flight": 4.8,
     "windows": [
       {
@@ -22,12 +22,44 @@
     "ok": true
   },
   {
+    "id": "b6f2a0c4-1d7e-4a3b-9c58-2e4f7a91d0b3",
+    "title": "다시 켜기",
+    "chapter": 1,
+    "oneStep": 1,
+    "threeSteps": 0.7,
+    "wide": 0.03,
+    "flight": 9.2,
+    "windows": [
+      {
+        "key": "launch.power",
+        "steps": 24,
+        "capped": true
+      },
+      {
+        "key": "launch.dv",
+        "steps": 3.75,
+        "capped": false
+      },
+      {
+        "key": "r1.time",
+        "steps": 14.5,
+        "capped": false
+      },
+      {
+        "key": "r2.time",
+        "steps": 16.25,
+        "capped": false
+      }
+    ],
+    "ok": true
+  },
+  {
     "id": "919de805-2d96-41aa-b665-3e5a56e7ffc4",
     "title": "연료를 남긴 착륙",
     "chapter": 1,
     "oneStep": 1,
-    "threeSteps": 0.93,
-    "wide": 0.13,
+    "threeSteps": 0.87,
+    "wide": 0.1,
     "flight": 5,
     "windows": [
       {
@@ -44,12 +76,54 @@
     "ok": true
   },
   {
+    "id": "e3a7c1d9-5b2f-4e8a-b6c4-9d0f2a7e1c35",
+    "title": "옆으로",
+    "chapter": 1,
+    "oneStep": 1,
+    "threeSteps": 0.5,
+    "wide": 0.17,
+    "flight": 5,
+    "windows": [
+      {
+        "key": "launch.power",
+        "steps": 24,
+        "capped": true
+      },
+      {
+        "key": "launch.dv",
+        "steps": 3,
+        "capped": false
+      },
+      {
+        "key": "s1.time",
+        "steps": 17.25,
+        "capped": true
+      },
+      {
+        "key": "s1.rotate",
+        "steps": 17.25,
+        "capped": true
+      },
+      {
+        "key": "s2.time",
+        "steps": 10.75,
+        "capped": false
+      },
+      {
+        "key": "s3.time",
+        "steps": 17,
+        "capped": true
+      }
+    ],
+    "ok": true
+  },
+  {
     "id": "aefa2afd-1717-4954-9413-a63c077320e8",
     "title": "올라가기와 옆으로 밀기",
     "chapter": 1,
     "oneStep": 1,
     "threeSteps": 1,
-    "wide": 0.1,
+    "wide": 0.08,
     "flight": 60.2,
     "windows": [
       {
@@ -85,8 +159,8 @@
     "title": "빈 단을 버리고 더 높이",
     "chapter": 2,
     "oneStep": 1,
-    "threeSteps": 0.85,
-    "wide": 0.38,
+    "threeSteps": 0.82,
+    "wide": 0.22,
     "flight": 15.3,
     "windows": [
       {
@@ -108,33 +182,11 @@
     "ok": true
   },
   {
-    "id": "e2f965c4-0b94-4581-8470-28c961032e41",
-    "title": "두 궤도 사이",
-    "chapter": 2,
-    "oneStep": 1,
-    "threeSteps": 1,
-    "wide": 0.07,
-    "flight": 23.4,
-    "windows": [
-      {
-        "key": "p1.rotate",
-        "steps": 14,
-        "capped": false
-      },
-      {
-        "key": "p2.rotate",
-        "steps": 17.5,
-        "capped": true
-      }
-    ],
-    "ok": true
-  },
-  {
     "id": "574342ee-254b-4d13-b91d-dfacceb34a25",
     "title": "궤도에서 내려오기",
     "chapter": 2,
     "oneStep": 1,
-    "threeSteps": 0.82,
+    "threeSteps": 0.65,
     "wide": 0,
     "flight": 8.2,
     "windows": [
@@ -182,11 +234,33 @@
     "ok": true
   },
   {
+    "id": "e2f965c4-0b94-4581-8470-28c961032e41",
+    "title": "두 궤도 사이",
+    "chapter": 2,
+    "oneStep": 1,
+    "threeSteps": 1,
+    "wide": 0.12,
+    "flight": 23.4,
+    "windows": [
+      {
+        "key": "p1.rotate",
+        "steps": 14,
+        "capped": false
+      },
+      {
+        "key": "p2.rotate",
+        "steps": 17.5,
+        "capped": true
+      }
+    ],
+    "ok": true
+  },
+  {
     "id": "1e0d4c42-347c-45b3-887b-4dee0562498b",
     "title": "앞선 정거장 따라잡기",
     "chapter": 3,
-    "oneStep": 0.72,
-    "threeSteps": 0.5,
+    "oneStep": 0.7,
+    "threeSteps": 0.48,
     "wide": 0.05,
     "flight": 58.2,
     "windows": [
@@ -232,48 +306,33 @@
     "id": "87a30e7d-7ffe-4c70-8d9a-258882d5e7cc",
     "title": "발사해서 우편 위성과 만나기",
     "chapter": 3,
-    "oneStep": 0.13,
-    "threeSteps": 0.03,
+    "oneStep": 1,
+    "threeSteps": 0.63,
     "wide": 0,
-    "flight": 9.6,
+    "flight": 24.9,
     "windows": [
       {
         "key": "launch.power",
-        "steps": 13,
+        "steps": 16.5,
         "capped": true
-      },
-      {
-        "key": "launch.dv",
-        "steps": 0,
-        "capped": false
       },
       {
         "key": "launch.window",
-        "steps": 1,
+        "steps": 4.5,
         "capped": false
-      },
-      {
-        "key": "c3a.time",
-        "steps": 24,
-        "capped": true
       },
       {
         "key": "c3a.rotate",
-        "steps": 1,
+        "steps": 5.25,
         "capped": false
-      },
-      {
-        "key": "c3b.altitude",
-        "steps": 21,
-        "capped": true
       },
       {
         "key": "c3.speed",
-        "steps": 5.25,
+        "steps": 8,
         "capped": false
       }
     ],
-    "ok": false
+    "ok": true
   },
   {
     "id": "c5480107-cd96-43ff-b3d9-092d5e59896e",
@@ -281,7 +340,7 @@
     "chapter": 3,
     "oneStep": 1,
     "threeSteps": 1,
-    "wide": 0,
+    "wide": 0.02,
     "flight": 51.5,
     "windows": [
       {
@@ -327,7 +386,7 @@
     "title": "부스터의 귀환",
     "chapter": 3,
     "oneStep": 1,
-    "threeSteps": 0.82,
+    "threeSteps": 0.77,
     "wide": 0,
     "flight": 38.8,
     "windows": [
@@ -373,8 +432,8 @@
     "id": "142e7c6e-0185-4a3a-90ec-9878691285d1",
     "title": "지구에서 달에 내려놓기",
     "chapter": 4,
-    "oneStep": 0.78,
-    "threeSteps": 0.5,
+    "oneStep": 0.82,
+    "threeSteps": 0.47,
     "wide": 0,
     "flight": 28.4,
     "windows": [
@@ -417,7 +476,7 @@
     "chapter": 4,
     "oneStep": 1,
     "threeSteps": 1,
-    "wide": 0.07,
+    "wide": 0.12,
     "flight": 13.3,
     "windows": [
       {
@@ -443,7 +502,7 @@
     "title": "달의 도움을 빌려",
     "chapter": 4,
     "oneStep": 1,
-    "threeSteps": 0.88,
+    "threeSteps": 0.87,
     "wide": 0,
     "flight": 7.5,
     "windows": [
@@ -471,7 +530,7 @@
     "chapter": 5,
     "oneStep": 1,
     "threeSteps": 1,
-    "wide": 0.42,
+    "wide": 0.47,
     "flight": 16.6,
     "windows": [
       {
@@ -487,8 +546,8 @@
     "title": "대기로 붙잡히기",
     "chapter": 5,
     "oneStep": 1,
-    "threeSteps": 0.53,
-    "wide": 0.1,
+    "threeSteps": 0.47,
+    "wide": 0.05,
     "flight": 47.8,
     "windows": [
       {
@@ -519,7 +578,7 @@
     "title": "지구에서 태양 너머로",
     "chapter": 5,
     "oneStep": 1,
-    "threeSteps": 0.97,
+    "threeSteps": 0.93,
     "wide": 0.03,
     "flight": 11.8,
     "windows": [
@@ -540,58 +599,33 @@
     "id": "a0cbdf82-660a-4e97-8033-00e0cc0f4c0a",
     "title": "지구에서 화성의 위성으로",
     "chapter": 5,
-    "oneStep": 0.07,
-    "threeSteps": 0.05,
-    "wide": 0,
-    "flight": 15.8,
+    "oneStep": 1,
+    "threeSteps": 0.82,
+    "wide": 0.05,
+    "flight": 13.2,
     "windows": [
       {
         "key": "launch.power",
-        "steps": 18.5,
+        "steps": 24,
         "capped": true
       },
       {
         "key": "launch.dv",
-        "steps": 1,
+        "steps": 7.75,
         "capped": false
-      },
-      {
-        "key": "c2a.time",
-        "steps": 18,
-        "capped": true
-      },
-      {
-        "key": "c2a.rotate",
-        "steps": 13.75,
-        "capped": true
-      },
-      {
-        "key": "c2b.time",
-        "steps": 0,
-        "capped": false
-      },
-      {
-        "key": "c2.time",
-        "steps": 0,
-        "capped": false
-      },
-      {
-        "key": "c3a.time",
-        "steps": 19.5,
-        "capped": true
       },
       {
         "key": "c3a.rotate",
-        "steps": 13.75,
+        "steps": 16.5,
         "capped": true
       },
       {
-        "key": "c3.speed",
-        "steps": 2.5,
-        "capped": false
+        "key": "c3.orbit",
+        "steps": 17.25,
+        "capped": true
       }
     ],
-    "ok": false
+    "ok": true
   },
   {
     "id": "3d9c12f4-3d75-4ed7-80dc-554733e7accd",
@@ -599,7 +633,7 @@
     "chapter": 6,
     "oneStep": 1,
     "threeSteps": 0.95,
-    "wide": 0.47,
+    "wide": 0.4,
     "flight": 154.1,
     "windows": [
       {
@@ -629,9 +663,9 @@
     "id": "cc8c1ab8-b6a3-43fd-9165-04b2422abe8d",
     "title": "기다렸다 만나기",
     "chapter": 6,
-    "oneStep": 0.93,
-    "threeSteps": 0.78,
-    "wide": 0.03,
+    "oneStep": 0.9,
+    "threeSteps": 0.8,
+    "wide": 0,
     "flight": 126.7,
     "windows": [
       {
@@ -676,8 +710,8 @@
     "id": "8f77bfc8-93bc-4bd3-a626-e95bfd72ceb1",
     "title": "한 바퀴 내내 둥글게",
     "chapter": 6,
-    "oneStep": 0.85,
-    "threeSteps": 0.4,
+    "oneStep": 0.78,
+    "threeSteps": 0.43,
     "wide": 0,
     "flight": 68.5,
     "windows": [
@@ -713,9 +747,9 @@
     "id": "97f60c04-7985-4775-8a6c-f2f24a663f69",
     "title": "오르트 구름까지",
     "chapter": 6,
-    "oneStep": 0.6,
-    "threeSteps": 0.33,
-    "wide": 0.17,
+    "oneStep": 0.67,
+    "threeSteps": 0.3,
+    "wide": 0.12,
     "flight": 314.1,
     "windows": [
       {
@@ -735,5 +769,64 @@
       }
     ],
     "ok": false
+  },
+  {
+    "id": "a91c4e27-0d3b-4f6a-8e15-7b2c9d0e4f61",
+    "title": "시험 비행 · 높이",
+    "chapter": 7,
+    "oneStep": 1,
+    "threeSteps": 1,
+    "wide": 0.3,
+    "flight": 8.4,
+    "windows": [
+      {
+        "key": "launch.power",
+        "steps": 24,
+        "capped": true
+      },
+      {
+        "key": "launch.dv",
+        "steps": 7,
+        "capped": false
+      }
+    ],
+    "ok": true
+  },
+  {
+    "id": "c5d82b19-6e4a-4f03-9a7c-2b8e1f6d0a48",
+    "title": "시험 비행 · 궤도",
+    "chapter": 7,
+    "oneStep": 1,
+    "threeSteps": 1,
+    "wide": 0.12,
+    "flight": 60.2,
+    "windows": [
+      {
+        "key": "launch.power",
+        "steps": 24,
+        "capped": true
+      },
+      {
+        "key": "c0.orbit",
+        "steps": 24,
+        "capped": true
+      },
+      {
+        "key": "c1a.time",
+        "steps": 24,
+        "capped": true
+      },
+      {
+        "key": "c1a.rotate",
+        "steps": 11.25,
+        "capped": false
+      },
+      {
+        "key": "c1.orbit",
+        "steps": 24,
+        "capped": true
+      }
+    ],
+    "ok": true
   }
 ]

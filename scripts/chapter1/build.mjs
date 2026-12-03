@@ -67,15 +67,15 @@ export function build(p = {}) {
           id: '5b0c9e2a-7f41-4c6d-8a3e-1d2b9f60c7a4',
           title: '낮은 띠에서 3초, 그다음 높은 띠에서 1.5초',
           condition: seq(
-            hold(3, band(p.lowLo ?? 0.2, p.lowHi ?? 0.9)),
-            hold(1.5, band(p.highLo ?? 1.7, p.highHi ?? 2.5)),
+            hold(3, band(p.lowLo ?? 0.2, p.lowHi ?? 1.0)),
+            hold(1.5, band(p.highLo ?? 1.7, p.highHi ?? 2.7)),
           ),
-          display: { targetId: earth.id, min: R + (p.highLo ?? 1.7), max: R + (p.highHi ?? 2.5) },
+          display: { targetId: earth.id, min: R + (p.highLo ?? 1.7), max: R + (p.highHi ?? 2.7) },
         },
       ],
       reference: {
         launch: { x: 1, y: 0 },
-        launchDv: p.L ?? 0.38,
+        launchDv: p.L ?? 0.4,
         impulses: [],
         engineCommands: [
           {

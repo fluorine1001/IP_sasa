@@ -48,7 +48,7 @@
         "y": 0
       },
       "radius": 0.1,
-      "mu": 0.014,
+      "mu": 0.035,
       "color": "#b97056",
       "hiddenGravity": false,
       "estimateMu": 1,
@@ -375,7 +375,7 @@
   "launchBodyId": "7f8ebeda-2469-4885-bebc-97545bf7e0d8",
   "launchAngle": 0,
   "learning": {
-    "briefing": "1단으로 지구를 떠나 화성 쪽으로 가세요. 다 쓴 1단은 버리고, 가는 길 중간에 2단을 잠깐 켜 길을 바로잡은 뒤(궤도 수정), 화성에 가장 가까워질 때 다시 켜 붙잡힐 만큼 느려져야 합니다. 출발 세기가 조금 어긋나도 중간 수정의 길이로 화성에 닿는 거리를 맞출 수 있습니다. 하나씩 바꿔 비교하세요.",
+    "briefing": "1단으로 지구를 떠나 화성 쪽으로 가세요. 발사 Δv로 화성 곁을 지나는 거리를 맞추고, 다 쓴 1단은 버리세요. 화성에 가장 가까워질 때 2단을 진행 반대쪽으로 켜고, 궤도의 먼 점이 띠 안에 들어오면 끄세요. 하나씩 바꿔 비교하세요.",
     "instruments": [
       {
         "id": "approach",
@@ -401,7 +401,7 @@
         "summary": "min",
         "range": {
           "min": 0.2,
-          "max": 0.4,
+          "max": 0.46,
           "below": "목표 띠보다 안쪽",
           "inside": "화성 목표 띠 근처",
           "above": "화성을 멀리 지나감"
@@ -451,7 +451,7 @@
         "maxHeat": 2,
         "turnRate": 3.141592653589793,
         "dryMass": 0.3,
-        "fuelMass": 0.55,
+        "fuelMass": 0.3,
         "thrust": 2.5,
         "exhaustSpeed": 2,
         "ignitionLimit": 1
@@ -465,7 +465,7 @@
         "turnRate": 3.141592653589793,
         "dryMass": 0.25,
         "fuelMass": 0.4,
-        "thrust": 1.2,
+        "thrust": 0.25,
         "exhaustSpeed": 1.8,
         "ignitionLimit": 2
       }

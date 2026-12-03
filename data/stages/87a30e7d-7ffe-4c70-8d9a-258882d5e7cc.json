@@ -36,7 +36,7 @@
       "motion": {
         "parentId": "2be2629e-ada7-43da-8cb7-db47a6a08fcc",
         "radius": 4,
-        "phase": 5.137576244240321
+        "phase": 3.246312408709453
       }
     }
   ],
@@ -49,7 +49,7 @@
         "y": 0
       },
       "startTime": 0,
-      "endTime": 65,
+      "endTime": 75,
       "dependsOn": [],
       "condition": {
         "kind": "hold",
@@ -66,7 +66,7 @@
               "operator": "lte",
               "right": {
                 "kind": "constant",
-                "value": 0.35
+                "value": 0.5
               }
             },
             {
@@ -89,7 +89,7 @@
       "display": {
         "targetId": "d8c96f5a-3681-4963-b530-0bb4835bde8d",
         "min": 0,
-        "max": 0.35
+        "max": 0.5
       }
     }
   ],
@@ -107,7 +107,7 @@
   "rules": {
     "launchLimit": 1,
     "maneuverBudget": 0,
-    "maxTime": 65,
+    "maxTime": 75,
     "worldRadius": 24,
     "sensorSlots": 4,
     "attempts": 5,
@@ -118,7 +118,7 @@
       "separate": 1,
       "push": 0
     },
-    "timelineDuration": 25
+    "timelineDuration": 75
   },
   "camera": {
     "x": 0,
@@ -133,16 +133,15 @@
         "x": 1,
         "y": 0
       },
-      "launchDv": 1.52,
       "launchHold": {
         "at": "phase",
-        "atAngle": -52,
+        "atAngle": -64,
         "phaseTarget": "d8c96f5a-3681-4963-b530-0bb4835bde8d"
       },
       "engineCommands": [
         {
           "id": "c0",
-          "time": 2.03,
+          "time": 0.1,
           "actorId": "craft",
           "separate": true,
           "at": "after",
@@ -151,26 +150,27 @@
         },
         {
           "id": "c3a",
-          "time": 3.8,
+          "time": 0.2,
           "actorId": "craft",
-          "rotate": 103
+          "rotate": 90,
+          "at": "after",
+          "ref": "launch",
+          "delay": 2.5
         },
         {
           "id": "c3b",
-          "time": 3.876,
+          "time": 1,
           "actorId": "craft",
           "throttle": 1,
-          "at": "near",
-          "phaseTarget": "d8c96f5a-3681-4963-b530-0bb4835bde8d",
-          "altitude": 0.3
+          "at": "apoapsis"
         },
         {
           "id": "c3",
-          "time": 3.876,
+          "time": 1.01,
           "actorId": "craft",
           "throttle": 0,
           "at": "speed",
-          "altitude": 0.045,
+          "altitude": 0.05,
           "phaseTarget": "d8c96f5a-3681-4963-b530-0bb4835bde8d"
         }
       ]
@@ -185,7 +185,7 @@
   "launchBodyId": "2be2629e-ada7-43da-8cb7-db47a6a08fcc",
   "launchAngle": 0,
   "learning": {
-    "briefing": "1단으로 우편 위성이 도는 높이까지 곧장 올라가고, 다 쓴 1단은 버리세요. 위성이 알맞은 각도에 왔을 때 발사하면 꼭대기 근처에서 만납니다. 위성 곁에서 2단을 켜 엇갈리는 속도를 맞추세요. 발사 연소(얼마나 높이)와 발사 창(언제 만나는지)을 하나씩 바꿔 비교하세요.",
+    "briefing": "1단을 다 태우면 위성이 도는 높이까지 곧장 올라갑니다. 다 쓴 1단은 버리세요. 위성이 알맞은 각도에 왔을 때 발사하면 꼭대기에서 만납니다. 꼭대기에서 위성이 가는 쪽으로 2단을 켜고, 엇갈리는 속도가 거의 없어지면 끄세요. 발사 각도를 몇 도씩 바꿔 비교하세요.",
     "instruments": [
       {
         "id": "approach",
@@ -211,7 +211,7 @@
         "summary": "min",
         "range": {
           "min": 0,
-          "max": 0.14,
+          "max": 0.5,
           "below": "관측 확인",
           "inside": "만날 만큼 가까움",
           "above": "멀리 지나감"
@@ -235,13 +235,13 @@
           "operator": "lte",
           "right": {
             "kind": "constant",
-            "value": 0.3
+            "value": 0.5
           }
         },
         "summary": "min",
         "range": {
           "min": 0,
-          "max": 0.05,
+          "max": 0.08,
           "below": "관측 확인",
           "inside": "나란히 움직일 만큼 느림",
           "above": "곁을 빠르게 지나감"
@@ -261,7 +261,7 @@
         "maxHeat": 2,
         "turnRate": 3.141592653589793,
         "dryMass": 0.4,
-        "fuelMass": 1.25,
+        "fuelMass": 0.875,
         "thrust": 6,
         "exhaustSpeed": 2.3,
         "ignitionLimit": 1
@@ -274,7 +274,7 @@
         "maxHeat": 2,
         "turnRate": 3.141592653589793,
         "dryMass": 0.25,
-        "fuelMass": 0.3,
+        "fuelMass": 0.2,
         "thrust": 1,
         "exhaustSpeed": 1.6,
         "ignitionLimit": 3

@@ -130,7 +130,12 @@ function enginePairs(
     if (plan.launchDv !== undefined)
       burn(0, mass() * (1 - Math.exp(-plan.launchDv / p.exhaustSpeed)));
     else {
-      const firstCut = order.find((c) => c.throttle === 0 && c.at !== 'after');
+      let firstCut = order.find((c) => c.throttle === 0 && c.at !== 'after');
+      // An event cut that the last flight fired after its launch had already ended (the
+      // stage burned out first) belonged to a later burn, not to the launch.
+      const ended = fired?.launch,
+        cutAt = firstCut && event(firstCut) ? fired?.[firstCut.id] : undefined;
+      if (cutAt !== undefined && ended !== undefined && cutAt > ended + 1e-6) firstCut = undefined;
       if (firstCut) used.add(firstCut.id);
       // An event cut ends the launch burn when its value is reached: the recorded time of
       // the last flight when there is one, else the stage burns out.

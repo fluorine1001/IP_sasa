@@ -65,7 +65,7 @@
                   "operator": "lte",
                   "right": {
                     "kind": "constant",
-                    "value": 0.9
+                    "value": 1
                   }
                 }
               ]
@@ -100,7 +100,7 @@
                   "operator": "lte",
                   "right": {
                     "kind": "constant",
-                    "value": 2.5
+                    "value": 2.7
                   }
                 }
               ]
@@ -111,7 +111,7 @@
       "display": {
         "targetId": "ffe05052-9a08-42d7-9aa3-c856825202f3",
         "min": 2.5,
-        "max": 3.3
+        "max": 3.5
       }
     }
   ],
@@ -153,7 +153,7 @@
         "x": 1,
         "y": 0
       },
-      "launchDv": 0.38,
+      "launchDv": 0.4,
       "impulses": [],
       "engineCommands": [
         {

@@ -57,8 +57,9 @@ test('칩은 놓은 시각에 놓이고, 가까운 비행 순간에는 카드에
   );
   await page.goto('/editor.html');
   await page.locator('#test-stage').click();
-  // The launch alone (the stage's own reference launch): up, and back down.
-  await enterPlan(page, mission, { ...mission.referencePlans[0], engineCommands: [] });
+  // The launch alone, straight away (no waiting for the satellite): up, and back down.
+  const { launchHold: _hold, ...launch } = mission.referencePlans[0];
+  await enterPlan(page, mission, { ...launch, engineCommands: [] });
   // Before any flight nothing is forecast: moments come from a flown record only.
   await expect(page.locator('.moment')).toHaveCount(0);
   await page.locator('#rate-range').fill(String(Math.log2(4)));

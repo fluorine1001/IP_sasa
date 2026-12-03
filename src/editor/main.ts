@@ -22,6 +22,7 @@ const settings = readSaved<Settings>('orbit-settings-v1', {
   ambienceVolume: 0.5,
   orbitTool: true,
   coastFast: true,
+  playtestLog: false,
   uiScale: 1,
   grid: true,
   trails: true,

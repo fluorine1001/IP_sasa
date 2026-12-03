@@ -66,6 +66,8 @@ const settings: Settings = {
   trails: saved.trails !== false,
   // Empty stretches of a flight go by fast unless turned off (plan v2, 2026-12-03).
   coastFast: saved.coastFast !== false,
+  // Off unless a play test turns it on.
+  playtestLog: saved.playtestLog === true,
   reducedMotion: saved.reducedMotion === true,
   muted: saved.muted === true,
   muteUnfocused: saved.muteUnfocused !== false,

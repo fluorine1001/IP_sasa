@@ -115,13 +115,20 @@ export function stagesScreen(app: App): Screen {
           : ''
       }<span class="stage-tags">${escape(missionTags(s).join(' · '))}</span><span class="stage-foot"><span class="stage-medals" aria-label="메달: 성공 ${done ? '받음' : '없음'}, 예산 안 ${m?.budget ? '받음' : '없음'}, 무손상 ${m?.clean ? '받음' : '없음'}">${medalBadge('success', done, 26)}${medalBadge('budget', !!m?.budget, 26)}${medalBadge('clean', !!m?.clean, 26)}</span><small class="stage-status">${status}</small></span></button>`;
     };
+    // Someone who has flown nothing yet, neither a lesson nor a mission: one line pointing at
+    // the first lesson (plan v2, decision 5, 2026-12-03); it can be passed by.
+    const lessonsDone = readSaved<string[]>('orbit-tutorial-completed-v1', []);
+    const firstVisit = done === 0 && !(Array.isArray(lessonsDone) && lessonsDone.length);
     // The settings screen's console sheet (2026-12-01): chapters as lit tabs on the left,
     // the chosen chapter's missions on one sunk plate.
-    app.root.innerHTML = `<canvas class="space" aria-hidden="true"></canvas><main class="campaign menu-sheet cs-sheet"><header class="cs-head"><h1>탐사 임무</h1><p class="cs-meta campaign-total"><b>${done}<span> / ${total}</span></b>완료한 임무</p>${backKey()}</header>
+    app.root.innerHTML = `<canvas class="space" aria-hidden="true"></canvas><main class="campaign menu-sheet cs-sheet"><header class="cs-head"><h1>탐사 임무</h1>${firstVisit ? `<p class="cs-first">처음이라면 <button id="first-lesson" class="ui-btn sm">튜토리얼 1 · 로켓 비행</button></p>` : ''}<p class="cs-meta campaign-total"><b>${done}<span> / ${total}</span></b>완료한 임무</p>${backKey()}</header>
       <div class="cs-body"><nav class="cs-tabs chapter-map" aria-label="챕터 선택">${chapters.map((c, i) => `<button data-chapter="${escape(c.id)}" title="${i + 1} 키" class="chapter-card ${c.id === visibleChapter ? 'selected' : ''}" aria-pressed="${c.id === visibleChapter}" style="--cs-bar:${c.color}"><span class="chapter-index" style="--chapter-accent:${c.color}">${i + 1}</span><span class="cs-tab-text"><span>${escape(c.title)}</span><small>${c.completed} / ${c.stages.length} 완료</small></span></button>`).join('')}</nav>
       <section class="cs-plate">${chapters.map((c) => `<div class="chapter-missions" ${c.id !== visibleChapter ? 'hidden' : ''} style="--chapter-accent:${c.color}"><h2 class="cs-sub">${escape(c.title)}</h2><p class="chapter-about">${escape(c.subtitle)}</p><div class="stage-grid mission-route">${c.stages.map(missionCard).join('')}</div><p class="medal-legend"><span>${medalBadge('success', true, 22)}성공</span><span>${medalBadge('budget', true, 22)}연료 90% 이하</span><span>${medalBadge('clean', true, 22)}하중 한계 미만</span></p></div>`).join('')}
       ${!chapters.length ? '<p class="cs-note">공개된 임무가 아직 없습니다.</p>' : ''}</section></div></main>`;
     controls(app.root, { back: () => app.go('title') }, abort.signal);
+    app.root
+      .querySelector('#first-lesson')
+      ?.addEventListener('click', () => app.go('tutorials'), { signal: abort.signal });
     markSaved();
     app.root.querySelectorAll<HTMLButtonElement>('[data-chapter]').forEach((b) =>
       b.addEventListener(

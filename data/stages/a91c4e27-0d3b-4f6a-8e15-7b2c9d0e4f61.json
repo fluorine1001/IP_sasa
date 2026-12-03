@@ -1,0 +1,153 @@
+{
+  "version": 2,
+  "id": "a91c4e27-0d3b-4f6a-8e15-7b2c9d0e4f61",
+  "order": 32,
+  "title": "시험 비행 · 높이",
+  "description": "2.5–3.5 u 높이에서 2초 머물러 보세요. 칩은 마음대로 써도 됩니다.",
+  "theme": "frontier",
+  "bodies": [
+    {
+      "id": "ffe05052-9a08-42d7-9aa3-c856825202f3",
+      "name": "지구",
+      "kind": "planet",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "radius": 0.8,
+      "mu": 0.12,
+      "color": "#699c90",
+      "hiddenGravity": false,
+      "estimateMu": 0.12
+    }
+  ],
+  "objects": [],
+  "goals": [
+    {
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "startTime": 0,
+      "endTime": 60,
+      "dependsOn": [],
+      "id": "3e6b1f80-9c2d-4a57-b4e8-1d0c7a2f5e93",
+      "title": "높이 띠에서 2초 머무르기",
+      "condition": {
+        "kind": "hold",
+        "duration": 2,
+        "child": {
+          "kind": "all",
+          "children": [
+            {
+              "kind": "compare",
+              "left": {
+                "kind": "metric",
+                "metric": "altitude",
+                "targetId": "ffe05052-9a08-42d7-9aa3-c856825202f3"
+              },
+              "operator": "gte",
+              "right": {
+                "kind": "constant",
+                "value": 2.5
+              }
+            },
+            {
+              "kind": "compare",
+              "left": {
+                "kind": "metric",
+                "metric": "altitude",
+                "targetId": "ffe05052-9a08-42d7-9aa3-c856825202f3"
+              },
+              "operator": "lte",
+              "right": {
+                "kind": "constant",
+                "value": 3.5
+              }
+            }
+          ]
+        }
+      },
+      "display": {
+        "targetId": "ffe05052-9a08-42d7-9aa3-c856825202f3",
+        "min": 3.3,
+        "max": 4.3
+      }
+    }
+  ],
+  "goalMode": "all",
+  "spawn": {
+    "position": {
+      "x": 0.805,
+      "y": 0
+    },
+    "velocity": {
+      "x": 0,
+      "y": 0
+    }
+  },
+  "rules": {
+    "launchLimit": 1,
+    "maneuverBudget": 0,
+    "maxTime": 60,
+    "worldRadius": 24,
+    "sensorSlots": 4,
+    "attempts": 8,
+    "commandLimits": {
+      "ignite": 8,
+      "stop": 8,
+      "turn": 8,
+      "separate": 0,
+      "push": 0
+    },
+    "timelineDuration": 60
+  },
+  "camera": {
+    "x": 0,
+    "y": 0,
+    "zoom": 85
+  },
+  "referencePlans": [
+    {
+      "launch": {
+        "x": 1,
+        "y": 0
+      },
+      "launchDv": 0.64,
+      "impulses": [],
+      "engineCommands": []
+    }
+  ],
+  "audit": {
+    "samples": 256,
+    "maxPassRate": 0.01,
+    "seed": 31415
+  },
+  "published": true,
+  "launchBodyId": "ffe05052-9a08-42d7-9aa3-c856825202f3",
+  "launchAngle": 0,
+  "learning": {
+    "instruments": [],
+    "cues": [],
+    "briefing": "칩을 마음대로 써 보는 비행입니다."
+  },
+  "rocket": {
+    "payloadMass": 0.3,
+    "parts": [
+      {
+        "id": "00566d0b-441d-4e67-8020-0d2f7fa92c40",
+        "name": "비행·제동 엔진",
+        "dryMass": 0.3,
+        "fuelMass": 1.4,
+        "thrust": 1.2,
+        "exhaustSpeed": 3,
+        "area": 0.01,
+        "maxQ": 1,
+        "maxHeat": 2,
+        "ignitionLimit": 4,
+        "turnRate": 3.141592653589793,
+        "maxLandingSpeed": 0.16
+      }
+    ]
+  }
+}

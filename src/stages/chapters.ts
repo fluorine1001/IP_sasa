@@ -9,6 +9,8 @@ import type { Stage } from '../world/types';
 export const defaultChapters = [
   {
     id: 'departure',
+    // The real milestone this chapter retraces, shown once when it is completed.
+    milestone: '1957년 스푸트니크 1호가 처음으로 지구 궤도를 돌았습니다.',
     title: '첫 항해',
     order: 1,
     subtitle: '올라가기 · 다시 켜기 · 내려앉기 · 옆으로 · 첫 궤도',
@@ -26,6 +28,7 @@ export const defaultChapters = [
   },
   {
     id: 'orbits',
+    milestone: '1961년 보스토크 1호가 지구를 한 바퀴 돌고 역추진으로 내려왔습니다.',
     title: '궤도의 법칙',
     order: 2,
     subtitle: '단 분리 · 궤도 이탈 · 냉가스 기체',
@@ -39,6 +42,7 @@ export const defaultChapters = [
   },
   {
     id: 'rendezvous',
+    milestone: '1965년 제미니 6A호와 7호가 궤도에서 처음으로 만났습니다.',
     title: '궤도 위의 작업',
     order: 3,
     subtitle: '따라잡기 · 만나기 · 내려놓기 · 회수',
@@ -52,6 +56,7 @@ export const defaultChapters = [
   },
   {
     id: 'moon',
+    milestone: '1969년 아폴로 11호가 달에 내렸다가 지구로 돌아왔습니다.',
     title: '달과 함께',
     order: 4,
     subtitle: '착륙 · 자유 귀환 · 중력 도움',
@@ -64,6 +69,7 @@ export const defaultChapters = [
   },
   {
     id: 'expedition',
+    milestone: '1973년 파이어니어 10호가 목성 곁을 지나며 태양을 벗어날 속도를 얻었습니다.',
     title: '먼 곳의 신호',
     order: 5,
     subtitle: '오베르트 효과 · 대기 포획 · 탈출 · 행성 사이',
@@ -79,6 +85,7 @@ export const defaultChapters = [
     // No clock (user, 2026-12-03): each mission asks for a state, not a moment, and leaves
     // the when and the how to the player (scripts/chapter6/build.mjs).
     id: 'endless',
+    milestone: '2012년 보이저 1호가 태양권 계면을 넘어 성간 공간에 들어섰습니다.',
     title: '끝없는 시간',
     order: 6,
     subtitle: '시간 제한 없음 · 긴 궤도 · 기다리기 · 다듬기 · 오르트 구름',
@@ -88,6 +95,19 @@ export const defaultChapters = [
       'cc8c1ab8-b6a3-43fd-9165-04b2422abe8d', // 기다렸다 만나기 — 위상 맞추기, 호만 전이
       '8f77bfc8-93bc-4bd3-a626-e95bfd72ceb1', // 한 바퀴 내내 둥글게 — 원궤도 다듬기
       '97f60c04-7985-4775-8a6c-f2f24a663f69', // 오르트 구름까지 — 태양 탈출 속도, 보이저 1호
+    ],
+  },
+  {
+    id: 'proving-ground',
+    order: 7,
+    title: '시험장',
+    subtitle: '쉬운 목표로 칩을 마음껏 시험하기',
+    color: '#b8b2a4',
+    // Not a step of the course: every rocket chip is open and the goals ask little.
+    free: true,
+    stages: [
+      'a91c4e27-0d3b-4f6a-8e15-7b2c9d0e4f61', // 시험 비행 · 높이
+      'c5d82b19-6e4a-4f03-9a7c-2b8e1f6d0a48', // 시험 비행 · 궤도
     ],
   },
 ];

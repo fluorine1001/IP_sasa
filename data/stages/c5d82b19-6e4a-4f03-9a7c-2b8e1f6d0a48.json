@@ -1,0 +1,402 @@
+{
+  "version": 2,
+  "id": "c5d82b19-6e4a-4f03-9a7c-2b8e1f6d0a48",
+  "order": 33,
+  "title": "시험 비행 · 궤도",
+  "description": "땅에 닿지 않는 궤도로 한 바퀴 돌아 보세요. 높이는 상관없습니다.",
+  "theme": "frontier",
+  "bodies": [
+    {
+      "id": "ffe05052-9a08-42d7-9aa3-c856825202f3",
+      "name": "지구",
+      "kind": "planet",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "radius": 0.8,
+      "mu": 0.12,
+      "color": "#699c90",
+      "hiddenGravity": false,
+      "estimateMu": 0.12
+    }
+  ],
+  "objects": [],
+  "goals": [
+    {
+      "position": {
+        "x": 3,
+        "y": 0
+      },
+      "startTime": 0,
+      "endTime": 85,
+      "dependsOn": [],
+      "id": "8b2f0d64-1a7e-4c39-a5d1-6e9c3b0f2a77",
+      "title": "땅에 닿지 않고 관성으로 한 바퀴",
+      "condition": {
+        "kind": "sequence",
+        "children": [
+          {
+            "kind": "all",
+            "children": [
+              {
+                "kind": "compare",
+                "left": {
+                  "kind": "metric",
+                  "metric": "distance",
+                  "targetId": "ffe05052-9a08-42d7-9aa3-c856825202f3"
+                },
+                "operator": "gte",
+                "right": {
+                  "kind": "constant",
+                  "value": 1.05
+                }
+              },
+              {
+                "kind": "compare",
+                "left": {
+                  "kind": "metric",
+                  "metric": "distance",
+                  "targetId": "ffe05052-9a08-42d7-9aa3-c856825202f3"
+                },
+                "operator": "lte",
+                "right": {
+                  "kind": "constant",
+                  "value": 4.5
+                }
+              },
+              {
+                "kind": "compare",
+                "left": {
+                  "kind": "metric",
+                  "metric": "throttle",
+                  "targetId": ""
+                },
+                "operator": "eq",
+                "right": {
+                  "kind": "constant",
+                  "value": 0
+                }
+              }
+            ]
+          },
+          {
+            "kind": "all",
+            "children": [
+              {
+                "kind": "hold",
+                "duration": 2,
+                "child": {
+                  "kind": "all",
+                  "children": [
+                    {
+                      "kind": "compare",
+                      "left": {
+                        "kind": "metric",
+                        "metric": "distance",
+                        "targetId": "ffe05052-9a08-42d7-9aa3-c856825202f3"
+                      },
+                      "operator": "gte",
+                      "right": {
+                        "kind": "constant",
+                        "value": 1.05
+                      }
+                    },
+                    {
+                      "kind": "compare",
+                      "left": {
+                        "kind": "metric",
+                        "metric": "distance",
+                        "targetId": "ffe05052-9a08-42d7-9aa3-c856825202f3"
+                      },
+                      "operator": "lte",
+                      "right": {
+                        "kind": "constant",
+                        "value": 4.5
+                      }
+                    },
+                    {
+                      "kind": "compare",
+                      "left": {
+                        "kind": "metric",
+                        "metric": "throttle",
+                        "targetId": ""
+                      },
+                      "operator": "eq",
+                      "right": {
+                        "kind": "constant",
+                        "value": 0
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "kind": "compare",
+                "left": {
+                  "kind": "window",
+                  "operation": "coverage",
+                  "value": {
+                    "kind": "calculate",
+                    "operation": "min",
+                    "args": [
+                      {
+                        "kind": "calculate",
+                        "operation": "subtract",
+                        "args": [
+                          {
+                            "kind": "metric",
+                            "metric": "distance",
+                            "targetId": "ffe05052-9a08-42d7-9aa3-c856825202f3"
+                          },
+                          {
+                            "kind": "constant",
+                            "value": 1.3
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "calculate",
+                        "operation": "subtract",
+                        "args": [
+                          {
+                            "kind": "constant",
+                            "value": 2.9
+                          },
+                          {
+                            "kind": "metric",
+                            "metric": "distance",
+                            "targetId": "ffe05052-9a08-42d7-9aa3-c856825202f3"
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "calculate",
+                        "operation": "subtract",
+                        "args": [
+                          {
+                            "kind": "constant",
+                            "value": 0
+                          },
+                          {
+                            "kind": "metric",
+                            "metric": "throttle",
+                            "targetId": ""
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "domain": {
+                    "kind": "metric",
+                    "metric": "orbitTurns",
+                    "targetId": "ffe05052-9a08-42d7-9aa3-c856825202f3"
+                  },
+                  "width": {
+                    "kind": "constant",
+                    "value": 1
+                  }
+                },
+                "operator": "gte",
+                "right": {
+                  "kind": "constant",
+                  "value": 0.999999999
+                }
+              },
+              {
+                "kind": "compare",
+                "left": {
+                  "kind": "window",
+                  "operation": "min",
+                  "value": {
+                    "kind": "calculate",
+                    "operation": "min",
+                    "args": [
+                      {
+                        "kind": "calculate",
+                        "operation": "subtract",
+                        "args": [
+                          {
+                            "kind": "metric",
+                            "metric": "distance",
+                            "targetId": "ffe05052-9a08-42d7-9aa3-c856825202f3"
+                          },
+                          {
+                            "kind": "constant",
+                            "value": 1.3
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "calculate",
+                        "operation": "subtract",
+                        "args": [
+                          {
+                            "kind": "constant",
+                            "value": 2.9
+                          },
+                          {
+                            "kind": "metric",
+                            "metric": "distance",
+                            "targetId": "ffe05052-9a08-42d7-9aa3-c856825202f3"
+                          }
+                        ]
+                      },
+                      {
+                        "kind": "calculate",
+                        "operation": "subtract",
+                        "args": [
+                          {
+                            "kind": "constant",
+                            "value": 0
+                          },
+                          {
+                            "kind": "metric",
+                            "metric": "throttle",
+                            "targetId": ""
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "domain": {
+                    "kind": "metric",
+                    "metric": "orbitTurns",
+                    "targetId": "ffe05052-9a08-42d7-9aa3-c856825202f3"
+                  },
+                  "width": {
+                    "kind": "constant",
+                    "value": 1
+                  }
+                },
+                "operator": "gte",
+                "right": {
+                  "kind": "constant",
+                  "value": 0
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "display": {
+        "targetId": "ffe05052-9a08-42d7-9aa3-c856825202f3",
+        "min": 1.05,
+        "max": 4.5
+      },
+      "outcome": {
+        "kind": "circular",
+        "targetId": "ffe05052-9a08-42d7-9aa3-c856825202f3",
+        "min": 1.3,
+        "max": 2.9,
+        "duration": 2,
+        "actorId": "craft"
+      }
+    }
+  ],
+  "goalMode": "all",
+  "spawn": {
+    "position": {
+      "x": 0.805,
+      "y": 0
+    },
+    "velocity": {
+      "x": 0,
+      "y": 0
+    }
+  },
+  "rules": {
+    "launchLimit": 1,
+    "maneuverBudget": 0,
+    "maxTime": 150,
+    "worldRadius": 24,
+    "sensorSlots": 4,
+    "attempts": 8,
+    "commandLimits": {
+      "ignite": 8,
+      "stop": 8,
+      "turn": 8,
+      "separate": 0,
+      "push": 0
+    },
+    "timelineDuration": 150
+  },
+  "camera": {
+    "x": 0,
+    "y": 0,
+    "zoom": 85
+  },
+  "referencePlans": [
+    {
+      "launch": {
+        "x": 0.9,
+        "y": 0
+      },
+      "impulses": [],
+      "deployments": [],
+      "engineCommands": [
+        {
+          "id": "c0",
+          "time": 0.1,
+          "actorId": "craft",
+          "throttle": 0,
+          "at": "apo-height",
+          "altitude": 1.35
+        },
+        {
+          "id": "c1a",
+          "time": 2.7,
+          "actorId": "craft",
+          "rotate": 90
+        },
+        {
+          "id": "c1b",
+          "time": 3,
+          "actorId": "craft",
+          "throttle": 1,
+          "at": "apoapsis"
+        },
+        {
+          "id": "c1",
+          "time": 3,
+          "actorId": "craft",
+          "throttle": 0,
+          "at": "peri-height",
+          "altitude": 1
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "samples": 256,
+    "maxPassRate": 0.01,
+    "seed": 31415
+  },
+  "published": true,
+  "launchBodyId": "ffe05052-9a08-42d7-9aa3-c856825202f3",
+  "launchAngle": 0,
+  "learning": {
+    "instruments": [],
+    "cues": [],
+    "briefing": "칩을 마음대로 써 보는 비행입니다."
+  },
+  "rocket": {
+    "payloadMass": 0.3,
+    "parts": [
+      {
+        "id": "00566d0b-441d-4e67-8020-0d2f7fa92c40",
+        "name": "비행·제동 엔진",
+        "dryMass": 0.3,
+        "fuelMass": 1.4,
+        "thrust": 1.2,
+        "exhaustSpeed": 3,
+        "area": 0.01,
+        "maxQ": 1,
+        "maxHeat": 2,
+        "ignitionLimit": 4,
+        "turnRate": 3.141592653589793,
+        "maxLandingSpeed": 0.16
+      }
+    ]
+  }
+}

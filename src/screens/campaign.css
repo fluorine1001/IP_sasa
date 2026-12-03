@@ -324,6 +324,19 @@
     color: color-mix(in srgb, var(--k-text) 52%, transparent);
     font-size: var(--fs-1);
   }
+  /* First visit only: one line pointing at the first lesson. */
+  body.game-ui .campaign.cs-sheet .cs-first {
+    /* In the header row, beside the title (the sheet is a two-row grid). */
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 auto 0 12px;
+    color: color-mix(in srgb, var(--k-text) 70%, transparent);
+    font-size: var(--fs-1);
+  }
+  body.game-ui .campaign.cs-sheet .cs-head:has(.cs-first) h1 {
+    margin-right: 0;
+  }
   /* A chip key met here for the first time (plan v2, 2026-12-03). */
   body.game-ui .campaign.cs-sheet .stage-new {
     align-self: flex-start;

@@ -21,6 +21,23 @@ import {
   RATE_MAX,
 } from '../../ui/playback-rate';
 
+// The play-test log's key (written by the flight screen, src/app/playtest-log.ts); this
+// screen only counts, exports and clears it.
+const PLAYTEST_KEY = 'apollo-playtest-v1';
+const readPlaytest = (): unknown[] => {
+  try {
+    const v = JSON.parse(localStorage.getItem(PLAYTEST_KEY) ?? '[]');
+    return Array.isArray(v) ? v : [];
+  } catch {
+    return [];
+  }
+};
+const clearPlaytest = () => {
+  try {
+    localStorage.removeItem(PLAYTEST_KEY);
+  } catch {}
+};
+
 /**
  * Settings, sorted the way games sort them: 화면 · 소리 · 조작 · 접근성 · 데이터.
  * Tabs with an icon each, one page at a time over the painted sky of the title screen; the
@@ -243,6 +260,15 @@ export function settingsScreen(app: App, embed?: { host: HTMLElement; back: () =
         return (
           sub(t('settings.data')) +
           row(
+            '플레이 기록 남기기',
+            check('playtestLog', s.playtestLog),
+            '끝난 비행마다 시도 수·시간을 이 기기에만 적습니다',
+          ) +
+          row(
+            '플레이 기록',
+            `<button id="playtest-export" class="ui-btn sm">내보내기 (${readPlaytest().length})</button> <button id="playtest-clear" class="ui-btn sm">지우기</button>`,
+          ) +
+          row(
             t('settings.reset'),
             `<button id="reset-progress" class="ui-btn danger sm">${t('settings.reset')}</button>`,
             t('settings.resetHint'),
@@ -386,6 +412,7 @@ export function settingsScreen(app: App, embed?: { host: HTMLElement; back: () =
         case 'reducedMotion':
         case 'orbitTool':
         case 'coastFast':
+        case 'playtestLog':
         case 'muted':
         case 'muteUnfocused':
           s[input.id] = input.checked;
@@ -451,6 +478,21 @@ export function settingsScreen(app: App, embed?: { host: HTMLElement; back: () =
       'fullscreen-toggle': () => {
         if (document.fullscreenElement) void document.exitFullscreen?.().catch(() => {});
         else void document.documentElement.requestFullscreen?.().catch(() => {});
+      },
+      'playtest-export': () => {
+        const blob = new Blob([JSON.stringify(readPlaytest(), null, 2)], {
+          type: 'application/json',
+        });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'apollo-playtest.json';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      },
+      'playtest-clear': () => {
+        clearPlaytest();
+        const b = el<HTMLButtonElement>('playtest-export');
+        if (b) b.textContent = '내보내기 (0)';
       },
       'reset-progress': () => {
         const button = el<HTMLButtonElement>('reset-progress')!;

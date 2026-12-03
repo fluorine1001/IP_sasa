@@ -548,6 +548,22 @@
   .game-ui .medal {
     font-size: var(--fs-xs);
   }
+  /* A chapter just completed and the real flight it retraces (screen.ts finish). */
+  .game-ui .chapter-done {
+    display: grid;
+    gap: 4px;
+    margin: 12px 0 0;
+    padding: 10px 12px;
+    border-left: 3px solid var(--amber);
+    background: color-mix(in srgb, var(--amber) 10%, transparent);
+    color: var(--n-100);
+    font-size: var(--fs-1);
+    line-height: 1.45;
+  }
+  .game-ui .chapter-done b {
+    color: var(--ink, #fff);
+    font-size: var(--fs-2);
+  }
   .game-ui .result-actions {
     display: grid;
     grid-template-columns: 1fr 1fr;

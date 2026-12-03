@@ -28,6 +28,8 @@ export type Settings = {
   repeatSpeed: number;
   /** Fly empty stretches (engine off, nothing due soon, well off the ground) at 8×. */
   coastFast: boolean;
+  /** Keep a play-test log of finished flights on this device (src/app/playtest-log.ts). */
+  playtestLog: boolean;
 };
 export type PlayArgs = {
   stage: Stage;

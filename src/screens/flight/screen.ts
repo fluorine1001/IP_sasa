@@ -27,6 +27,7 @@ import {
 import { craftCenter } from '../../world/craft-center';
 import { actorDiagram } from './engine-bench';
 import { orbital, singleCraft } from './uses';
+import { addPlaytest } from '../../app/playtest-log';
 import './base.css';
 import './console.css';
 import { controlButton, controlIcon, setControl } from './controls';
@@ -43,7 +44,7 @@ import { loadReadout } from './load-readout';
 import { altitude, brakingHtml, orbitHtml, telemetryHtml, telemetryIdle } from './telemetry';
 import { tutorialLesson } from '../tutorial/lesson';
 import { settingsScreen } from '../settings/screen';
-import { chapterOf, missionNumber } from '../../stages/chapters';
+import { chapterOf, defaultChapters, missionNumber } from '../../stages/chapters';
 import { t } from '../../i18n';
 import { briefingHtml, markBriefed, shouldAutoBrief, stageTable } from './briefing';
 import { HANDLE_BASE, handleTip, type BurnHandle } from '../../render/burn-handle';
@@ -123,6 +124,7 @@ export function playScreen(app: App, args: PlayArgs, session?: FlightSession): S
   const missedGoals = new Set<string>();
   const flightClock = new FrameClock();
   let fastUntil = 0;
+  const openedAt = performance.now();
   /** This frame is an empty stretch played at 8× (coastingNow). */
   let coasting = false;
   let compareIndex = -1,
@@ -2090,6 +2092,20 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight with-label')}
     ended = true;
     trials.push(recordTrial(run, trials.length + 1));
     saveSession();
+    if (app.settings.playtestLog && !args.onReturn) {
+      const [a, b] = trials.slice(-2).map((t) => t.scheduledPlan);
+      addPlaytest({
+        at: Date.now(),
+        stage: stage.id,
+        title: stage.title,
+        attempt: trials.length,
+        outcome: run.status === 'won' ? 'won' : 'failed',
+        reason: run.reason,
+        flight: +run.time.toFixed(1),
+        sinceOpen: Math.round((performance.now() - openedAt) / 1000),
+        changes: a && b ? planChanges(a, b).length : 0,
+      });
+    }
     // The flight's moments (apsides, closest passes, the launch burn's end) are where a chip
     // can be put: they light up once, after each flight, with no words (plan v2, 2026-12-03:
     // a player finds "put it on a moment" by seeing the moments, not by being told).
@@ -2114,6 +2130,8 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight with-label')}
       lesson?.record('solve');
     }
     const trainingComplete = !lesson || lesson.complete();
+    const ownChapter = defaultChapters.find((c) => c.stages.includes(stage.id));
+    const chapterWasDone = !!ownChapter?.stages.every((id) => app.completed.has(id));
     if (run.status === 'won') {
       if (!args.onReturn && trainingComplete) app.complete(stage.id);
       if (!training) args.onSolved?.(structuredClone(run.plan));
@@ -2136,6 +2154,23 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight with-label')}
       })),
     });
     el('result').dataset.outcome = run.status === 'won' ? 'won' : 'failed';
+    // The flight that completes a chapter: its name and the real flight it retraces, once.
+    const chapter = defaultChapters.find((c) => c.stages.includes(stage.id));
+    if (
+      run.status === 'won' &&
+      !args.onReturn &&
+      !training &&
+      chapter &&
+      'milestone' in chapter &&
+      !chapterWasDone &&
+      chapter.stages.every((id) => app.completed.has(id))
+    )
+      el('result')
+        .querySelector('.result-actions')
+        ?.insertAdjacentHTML(
+          'beforebegin',
+          `<p class="chapter-done"><b>${chapter.order}장 '${escape(chapter.title)}' 완료</b>${escape(chapter.milestone)}</p>`,
+        );
     if (run.status === 'won' && !args.onReturn && !training) {
       const earned = flightMedals(stage, run);
       saveMedals(stage.id, earned);

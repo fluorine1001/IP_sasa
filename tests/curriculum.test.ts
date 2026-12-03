@@ -10,9 +10,9 @@ const load = (id: string) => parseStage(JSON.parse(readFileSync(`data/stages/${i
 // Chapters 1–3 open at most two new controls per mission; no mission shows more than three
 // new things of any kind.
 it('임무마다 처음 보는 것이 적고, 장마다 새것이 있다', () => {
-  const order = defaultChapters.flatMap((c) =>
-    c.stages.map((id) => ({ chapter: c, stage: load(id) })),
-  );
+  // The proving ground is not a step of the course.
+  const course = defaultChapters.filter((c) => !('free' in c && c.free));
+  const order = course.flatMap((c) => c.stages.map((id) => ({ chapter: c, stage: load(id) })));
   const steps = curriculum(order.map((o) => o.stage));
   const perChapter = new Map<number, number>();
   steps.forEach(({ stage, fresh }, i) => {
@@ -25,7 +25,7 @@ it('임무마다 처음 보는 것이 적고, 장마다 새것이 있다', () =>
     ).toBeLessThanOrEqual(3);
     perChapter.set(chapter, (perChapter.get(chapter) ?? 0) + fresh.length);
   });
-  for (const c of defaultChapters) expect(perChapter.get(c.order), c.title).toBeGreaterThan(0);
+  for (const c of course) expect(perChapter.get(c.order), c.title).toBeGreaterThan(0);
 });
 
 it('첫 임무는 발사 칩 하나로만 푼다', () => {

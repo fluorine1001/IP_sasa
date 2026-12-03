@@ -136,6 +136,72 @@ export function build(p = {}) {
       },
     }),
   );
+  // 시험장 — two flights with every chip of the rocket open and goals that ask little:
+  // a place to try things out (plan v2, decision 2, 2026-12-03: a proper mission, so a
+  // try is a recorded flight like any other, never a free rehearsal of another mission).
+  const all = { ignite: 8, stop: 8, turn: 8 };
+  out.push(
+    mission({
+      id: 'a91c4e27-0d3b-4f6a-8e15-7b2c9d0e4f61',
+      order: 32,
+      title: '시험 비행 · 높이',
+      description: '2.5–3.5 u 높이에서 2초 머물러 보세요. 칩은 마음대로 써도 됩니다.',
+      briefing: '칩을 마음대로 써 보는 비행입니다.',
+      maxTime: 60,
+      limits: all,
+      goals: [
+        {
+          id: '3e6b1f80-9c2d-4a57-b4e8-1d0c7a2f5e93',
+          title: '높이 띠에서 2초 머무르기',
+          condition: hold(2, band(2.5, 3.5)),
+          display: { targetId: earth.id, min: R + 2.5, max: R + 3.5 },
+        },
+      ],
+      reference: {
+        launch: { x: 1, y: 0 },
+        launchDv: p.LP ?? 0.64,
+        impulses: [],
+        engineCommands: [],
+      },
+    }),
+  );
+  const orbitBase = JSON.parse(
+    readFileSync('data/stages/aefa2afd-1717-4954-9413-a63c077320e8.json', 'utf8'),
+  );
+  const lap = structuredClone(orbitBase.goals[0]);
+  // Any orbit that clears the ground and stays near: a much wider band than the mission's.
+  lap.condition.children[0].children[0].right.value = 1.05;
+  lap.condition.children[0].children[1].right.value = 4.5;
+  const walk = (n) => {
+    if (n && typeof n === 'object') {
+      if (n.kind === 'compare' && n.left?.metric === 'distance') {
+        if (n.operator === 'gte') n.right.value = 1.05;
+        if (n.operator === 'lte') n.right.value = 4.5;
+      }
+      Object.values(n).forEach(walk);
+    }
+  };
+  walk(lap.condition);
+  out.push(
+    mission({
+      id: 'c5d82b19-6e4a-4f03-9a7c-2b8e1f6d0a48',
+      order: 33,
+      title: '시험 비행 · 궤도',
+      description: '땅에 닿지 않는 궤도로 한 바퀴 돌아 보세요. 높이는 상관없습니다.',
+      briefing: '칩을 마음대로 써 보는 비행입니다.',
+      maxTime: 150,
+      limits: all,
+      goals: [
+        {
+          ...lap,
+          id: '8b2f0d64-1a7e-4c39-a5d1-6e9c3b0f2a77',
+          title: '땅에 닿지 않고 관성으로 한 바퀴',
+          display: { targetId: earth.id, min: 1.05, max: 4.5 },
+        },
+      ],
+      reference: structuredClone(orbitBase.referencePlans[0]),
+    }),
+  );
   return out;
 }
 

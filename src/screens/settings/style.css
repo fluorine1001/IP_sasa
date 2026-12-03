@@ -113,6 +113,28 @@
     font-size: var(--fs-2);
     font-variant-numeric: tabular-nums;
   }
+  /* Frame limit: the typed rate sits where other sliders show their value. */
+  body.game-ui .settings-sheet .setting-range input.frame-cap-text {
+    flex: none;
+    width: 4.4em;
+    padding: 4px 8px;
+    text-align: center;
+    font: inherit;
+    font-size: var(--fs-2);
+    font-variant-numeric: tabular-nums;
+    border: 2px solid #0f1114;
+    border-radius: 5px;
+    background: #0f1a12;
+    color: #9cf28a;
+    box-shadow: inset 0 2px 0 #0008;
+  }
+  body.game-ui .settings-sheet .setting-range input.frame-cap-text:disabled,
+  body.game-ui .settings-sheet .frame-cap input[type='range']:disabled {
+    opacity: 0.45;
+  }
+  body.game-ui .settings-sheet .frame-cap small {
+    color: var(--k-dim);
+  }
   body.game-ui .settings-sheet .setting-choice {
     display: inline-flex;
     gap: 6px;
@@ -475,5 +497,29 @@
   }
   body.game-ui .settings-sheet .setting-range output {
     line-height: calc(24px * var(--ui-scale, 1));
+  }
+}
+
+@layer legacy {
+  /* The window size list (desktop app): a key-like box, like the choice keys beside it. */
+  body.game-ui .settings-sheet #windowSize {
+    min-width: 12em;
+    min-height: 40px;
+    padding: 6px 12px;
+    font: inherit;
+    font-size: var(--fs-2);
+    font-weight: 800;
+    color: var(--k-text);
+    background: var(--panel-raised, #4b525c);
+    border: 3px solid #0f1114;
+    border-radius: 6px;
+    box-shadow:
+      inset 0 2px 0 #ffffff2b,
+      0 4px 0 #08090b;
+    cursor: pointer;
+  }
+  body.game-ui .settings-sheet #windowSize:disabled {
+    opacity: 0.45;
+    cursor: default;
   }
 }

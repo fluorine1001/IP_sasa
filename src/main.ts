@@ -71,9 +71,13 @@ const settings: Settings = {
     typeof saved.renderScale === 'number' && Number.isFinite(saved.renderScale)
       ? Math.max(0.5, Math.min(1.5, saved.renderScale))
       : 1,
-  frameLimit: [0, 30, 60, 120].includes(saved.frameLimit as number)
-    ? (saved.frameLimit as number)
-    : 0,
+  // 0 = no limit; otherwise any whole rate from 20 to 240.
+  frameLimit:
+    typeof saved.frameLimit === 'number' &&
+    Number.isFinite(saved.frameLimit) &&
+    saved.frameLimit > 0
+      ? Math.max(20, Math.min(240, Math.round(saved.frameLimit)))
+      : 0,
   effects: saved.effects === 'low' ? 'low' : 'high',
   repeatSpeed:
     typeof saved.repeatSpeed === 'number' && Number.isFinite(saved.repeatSpeed)

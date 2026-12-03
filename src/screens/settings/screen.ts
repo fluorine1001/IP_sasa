@@ -1,3 +1,4 @@
+import { SHORTCUTS, shortcutSections } from '../../ui/shortcuts';
 import './style.css';
 import {
   backdrop,
@@ -57,22 +58,34 @@ const RESET_KEYS = [
   'apollo-first-run-v1',
   'orbit-chapter-v1',
 ];
-const KEYS: [string, string][] = [
-  ['<kbd>Space</kbd>', '발사 · 일시정지'],
-  ['<kbd>R</kbd>', '다시 발사'],
-  ['<kbd>E</kbd>', '끝까지 바로 비행'],
-  ['<kbd>Ctrl</kbd> <kbd>Z</kbd>', '계획 되돌리기'],
-  ['<kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Z</kbd>', '계획 다시 하기'],
-  ['<kbd>←</kbd> <kbd>→</kbd>', '고른 예약 옮기기 (Shift: 1초씩)'],
-  ['<kbd>Delete</kbd>', '고른 예약 지우기'],
-  ['<kbd>Ctrl</kbd> <kbd>S</kbd>', '진행 저장 (다음에 이 임무를 열면 이어서)'],
-  ['<kbd>C</kbd>', '시점 바꾸기 (본체 → 분리체 → 자유)'],
-  ['<kbd>H</kbd>', '패널 모두 접기 · 펴기'],
-  ['<kbd>1</kbd> · <kbd>4</kbd>', '1배속 · 4배속'],
-  ['<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>', '지도 이동'],
-  ['<kbd>휠</kbd>', '지도 확대 · 축소'],
-  ['<kbd>Esc</kbd>', '일시정지 메뉴'],
-];
+
+/** The desktop app's window, when the game runs in it (desktop/preload.cjs). */
+type WindowInfo = {
+  mode: 'windowed' | 'maximized' | 'fullscreen';
+  width: number;
+  height: number;
+  sizes: [number, number][];
+  screen: { width: number; height: number };
+};
+const appWindow = (
+  window as unknown as {
+    apolloWindow?: {
+      get: () => Promise<WindowInfo | undefined>;
+      set: (
+        change: Partial<Pick<WindowInfo, 'mode' | 'width' | 'height'>>,
+      ) => Promise<WindowInfo | undefined>;
+    };
+  }
+).apolloWindow;
+
+export const FRAME_MIN = 20,
+  FRAME_MAX = 240,
+  FRAME_CAP_KEY = 'apollo-frame-cap';
+/** The frame rate the limit uses when it is on (remembered while it is off). */
+const frameCap = () => {
+  const n = Number(readSaved<number>(FRAME_CAP_KEY, 60));
+  return Number.isFinite(n) ? Math.max(FRAME_MIN, Math.min(FRAME_MAX, Math.round(n))) : 60;
+};
 
 /** In a flight the same sheet opens over the game (`embed`): it draws into `host`, has no
  *  sky of its own, and its back key returns to the flight (user, 2026-12-02). */
@@ -112,23 +125,37 @@ export function settingsScreen(app: App, embed?: { host: HTMLElement; back: () =
       case 'video':
         return (
           sub('창') +
-          row(
-            '전체 화면',
-            `<button id="fullscreen-toggle" class="ui-btn sm" aria-pressed="${!!document.fullscreenElement}">${document.fullscreenElement ? '창으로' : '전체 화면으로'}</button>`,
-          ) +
+          (appWindow
+            ? // The desktop app: mode and size as games offer them (user, 2026-12-03).
+              row(
+                '화면 모드',
+                choice(
+                  'windowMode',
+                  [
+                    ['windowed', '창'],
+                    ['maximized', '최대화 창'],
+                    ['fullscreen', '전체 화면'],
+                  ],
+                  '',
+                ),
+                '전체 화면은 화면 전체를 테두리 없이 씁니다. F11로도 바꿀 수 있습니다',
+              ) +
+              row(
+                '창 크기',
+                '<select id="windowSize" class="ui-select" aria-label="창 크기"></select>',
+                '창 모드에서 게임 화면의 크기입니다. 창 가장자리를 끌어 바꾼 크기도 기억합니다',
+              )
+            : row(
+                '전체 화면',
+                `<button id="fullscreen-toggle" class="ui-btn sm" aria-pressed="${!!document.fullscreenElement}">${document.fullscreenElement ? '창으로' : '전체 화면으로'}</button>`,
+              )) +
+          // Any rate from 20 to 240 by slider or by typing; "제한 없음" is its own switch
+          // (user, 2026-12-03).
           row(
             '프레임 제한',
-            choice(
-              'frameLimit',
-              [
-                ['30', '30'],
-                ['60', '60'],
-                ['120', '120'],
-                ['0', '제한 없음'],
-              ],
-              String(s.frameLimit),
-            ),
+            `<span class="setting-range frame-cap"><input id="frameCap" type="range" min="${FRAME_MIN}" max="${FRAME_MAX}" step="1" value="${frameCap()}" style="--fill:${fill(FRAME_MIN, FRAME_MAX, frameCap())}%" ${s.frameLimit === 0 ? 'disabled' : ''} aria-label="초당 프레임 제한"><input id="frameCapText" class="frame-cap-text" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" value="${frameCap()}" ${s.frameLimit === 0 ? 'disabled' : ''} aria-label="초당 프레임 제한 숫자"><small>fps</small></span>`,
           ) +
+          row('프레임 제한 없음', check('frameUnlimited', s.frameLimit === 0)) +
           sub('지도') +
           row(
             '지도 해상도',
@@ -194,7 +221,7 @@ export function settingsScreen(app: App, embed?: { host: HTMLElement; back: () =
             '한 천체만 따진 궤도를 지도에 그립니다',
           ) +
           sub('단축키') +
-          `<dl class="settings-keys">${KEYS.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`
+          `<div class="settings-shortcuts">${shortcutSections(SHORTCUTS, 'settings-keys')}</div>`
         );
       }
       case 'access':
@@ -231,11 +258,94 @@ export function settingsScreen(app: App, embed?: { host: HTMLElement; back: () =
   render();
   const el = <T extends HTMLElement = HTMLInputElement>(id: string) =>
     root.querySelector<T>('#' + id);
+  /** Show the app window's mode and size; the size list holds the sizes that fit this
+   *  screen, and the window's own size when it is none of them. */
+  function showWindow(info?: WindowInfo) {
+    if (!info) return;
+    root
+      .querySelectorAll<HTMLButtonElement>('[data-choice="windowMode"] [data-value]')
+      .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.value === info.mode)));
+    const select = el<HTMLSelectElement>('windowSize');
+    if (!select) return;
+    const sizes = info.sizes.map(([w, h]) => `${w}x${h}`);
+    const current = `${info.width}x${info.height}`;
+    if (!sizes.includes(current)) sizes.push(current);
+    sizes.sort((a, b) => Number(a.split('x')[0]) - Number(b.split('x')[0]));
+    select.innerHTML = sizes
+      .map(
+        (v) =>
+          `<option value="${v}" ${v === current ? 'selected' : ''}>${v.replace('x', ' × ')}${info.sizes.some(([w, h]) => `${w}x${h}` === v) ? '' : ' (지금 창)'}</option>`,
+      )
+      .join('');
+    select.disabled = info.mode !== 'windowed';
+  }
+  void appWindow?.get().then(showWindow);
+  root.addEventListener(
+    'change',
+    (e) => {
+      const select = e.target as HTMLSelectElement;
+      if (select.id !== 'windowSize') return;
+      const [width, height] = select.value.split('x').map(Number);
+      void appWindow?.set({ mode: 'windowed', width, height }).then(showWindow);
+    },
+    { signal: abort.signal },
+  );
   const save = () => app.saveSettings();
+  /** The rate the slider shows, kept while "제한 없음" is on. */
+  const setCap = (n: number, from?: 'range' | 'text') => {
+    const cap = Math.max(FRAME_MIN, Math.min(FRAME_MAX, Math.round(n)));
+    writeSaved(FRAME_CAP_KEY, cap);
+    const slider = el('frameCap'),
+      text = el('frameCapText');
+    if (slider && from !== 'range') {
+      slider.value = String(cap);
+      slider.style.setProperty('--fill', `${fill(FRAME_MIN, FRAME_MAX, cap)}%`);
+    }
+    if (text && from !== 'text') text.value = String(cap);
+    if (s.frameLimit !== 0) s.frameLimit = cap;
+    save();
+  };
+  // The typed rate takes digits only.
+  root.addEventListener(
+    'beforeinput',
+    (e) => {
+      if ((e.target as HTMLElement).id === 'frameCapText' && e.data && /\D/.test(e.data))
+        e.preventDefault();
+    },
+    { signal: abort.signal },
+  );
+  root.addEventListener(
+    'change',
+    (e) => {
+      const input = e.target as HTMLInputElement;
+      if (input.id === 'frameCapText') setCap(Number(input.value) || frameCap());
+    },
+    { signal: abort.signal },
+  );
   root.addEventListener(
     'input',
     (e) => {
       const input = e.target as HTMLInputElement;
+      if (input.id === 'frameCapText') {
+        input.value = input.value.replace(/\D/g, '').slice(0, 3);
+        const n = Number(input.value);
+        if (n >= FRAME_MIN && n <= FRAME_MAX) setCap(n, 'text');
+        return;
+      }
+      if (input.id === 'frameCap') {
+        input.style.setProperty('--fill', `${fill(FRAME_MIN, FRAME_MAX, Number(input.value))}%`);
+        setCap(Number(input.value), 'range');
+        return;
+      }
+      if (input.id === 'frameUnlimited') {
+        s.frameLimit = input.checked ? 0 : frameCap();
+        for (const id of ['frameCap', 'frameCapText']) {
+          const field = el(id);
+          if (field) field.disabled = input.checked;
+        }
+        save();
+        return;
+      }
       if (input.type === 'range')
         input.style.setProperty(
           '--fill',
@@ -308,7 +418,10 @@ export function settingsScreen(app: App, embed?: { host: HTMLElement; back: () =
         group
           .querySelectorAll('button')
           .forEach((b) => b.setAttribute('aria-pressed', String(b === option)));
-        if (group.dataset.choice === 'frameLimit') s.frameLimit = Number(option.dataset.value);
+        if (group.dataset.choice === 'windowMode')
+          void appWindow
+            ?.set({ mode: option.dataset.value as WindowInfo['mode'] })
+            .then(showWindow);
         if (group.dataset.choice === 'effects')
           s.effects = option.dataset.value === 'low' ? 'low' : 'high';
         save();

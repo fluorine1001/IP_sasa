@@ -65,6 +65,10 @@
     background-color: var(--k-surface);
     background-image: var(--k-grain);
     background-repeat: no-repeat;
+    /* The rivets sit in the corners of the whole plate: an older paper grid rule sized the
+       background to an 18px tile, which piled all four in the top-left corner. */
+    background-size: auto;
+    background-position: 0 0;
     color: var(--k-text);
     border: var(--k-line) solid var(--k-ink);
     border-radius: var(--k-r-panel);

@@ -131,14 +131,34 @@ export function brakingHtml(stage: Stage, run: Run) {
 }
 
 /**
- * Before launch: the same instruments, empty. The panel keeps the layout it will have in
- * flight instead of growing when the rocket leaves the pad.
+ * Before launch: the same instruments, read on the pad (user, 2026-12-03: an empty bar
+ * looked like a broken panel). Speed 0 against the launch body, with the circling and
+ * leaving marks where they are for this pad, and the height on the pad. Facts of the
+ * pad, not a forecast.
  */
-export function telemetryIdle(powered: boolean) {
+export function telemetryIdle(powered: boolean, stage?: Stage) {
+  const sense = stage
+    ? speedSense(stage, stage.spawn.position, stage.spawn.velocity, 0, stage.launchBodyId)
+    : undefined;
+  const pad = stage
+    ? altitude(stage, { position: stage.spawn.position, time: 0 } as Run)
+    : undefined;
+  const scale = sense
+    ? speedScale(sense).replace(
+        /<span class="speed-share">[^<]*<\/span>$/,
+        `<span class="speed-share">발사대 · 원궤도 ${sense.circle.toFixed(3)} u/s</span>`,
+      )
+    : '<div class="speed-scale"><div class="track"></div></div><span class="speed-share">발사 뒤 표시</span>';
   return (
-    `<div class="telemetry-tile speed-tile idle"><span class="telemetry-label">속력</span><b class="telemetry-value">—<small>u/s</small></b>` +
-    `<div class="speed-scale"><div class="track"></div></div><span class="speed-share">발사 뒤 표시</span></div>` +
-    tile('고도', '—', 'u') +
-    (powered ? tile('엔진 출력', '—', '%') : '')
+    `<div class="telemetry-tile speed-tile idle"><span class="telemetry-label">속력${sense ? `<small> · ${escape(sense.bodyName)} 기준</small>` : ''}</span><b class="telemetry-value">${sense ? sense.speed.toFixed(3) : '—'}<small>u/s</small></b>` +
+    scale +
+    '</div>' +
+    tile(
+      '고도',
+      pad ? Math.max(0, pad.height).toFixed(2) : '—',
+      'u',
+      pad ? ' · ' + escape(pad.name) + ' · 발사대' : '',
+    ) +
+    (powered ? tile('엔진 출력', '0', '%') : '')
   );
 }

@@ -96,7 +96,7 @@ export function stagesScreen(app: App): Screen {
     // The settings screen's console sheet (2026-12-01): chapters as lit tabs on the left,
     // the chosen chapter's missions on one sunk plate.
     app.root.innerHTML = `<canvas class="space" aria-hidden="true"></canvas><main class="campaign menu-sheet cs-sheet"><header class="cs-head"><h1>탐사 임무</h1><p class="cs-meta campaign-total"><b>${done}<span> / ${total}</span></b>완료한 임무</p>${backKey()}</header>
-      <div class="cs-body"><nav class="cs-tabs chapter-map" aria-label="챕터 선택">${chapters.map((c, i) => `<button data-chapter="${escape(c.id)}" class="chapter-card ${c.id === visibleChapter ? 'selected' : ''}" aria-pressed="${c.id === visibleChapter}" style="--cs-bar:${c.color}"><span class="chapter-index" style="--chapter-accent:${c.color}">${i + 1}</span><span class="cs-tab-text"><span>${escape(c.title)}</span><small>${c.completed} / ${c.stages.length} 완료</small></span></button>`).join('')}</nav>
+      <div class="cs-body"><nav class="cs-tabs chapter-map" aria-label="챕터 선택">${chapters.map((c, i) => `<button data-chapter="${escape(c.id)}" title="${i + 1} 키" class="chapter-card ${c.id === visibleChapter ? 'selected' : ''}" aria-pressed="${c.id === visibleChapter}" style="--cs-bar:${c.color}"><span class="chapter-index" style="--chapter-accent:${c.color}">${i + 1}</span><span class="cs-tab-text"><span>${escape(c.title)}</span><small>${c.completed} / ${c.stages.length} 완료</small></span></button>`).join('')}</nav>
       <section class="cs-plate">${chapters.map((c) => `<div class="chapter-missions" ${c.id !== visibleChapter ? 'hidden' : ''} style="--chapter-accent:${c.color}"><h2 class="cs-sub">${escape(c.title)}</h2><p class="chapter-about">${escape(c.subtitle)}</p><div class="stage-grid mission-route">${c.stages.map(missionCard).join('')}</div><p class="medal-legend"><span>${medalBadge('success', true, 22)}성공</span><span>${medalBadge('budget', true, 22)}연료 90% 이하</span><span>${medalBadge('clean', true, 22)}하중 한계 미만</span></p></div>`).join('')}
       ${!chapters.length ? '<p class="cs-note">공개된 임무가 아직 없습니다.</p>' : ''}</section></div></main>`;
     controls(app.root, { back: () => app.go('title') }, abort.signal);
@@ -134,6 +134,22 @@ export function stagesScreen(app: App): Screen {
       );
   }
   draw();
+  // Number keys open that chapter (user, 2026-12-03).
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || !/^Digit[1-9]$/.test(e.code)) return;
+      if (document.querySelector('dialog[open]')) return;
+      if ((e.target as HTMLElement)?.matches?.('input,select,textarea')) return;
+      const tabs = app.root.querySelectorAll<HTMLButtonElement>('[data-chapter]');
+      const tab = tabs[Number(e.code.slice(5)) - 1];
+      if (!tab) return;
+      e.preventDefault();
+      tab.click();
+      app.root.querySelector<HTMLButtonElement>('[data-chapter].selected')?.focus();
+    },
+    { signal: abort.signal },
+  );
   if (continueRequest.pending) {
     continueRequest.pending = false;
     app.root.querySelector<HTMLButtonElement>(`[data-stage="${resume?.id ?? ''}"]`)?.click();

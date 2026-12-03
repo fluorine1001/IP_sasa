@@ -1,3 +1,4 @@
+import { shortcutRows } from '../../ui/shortcuts';
 // The flight manual's pages (user, 2026-12-02: like a real manual, text and pictures working
 // together). Each page: a lead that says what the subject is about, numbered cards that each
 // pair one small picture with a name and a plain explanation, and a box of things worth
@@ -282,30 +283,7 @@ const keys: HelpPage = {
   lead: '자주 쓰는 조작은 단축키로 할 수 있습니다.',
   wide: HELP_FIGURES.keys(),
   cards: [],
-  rows: [
-    [
-      '비행',
-      [
-        ['<kbd>Space</kbd>', '발사 · 일시정지'],
-        ['<kbd>R</kbd>', '다시 발사'],
-        ['<kbd>Esc</kbd>', '일시정지 메뉴'],
-        ['<kbd>1</kbd> <kbd>4</kbd>', '1배속 · 4배속'],
-        ['<kbd>Delete</kbd>', '고른 예약 지우기'],
-        ['<kbd>Ctrl</kbd> <kbd>S</kbd>', '진행 저장: 계획과 비행 기록을 저장해 다음에 이어서'],
-        ['<kbd>←</kbd> <kbd>→</kbd>', '고른 예약 0.05초씩 옮기기, Shift를 누르면 1초씩'],
-      ],
-    ],
-    [
-      '시점과 지도',
-      [
-        ['<kbd>C</kbd>', '로켓 따라가기'],
-        ['<kbd>Tab</kbd>', '분리된 단 고르기'],
-        ['<kbd>H</kbd>', '패널 모두 접기 · 펴기 (패널마다 접기 단추도 있음)'],
-        ['<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>', '지도 이동'],
-        ['<kbd>휠</kbd>', '지도 위에서 확대 · 축소, 시간선 위에서 옆으로 넘기기'],
-      ],
-    ],
-  ],
+  rows: shortcutRows(),
 };
 
 export const HELP_PAGES: Record<string, HelpPage> = {

@@ -70,7 +70,7 @@ export function tutorialsScreen(app: App): Screen {
     const done = lessons.filter((s) => completed.has(s.id)).length;
     // The settings screen's console sheet (2026-12-01): the two lessons side by side, each a
     // sunk plate listing its parts.
-    app.root.innerHTML = `<canvas class="space" aria-hidden="true"></canvas><main class="menu-sheet cs-sheet tutorial-hub"><header class="cs-head"><h1>튜토리얼</h1><p class="cs-meta tutorial-count"><b>${done} / ${lessons.length}</b>수료</p>${nextIndex >= 0 ? `<button id="continue" class="ui-btn primary cs-action">${done ? '이어서 훈련' : '첫 훈련 시작'}</button>` : ''}${backKey()}</header><div class="tutorial-main"><p class="tutorial-intro">게임의 조작을 모두 직접 해 보는 두 훈련입니다. 안내가 다음에 할 조작을 하나씩 가리킵니다.</p><ol class="tutorial-grid tutorial-course">${lessons
+    app.root.innerHTML = `<canvas class="space" aria-hidden="true"></canvas><main class="menu-sheet cs-sheet tutorial-hub"><header class="cs-head"><h1>튜토리얼</h1><p class="cs-meta tutorial-count"><b>${done} / ${lessons.length}</b>수료</p>${backKey()}</header><div class="tutorial-main"><p class="tutorial-intro">꼭 알아야 할 기초만 다루는 두 훈련입니다. 나머지는 임무를 하며 알아 갑니다. <kbd>1</kbd>·<kbd>2</kbd>로 고르고 <kbd>Enter</kbd>로 시작합니다.</p><ol class="tutorial-grid tutorial-course">${lessons
       .map((stage, i) => {
         const isDone = completed.has(stage.id),
           isNext = i === nextIndex;
@@ -78,11 +78,7 @@ export function tutorialsScreen(app: App): Screen {
         return `<li><button class="tutorial-card ${isDone ? 'done' : ''} ${isNext ? 'next' : ''}" data-lesson="${i}" data-stage="${stage.id}"><span class="tutorial-top"><span class="tutorial-number">훈련 ${stage.tutorial?.lesson ?? i + 1}</span>${isDone || isNext ? `<span class="tutorial-status">${isDone ? '수료' : '다음 훈련'}</span>` : ''}</span><strong>${escape(stage.title)}</strong><span class="tutorial-objective">${escape(stage.tutorial?.summary ?? stage.description).replaceAll(' · ', '\u00a0· ')}</span><span class="cs-sub">${steps}단계</span>${partsList(stage)}<span class="tutorial-go">${isDone ? '다시 하기' : '시작'}</span></button></li>`;
       })
       .join('')}</ol></div></main>`;
-    controls(
-      app.root,
-      { back: () => app.go('title'), continue: () => play(Math.max(0, nextIndex)) },
-      abort.signal,
-    );
+    controls(app.root, { back: () => app.go('title') }, abort.signal);
     app.root.querySelectorAll<HTMLButtonElement>('[data-lesson]').forEach((button) =>
       button.addEventListener('click', () => play(Number(button.dataset.lesson)), {
         signal: abort.signal,
@@ -92,6 +88,34 @@ export function tutorialsScreen(app: App): Screen {
   // The course is the shipped lessons only. Tutorials published to the stage server used to
   // be added after the screen opened, so the list grew from two to three (user, 2026-12-02).
   draw();
+  // 1·2 pick a lesson, Enter starts the picked one (user, 2026-12-03).
+  let picked = -1;
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (document.querySelector('dialog[open]')) return;
+      const cards = [...app.root.querySelectorAll<HTMLButtonElement>('[data-lesson]')];
+      const digit = /^Digit([1-9])$/.exec(e.code);
+      if (digit) {
+        const card = cards[Number(digit[1]) - 1];
+        if (!card) return;
+        e.preventDefault();
+        picked = Number(card.dataset.lesson);
+        cards.forEach((c) => c.classList.toggle('picked', c === card));
+        card.focus();
+      } else if (e.key === 'Enter') {
+        // A focused card already starts on Enter by itself.
+        if ((document.activeElement as HTMLElement | null)?.matches?.('button')) return;
+        const next = cards.find((c) => c.classList.contains('next')) ?? cards[0];
+        const index = picked >= 0 ? picked : Number(next?.dataset.lesson ?? -1);
+        if (index < 0) return;
+        e.preventDefault();
+        play(index);
+      }
+    },
+    { signal: abort.signal },
+  );
   return {
     frame: () => {
       const canvas = app.root.querySelector<HTMLCanvasElement>('canvas.space');

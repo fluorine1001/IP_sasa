@@ -104,9 +104,34 @@ function makeRail(el: HTMLElement): Rail {
   return { rail, thumb, down, up };
 }
 
+/** Room above and below the rail on a riveted plate: past the corner rivets (centre 11px
+ * in, 5.5px round) with a little air. */
+const RIVET_CLEAR = 20;
+const rivets = new WeakMap<HTMLElement, boolean>();
+/** Does this box (or the plate it fills edge to edge) draw corner rivets? */
+function riveted(el: HTMLElement) {
+  let known = rivets.get(el);
+  if (known === undefined) {
+    const has = (e: Element | null) =>
+      !!e && /radial-gradient/.test(getComputedStyle(e).backgroundImage);
+    const parent = el.parentElement;
+    const flush = (a: DOMRect, b: DOMRect) =>
+      Math.abs(a.right - b.right) < 8 && Math.abs(a.top - b.top) < 8;
+    known =
+      has(el) ||
+      (!!parent &&
+        has(parent) &&
+        flush(el.getBoundingClientRect(), parent.getBoundingClientRect()));
+    rivets.set(el, known);
+  }
+  return known;
+}
+
 function place(el: HTMLElement, r: Rail) {
   const box = el.getBoundingClientRect();
-  const inset = 6,
+  // A riveted plate has a rivet in each corner, right where the rail runs: keep the rail
+  // between them (user, 2026-12-03). Plain boxes keep the small margin.
+  const inset = riveted(el) ? RIVET_CLEAR : 6,
     top = box.top + inset,
     height = Math.max(0, box.height - inset * 2);
   Object.assign(r.rail.style, {

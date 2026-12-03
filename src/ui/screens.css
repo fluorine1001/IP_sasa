@@ -381,18 +381,38 @@
   .pause-menu .ui-h3 {
     margin: var(--sp-4) 0 var(--sp-2);
   }
-  .pause-keys {
+  /* Shortcut lists come from one grouped table (src/ui/shortcuts.ts). */
+  .shortcut-group h4 {
+    margin: var(--sp-3) 0 var(--sp-2);
+    font-size: var(--fs-1);
+    color: var(--k-accent, var(--amber-200));
+    letter-spacing: 0.03em;
+  }
+  .shortcut-group:first-child h4 {
+    margin-top: 0;
+  }
+  .shortcut-group h4 small,
+  .shortcut-group dd small {
+    margin-left: 0.4em;
+    font-weight: 500;
+    color: var(--c-text-dim);
+  }
+  .pause-key-list {
     display: grid;
-    grid-template-columns: auto 1fr;
+    /* The same key column in every group, so the actions line up down the list. */
+    grid-template-columns: 8.5em 1fr;
     gap: var(--sp-2) var(--sp-4);
     margin: 0;
     font-size: var(--fs-1);
     color: var(--c-text-dim);
   }
-  .pause-keys dt {
+  .pause-key-list > div {
+    display: contents;
+  }
+  .pause-key-list dt {
     white-space: nowrap;
   }
-  .pause-keys dd {
+  .pause-key-list dd {
     margin: 0;
   }
 

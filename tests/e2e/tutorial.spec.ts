@@ -36,7 +36,8 @@ test('튜토리얼은 본편과 다른 훈련 2개를 부 나눔과 함께 보�
   await expect(page.locator('.tutorial-card').nth(1).locator('.tutorial-parts li')).toHaveCount(2);
   await expect(page.locator('.tutorial-card.next')).toHaveCount(1);
   await expect(page.locator('.tutorial-card').first()).toHaveClass(/next/);
-  await page.locator('#continue').click();
+  await expect(page.locator('#continue')).toHaveCount(0);
+  await page.locator('.tutorial-card.next').click();
   await expect(page.locator('#training-panel')).toContainText('훈련 1');
   await expect(current(page)).toHaveText('성공 조건 확인하기');
   await expect(page.locator('#training-current .training-part')).toHaveText('1부 · 계획 · 1/4');

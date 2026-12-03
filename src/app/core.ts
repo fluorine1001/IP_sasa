@@ -57,6 +57,7 @@ export const escape = (value: unknown) =>
     /[&<>"']/g,
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!,
   );
+const escBound = new WeakSet<AbortSignal>();
 export function controls(
   root: HTMLElement,
   events: Record<string, () => void>,
@@ -64,6 +65,28 @@ export function controls(
 ) {
   for (const [id, fn] of Object.entries(events))
     root.querySelector(`#${id}`)?.addEventListener('click', fn, { signal });
+  // A screen with a back key also goes back on Esc (user, 2026-12-03), unless a dialog is
+  // open (Esc closes that first) or a field is being typed in.
+  const back = 'back' in events ? events.back : undefined;
+  const key = root.querySelector<HTMLElement>('#back');
+  if (back && key && !/Esc/.test(key.title))
+    key.title = (key.title || key.getAttribute('aria-label') || '돌아가기') + ' (Esc)';
+  // A screen that redraws calls this again with the same signal: one Esc listener each.
+  if (back && !escBound.has(signal)) escBound.add(signal);
+  else return;
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key !== 'Escape' || e.repeat || !root.isConnected) return;
+      if (document.querySelector('dialog[open]')) return;
+      if ((e.target as HTMLElement)?.matches?.('input,select,textarea')) return;
+      const button = root.querySelector<HTMLButtonElement>('#back');
+      if (button && (button.disabled || !button.getClientRects().length)) return;
+      e.preventDefault();
+      back();
+    },
+    { signal },
+  );
 }
 export function readSaved<T>(key: string, fallback: T): T {
   try {

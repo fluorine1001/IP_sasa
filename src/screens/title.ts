@@ -1,5 +1,7 @@
 import { paintBody } from '../render/body-art';
 import type { Body } from '../world/types';
+import { paintRocket } from '../render/rocket-sprite';
+import { hullSize } from '../world/hull';
 import { controls, escape, type App, type Screen } from '../app/core.ts';
 import { t } from '../i18n';
 import { backdrop, prepare } from '../render/world.ts';
@@ -8,12 +10,8 @@ export function titleScreen(app: App): Screen {
   const desktop = /Electron/.test(navigator.userAgent);
   const still =
     app.settings.reducedMotion || matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // The rocket follows the drawn orbit; with reduced motion it simply rests on it.
-  const motion = still
-    ? '<animateMotion dur="1s" fill="freeze" keyPoints="0.18;0.18" keyTimes="0;1" calcMode="linear" rotate="auto"><mpath href="#title-orbit-path"/></animateMotion>'
-    : '<animateMotion dur="28s" repeatCount="indefinite" rotate="auto"><mpath href="#title-orbit-path"/></animateMotion>';
-  app.root.innerHTML = `<canvas class="space" aria-hidden="true"></canvas><main class="title-menu"><h1 class="game-title"><span class="title-main">${t('app.name')}</span><span class="title-sub">궤도 비행 계획</span></h1><nav class="title-console panel" aria-label="관제실"><button id="start" class="primary">${t('title.start')}</button><button id="tutorials">${t('title.tutorial')}</button><div class="button-pair"><button id="help">${t('title.help')}</button><button id="settings">${t('title.settings')}</button></div><div class="title-quiet"><button id="credits" class="quiet">${t('title.credits')}</button>${desktop ? `<button id="quit" class="quiet">${t('title.quit')}</button>` : ''}</div></nav></main><dialog id="credits-dialog" class="ui-dialog ui-doc credits"><h2 class="ui-h2">${t('credits.title')}</h2><p class="ui-body">IP_sasa 팀이 만든 2D 궤도 퍼즐입니다.</p><ul class="ui-body"><li>기획·스테이지·프로그래밍: IP_sasa</li><li>글꼴: 배달의민족 주아 (우아한형제들, SIL Open Font License 1.1) · 대체 글꼴 Pretendard (길형진, SIL Open Font License 1.1)</li><li>효과음: 게임 안에서 실시간 합성</li></ul><form method="dialog"><button class="ui-btn primary">${t('common.close')}</button></form></dialog><aside class="title-art" aria-hidden="true"><svg viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice"><defs><radialGradient id="title-shade" cx="0.32" cy="0.28" r="0.85"><stop offset="0" stop-color="#7fa89a"/><stop offset="0.55" stop-color="#3f6a63"/><stop offset="1" stop-color="#14262b"/></radialGradient><linearGradient id="title-air" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ade0f7" stop-opacity=".9"/><stop offset="1" stop-color="#5eb2e8" stop-opacity="0"/></linearGradient></defs><g transform="rotate(-18 830 760)"><path id="title-orbit-path" d="M260 760a570 470 0 1 1 1140 0a570 470 0 1 1-1140 0" fill="none" stroke="#f2b54a" stroke-opacity=".5" stroke-width="1.4" stroke-dasharray="7 7"/><g class="title-rocket">${motion}<g transform="scale(0.9) translate(-30 -6)"><path d="M0 6h9" stroke="#f9d993" stroke-width="3" stroke-linecap="round"/><rect x="10" y="2" width="16" height="8" rx="1.5" fill="#ef8a3c"/><rect x="26" y="2" width="14" height="8" rx="1.5" fill="#a084d8"/><path d="M40 2h8l8 4-8 4h-8z" fill="#eef1ea"/></g></g></g><image id="title-planet" x="440" y="370" width="780" height="780"/></svg></aside>`;
-  paintTitlePlanet(app.root);
+  app.root.innerHTML = `<canvas class="space" aria-hidden="true"></canvas><main class="title-menu"><h1 class="game-title"><span class="title-main">${t('app.name')}</span><span class="title-sub">궤도 비행 계획</span></h1><nav class="title-console panel" aria-label="관제실"><button id="start" class="primary">${t('title.start')}</button><button id="tutorials">${t('title.tutorial')}</button><div class="button-pair"><button id="help">${t('title.help')}</button><button id="settings">${t('title.settings')}</button></div><div class="title-quiet"><button id="credits" class="quiet">${t('title.credits')}</button>${desktop ? `<button id="quit" class="quiet">${t('title.quit')}</button>` : ''}</div></nav></main><dialog id="credits-dialog" class="ui-dialog ui-doc credits"><h2 class="ui-h2">${t('credits.title')}</h2><p class="ui-body">IP_sasa 팀이 만든 2D 궤도 퍼즐입니다.</p><ul class="ui-body"><li>기획·스테이지·프로그래밍: IP_sasa</li><li>글꼴: 배달의민족 주아 (우아한형제들, SIL Open Font License 1.1) · 대체 글꼴 Pretendard (길형진, SIL Open Font License 1.1)</li><li>효과음: 게임 안에서 실시간 합성</li></ul><form method="dialog"><button class="ui-btn primary">${t('common.close')}</button></form></dialog>`;
+  const art = titleArt(still);
   controls(
     app.root,
     {
@@ -32,32 +30,131 @@ export function titleScreen(app: App): Screen {
     frame: () => {
       const { ctx, w, h } = prepare(canvas);
       backdrop(ctx, w, h, { x: 0, y: 0, zoom: 1 });
+      art(ctx, w, h, performance.now() / 1000);
     },
     dispose: () => abort.abort(),
   };
 }
 
-/** The home planet, painted with the same hand-made kit as the bodies in flight. */
-function paintTitlePlanet(root: HTMLElement) {
-  const image = root.querySelector('#title-planet');
-  if (!image) return;
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 780;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return;
-  ctx.translate(390, 390);
-  paintBody(
-    ctx,
-    {
-      id: 'title-home',
-      name: '지구',
-      kind: 'planet',
-      color: '#4f86b8',
-      radius: 1,
-      mu: 1,
-      position: { x: 0, y: 0 },
-    } as Body,
-    370,
-  );
-  image.setAttribute('href', canvas.toDataURL());
+/**
+ * The title's sky (user, 2026-12-03): the home planet and a rocket on a short orbit, both
+ * drawn by the same painters as in flight, so the rocket looks like the one the player
+ * flies. The rocket comes round every few seconds with its flame and a fading trail,
+ * passes behind the planet on the far side, a small moon drifts on a wider orbit and a
+ * few stars twinkle. With reduced motion everything rests in place.
+ */
+function titleArt(still: boolean) {
+  const home = {
+    id: 'title-home',
+    name: '지구',
+    kind: 'planet',
+    color: '#4f86b8',
+    radius: 1,
+    mu: 1,
+    position: { x: 0, y: 0 },
+  } as Body;
+  const moon = { ...home, id: 'title-moon', name: '달', color: '#a9a59a' } as Body;
+  let planet: { r: number; image: HTMLCanvasElement } | undefined;
+  /** The planet is painted once per size (its art does not change). */
+  const planetImage = (r: number) => {
+    if (planet && Math.abs(planet.r - r) < 1) return planet.image;
+    const image = document.createElement('canvas'),
+      d = Math.min(devicePixelRatio, 2);
+    image.width = image.height = Math.ceil(r * 2.2 * d);
+    const g = image.getContext('2d')!;
+    g.scale(d, d);
+    g.translate(r * 1.1, r * 1.1);
+    paintBody(g, home, r);
+    planet = { r, image };
+    return image;
+  };
+  const twinkles = Array.from({ length: 26 }, (_, i) => ({
+    x: (Math.sin(i * 12.9898) * 43758.5453) % 1,
+    y: (Math.sin(i * 78.233) * 12345.678) % 1,
+    phase: i * 1.7,
+    speed: 0.6 + (i % 5) * 0.25,
+  }));
+  const PERIOD = 9; // seconds per lap: the rocket comes round often
+  const TILT = (-14 * Math.PI) / 180;
+  return (ctx: CanvasRenderingContext2D, w: number, h: number, now: number) => {
+    const t = still ? 0 : now;
+    // Twinkling stars over the painted sky.
+    for (const s of twinkles) {
+      const a = 0.35 + 0.65 * Math.max(0, Math.sin(t * s.speed + s.phase));
+      ctx.fillStyle = `rgba(255,248,226,${(still ? 0.7 : a).toFixed(3)})`;
+      const x = Math.abs(s.x) * w,
+        y = Math.abs(s.y) * h * 0.8;
+      ctx.fillRect(x - 1, y - 1, 2, 2);
+      if (a > 0.85) {
+        ctx.fillRect(x - 3, y - 0.5, 6, 1);
+        ctx.fillRect(x - 0.5, y - 3, 1, 6);
+      }
+    }
+    // The whole planet on the right, its orbit seen a little from above: a flat ring the
+    // rocket rides round, in front of the planet on the near side and behind it on the far.
+    const r = Math.max(90, Math.min(h * 0.3, w * 0.2)),
+      cx = Math.min(w * 0.68, w - r * 1.8),
+      cy = h * 0.56;
+    const orbit = { rx: r * 1.6, ry: r * 0.6 };
+    const at = (u: number) => {
+      const x = Math.cos(u) * orbit.rx,
+        y = Math.sin(u) * orbit.ry;
+      return {
+        x: cx + x * Math.cos(TILT) - y * Math.sin(TILT),
+        y: cy + x * Math.sin(TILT) + y * Math.cos(TILT),
+        // In front of the planet on the near (lower) half of the ring.
+        front: Math.sin(u) > 0,
+      };
+    };
+    // The moon, slow and far, on its own ring.
+    // The moon keeps to the upper right of the planet, drifting a little on its far ring.
+    const mu = -0.95 + (still ? 0 : Math.sin(t * 0.04) * 0.3);
+    const moonAt = { x: cx + Math.cos(mu) * r * 2.1, y: cy + Math.sin(mu) * r * 1.6 };
+    ctx.save();
+    ctx.translate(moonAt.x, moonAt.y);
+    paintBody(ctx, moon, Math.max(10, r * 0.16));
+    ctx.restore();
+    // The orbit, dashes drifting along it.
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(TILT);
+    ctx.setLineDash([7, 9]);
+    ctx.lineDashOffset = still ? 0 : -t * 14;
+    ctx.strokeStyle = 'rgba(242,181,74,.45)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, orbit.rx, orbit.ry, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+    // Counter-clockwise on screen: the angle falls with time.
+    const u = still ? -2.2 : -((t / PERIOD) * Math.PI * 2) - 2.2;
+    const rocket = at(u);
+    const ahead = at(u - 0.01);
+    const heading = Math.atan2(ahead.y - rocket.y, ahead.x - rocket.x);
+    const drawRocket = () => {
+      // The trail: the last stretch of the ring it flew, fading out.
+      for (let i = 1; i <= 24; i++) {
+        const p = at(u + i * 0.025);
+        if (!p.front && !rocket.front && i > 1) continue;
+        ctx.fillStyle = `rgba(255,190,90,${(0.5 * (1 - i / 24)).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 2.6 * (1 - i / 30), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const hull = hullSize(2);
+      // Shrinks a little on the far side, as if seen in depth.
+      const depth = rocket.front ? 1 : 0.82;
+      const zoom = (Math.max(48, Math.min(78, r * 0.3)) * depth) / hull.length;
+      ctx.save();
+      ctx.translate(rocket.x, rocket.y);
+      ctx.rotate(heading);
+      ctx.translate((-hull.length * zoom) / 2, 0);
+      paintRocket(ctx, 2, 0, false, zoom, !still && Math.sin(t * 30) > -0.6);
+      ctx.restore();
+    };
+    if (!rocket.front) drawRocket();
+    const image = planetImage(r);
+    ctx.drawImage(image, cx - r * 1.1, cy - r * 1.1, r * 2.2, r * 2.2);
+    if (rocket.front) drawRocket();
+  };
 }

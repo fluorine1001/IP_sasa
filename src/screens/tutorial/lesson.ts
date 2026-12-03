@@ -58,7 +58,20 @@ export function tutorialLesson(
     currentPart: string | undefined;
   let origin = { x: 8, y: 8 };
   let manuallyDragged = false;
-  let dragging: { pointer: number; x: number; y: number; left: number; top: number } | undefined;
+  let dragging:
+    | {
+        pointer: number;
+        x: number;
+        y: number;
+        left: number;
+        top: number;
+        /** Bounds measured once at the start: a drag moves without re-measuring the page. */
+        min: { x: number; y: number };
+        max: { x: number; y: number };
+        dx: number;
+        dy: number;
+      }
+    | undefined;
   const visible = (selector: string) => {
     try {
       return [...root.querySelectorAll<HTMLElement>(selector)].find(
@@ -219,7 +232,7 @@ export function tutorialLesson(
       panel.style.top = '8px';
       root.style.setProperty('--training-shelf-bottom', `${panel.offsetHeight + 20}px`);
     } else root.style.removeProperty('--training-shelf-bottom');
-    const { expand, ease, settle } = tutorialMotion(elapsed);
+    const { expand, ease } = tutorialMotion(elapsed);
     const fade = Math.max(0, Math.min(1, (expand - 0.8) / 0.2));
     const active =
       details.open &&
@@ -336,21 +349,9 @@ export function tutorialLesson(
       }
       if (elapsed >= 900) {
         panel.classList.remove('training-arriving');
-        let destination = dockPosition();
-        // Never settle over the control the step asks for: stay beside it instead.
-        if (
-          r &&
-          target?.id !== 'world' &&
-          destination.x < r.right &&
-          destination.x + panel.offsetWidth > r.left &&
-          destination.y < r.bottom &&
-          destination.y + panel.offsetHeight > r.top
-        )
-          destination = origin;
-        clampPosition(
-          origin.x + (destination.x - origin.x) * settle,
-          origin.y + (destination.y - origin.y) * settle,
-        );
+        // The guide stays beside what it lit up (user, 2026-12-03): it no longer glides
+        // back to a corner once the spotlight fades.
+        clampPosition(origin.x, origin.y);
         // The deck can grow after the guide was placed and push it onto the control: place
         // it again with the layout as it is now.
         const me = panel.getBoundingClientRect();
@@ -411,7 +412,21 @@ export function tutorialLesson(
       )
         return;
       const r = panel.getBoundingClientRect();
-      dragging = { pointer: e.pointerId, x: e.clientX, y: e.clientY, left: r.left, top: r.top };
+      dragging = {
+        pointer: e.pointerId,
+        x: e.clientX,
+        y: e.clientY,
+        left: r.left,
+        top: r.top,
+        min: { x: 8, y: 8 },
+        max: {
+          x: Math.max(8, innerWidth - r.width - 8),
+          // A dragged guide may sit anywhere on screen, over the deck too.
+          y: Math.max(8, innerHeight - 8 - r.height),
+        },
+        dx: 0,
+        dy: 0,
+      };
       pinned = true;
       manuallyDragged = true;
       panel.classList.add('training-dragging');
@@ -423,15 +438,24 @@ export function tutorialLesson(
   handle.addEventListener(
     'pointermove',
     (e) => {
-      if (dragging?.pointer === e.pointerId)
-        clampPosition(
-          dragging.left + e.clientX - dragging.x,
-          dragging.top + e.clientY - dragging.y,
-        );
+      // Moved by a transform only: no layout per pointer event, so the guide keeps up with
+      // the cursor (user, 2026-12-03).
+      if (dragging?.pointer === e.pointerId) {
+        const d = dragging;
+        const left = Math.max(d.min.x, Math.min(d.max.x, d.left + e.clientX - d.x));
+        const top = Math.max(d.min.y, Math.min(d.max.y, d.top + e.clientY - d.y));
+        d.dx = left - d.left;
+        d.dy = top - d.top;
+        panel.style.transform = `translate(${d.dx}px, ${d.dy}px)`;
+      }
     },
     { signal },
   );
   const drop = () => {
+    if (dragging) {
+      panel.style.transform = '';
+      clampPosition(dragging.left + dragging.dx, dragging.top + dragging.dy);
+    }
     dragging = undefined;
     panel.classList.remove('training-dragging');
   };

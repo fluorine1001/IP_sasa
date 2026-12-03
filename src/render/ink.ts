@@ -70,10 +70,10 @@ export function earthy(c: string, amount = 0.35) {
 }
 
 /** Ink line width for an object drawn `size` px across. */
-/** Outline width for a drawing `size` px across. It stays the same fraction of the
- * drawing over the whole zoom range, so zooming does not thin or thicken the line; only
- * a hairline floor and a generous ceiling hold it at the extremes. */
-export const inkWidth = (size: number) => Math.max(1.2, Math.min(24, size * 0.035));
+/** Outline width for a drawing `size` px across: the same few pixels at every zoom
+ * (user, 2026-12-03: an outline should not thicken or thin as the map is zoomed). Only a
+ * drawing too small to carry it gets a thinner line. */
+export const inkWidth = (size: number) => Math.min(2.5, Math.max(1, size * 0.05));
 
 /** A circle with a hand-drawn wobble (low-frequency radius noise). */
 export function wobblyCircle(

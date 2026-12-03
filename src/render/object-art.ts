@@ -6,7 +6,7 @@ import { INK, PAL, blob, glow, grime, ink, rivet, seeded, wobblyPoly } from './i
 /** A station or satellite: a cream hub, teal solar wings with a grid, a status light. */
 export function paintMachine(ctx: CanvasRenderingContext2D, r: number, id: string, small = false) {
   const s = Math.max(small ? 7 : 9, r);
-  const line = Math.max(1.2, Math.min(8, s * 0.12));
+  const line = Math.max(1.2, Math.min(2.5, s * 0.12));
   const hub = s * 0.42;
   // Wings.
   for (const side of [-1, 1]) {

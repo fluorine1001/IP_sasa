@@ -96,6 +96,8 @@ import { drawWorld } from '../../render/world.ts';
 import { markerHandles } from '../../render/goal-marker';
 import { referencePosition } from '../../world/actor-reference';
 import { toWorld, toScreen, zoomAt } from '../../render/camera.ts';
+import { startView, zoomCeiling } from './start-view';
+import { SHORTCUTS, shortcutSections } from '../../ui/shortcuts';
 import type { Run, RoutePlan, Observation } from '../../world/types.ts';
 import type { FlightFrame } from '../../world/replay';
 import { conicOf, type Conic } from '../../world/conic';
@@ -137,7 +139,7 @@ export function playScreen(app: App, args: PlayArgs, session?: FlightSession): S
     | undefined;
   const abort = new AbortController(),
     signal = abort.signal,
-    camera = { ...stage.camera },
+    camera = startView(stage, innerWidth, innerHeight),
     keys = new Set<string>();
   const training = args.tutorial ? stage.tutorial : undefined;
   let trainingWon = false,
@@ -1056,7 +1058,10 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight with-label')}
   el('goal-close').onclick = () => goalDialog.close();
   app.root.insertAdjacentHTML(
     'beforeend',
-    `<dialog id="pause-menu" class="ui-dialog ui-panel pause-menu" aria-label="${t('pause.title')}"><h2 class="ui-h2">${t('pause.title')}</h2><div class="pause-actions"><button id="pause-resume" class="ui-btn primary lg">${t('pause.resume')}</button><button id="pause-briefing" class="ui-btn">${t('pause.briefing')}</button><button id="pause-settings" class="ui-btn">${t('pause.settings')}</button>${saveable ? `<button id="pause-save" class="ui-btn">${t('pause.save')}</button><button id="pause-fresh" class="ui-btn"${session?.savedAt ? '' : ' hidden'}>${t('pause.fresh')}</button>` : ''}<button id="pause-exit" class="ui-btn">${t('pause.exit')}</button></div><label class="pause-row"><span>${t('settings.master')}</span><input id="pause-volume" type="range" min="0" max="1" step=".05" value="${app.settings.volume}"></label><label class="pause-row"><span>${t('settings.orbitTool')}</span><input id="pause-orbit" type="checkbox" ${app.settings.orbitTool ? 'checked' : ''}></label><h3 class="ui-h3">${t('pause.keys')}</h3><dl class="pause-keys"><dt><kbd>Space</kbd></dt><dd>발사 · 일시정지</dd><dt><kbd>R</kbd></dt><dd>다시 발사</dd><dt><kbd>E</kbd></dt><dd>끝까지 바로 비행</dd><dt><kbd>Ctrl</kbd> <kbd>Z</kbd></dt><dd>계획 되돌리기</dd><dt><kbd>Delete</kbd></dt><dd>고른 예약 지우기</dd><dt><kbd>Ctrl</kbd> <kbd>S</kbd></dt><dd>진행 저장</dd><dt><kbd>C</kbd></dt><dd>시점 바꾸기 (본체 → 분리체 → 자유)</dd><dt><kbd>H</kbd></dt><dd>패널 모두 접기 · 펴기</dd><dt><kbd>1</kbd> <kbd>4</kbd></dt><dd>1배속 · 4배속</dd><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · 휠</dt><dd>지도 이동 · 확대</dd><dt><kbd>Esc</kbd></dt><dd>이 메뉴</dd></dl></dialog><dialog id="settings-dialog" class="flight-settings" aria-label="${t('pause.settings')}"></dialog>`,
+    `<dialog id="pause-menu" class="ui-dialog ui-panel pause-menu" aria-label="${t('pause.title')}"><h2 class="ui-h2">${t('pause.title')}</h2><div class="pause-actions"><button id="pause-resume" class="ui-btn primary lg">${t('pause.resume')}</button><button id="pause-briefing" class="ui-btn">${t('pause.briefing')}</button><button id="pause-settings" class="ui-btn">${t('pause.settings')}</button>${saveable ? `<button id="pause-save" class="ui-btn">${t('pause.save')}</button><button id="pause-fresh" class="ui-btn"${session?.savedAt ? '' : ' hidden'}>${t('pause.fresh')}</button>` : ''}<button id="pause-exit" class="ui-btn">${t('pause.exit')}</button></div><label class="pause-row"><span>${t('settings.master')}</span><input id="pause-volume" type="range" min="0" max="1" step=".05" value="${app.settings.volume}"></label><label class="pause-row"><span>${t('settings.orbitTool')}</span><input id="pause-orbit" type="checkbox" ${app.settings.orbitTool ? 'checked' : ''}></label><h3 class="ui-h3">${t('pause.keys')}</h3><div class="pause-keys">${shortcutSections(
+      SHORTCUTS.filter((g) => g.id !== 'menu'),
+      'pause-key-list',
+    )}</div></dialog><dialog id="settings-dialog" class="flight-settings" aria-label="${t('pause.settings')}"></dialog>`,
   );
   const pauseMenu = el('pause-menu') as HTMLDialogElement;
   function openPause() {
@@ -1724,7 +1729,7 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight with-label')}
           ? orbitHtml(dynamicView(stage, displayed), displayed) +
             brakingHtml(dynamicView(stage, displayed), displayed)
           : '')
-      : telemetryIdle(!!stage.rocket);
+      : telemetryIdle(!!stage.rocket, stage);
     el('trial-count').textContent = String(trials.length);
     el('launch').hidden = replayIndex >= 0 || (!!run && !ended);
     timeline.update();
@@ -1930,7 +1935,7 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight with-label')}
     controlledId = 'craft';
     notebook = false;
     drawNotes();
-    Object.assign(camera, stage.camera);
+    Object.assign(camera, startView(stage, innerWidth, innerHeight));
     keys.clear();
     el('result').hidden = true;
     toast('계획 편집');
@@ -2306,7 +2311,14 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight with-label')}
       const r = canvas.getBoundingClientRect();
       following = false;
       cancelDrag();
-      zoomAt(camera, coords(e), r.width, r.height, Math.exp(-e.deltaY * 0.001));
+      zoomAt(
+        camera,
+        coords(e),
+        r.width,
+        r.height,
+        Math.exp(-e.deltaY * 0.001),
+        zoomCeiling(stage, innerWidth, innerHeight),
+      );
     },
     { signal, passive: false },
   );
@@ -2402,10 +2414,13 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight with-label')}
         following = false;
         if (drag) cancelDrag();
       }
-      if (keys.has('KeyA')) camera.x -= (dt * 260) / camera.zoom;
-      if (keys.has('KeyD')) camera.x += (dt * 260) / camera.zoom;
-      if (keys.has('KeyW')) camera.y += (dt * 260) / camera.zoom;
-      if (keys.has('KeyS')) camera.y -= (dt * 260) / camera.zoom;
+      // Shift moves the map three times as fast (user, 2026-12-03).
+      const pan =
+        (dt * 260 * (keys.has('ShiftLeft') || keys.has('ShiftRight') ? 3 : 1)) / camera.zoom;
+      if (keys.has('KeyA')) camera.x -= pan;
+      if (keys.has('KeyD')) camera.x += pan;
+      if (keys.has('KeyW')) camera.y += pan;
+      if (keys.has('KeyS')) camera.y -= pan;
       // While planning, fly the plan a little each frame to learn its real timings.
       if (!run && replayIndex < 0) exactTimes(6);
       if (replayIndex >= 0) {

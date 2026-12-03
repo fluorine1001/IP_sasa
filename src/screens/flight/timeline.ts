@@ -421,10 +421,8 @@ export function flightTimeline(
       // arrow keys at either end and shown as marks on the overview.
       const inView = (t: number) => t >= viewStart - 1e-9 && t <= viewStart + duration + 1e-9;
       const events = [...all].sort((a, b) => drawnAt(a) - drawnAt(b));
-      const before = all.filter((e) => drawnAt(e) < viewStart - 1e-9).length,
-        after = all.filter((e) => drawnAt(e) > viewStart + duration + 1e-9).length;
-      el('timeline-pan-back').dataset.count = before ? String(before) : '';
-      el('timeline-pan-ahead').dataset.count = after ? String(after) : '';
+      // The chips outside the window show as coloured lines on the overview bar; the bare
+      // count on the arrow keys said little (user, 2026-12-03) and is gone.
       el('timeline-overview').querySelector('.overview-marks')!.innerHTML = all
         .map(
           (e) =>

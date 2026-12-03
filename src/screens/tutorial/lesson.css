@@ -48,6 +48,7 @@
   #training-panel.training-dragging {
     cursor: grabbing;
     user-select: none;
+    will-change: transform;
   }
   #training-handle {
     display: flex;
@@ -216,6 +217,39 @@
   }
   #training-arrow[hidden] {
     display: none;
+  }
+  /* A slow float up and down, a few pixels (user, 2026-12-03). */
+  #training-arrow {
+    animation: training-arrow-float 1.8s ease-in-out infinite;
+  }
+  @keyframes training-arrow-float {
+    0%,
+    100% {
+      translate: 0 0;
+    }
+    50% {
+      translate: 0 -4px;
+    }
+  }
+  #training-arrow.below {
+    animation-name: training-arrow-float-below;
+  }
+  @keyframes training-arrow-float-below {
+    0%,
+    100% {
+      translate: 0 0;
+    }
+    50% {
+      translate: 0 4px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #training-arrow {
+      animation: none;
+    }
+  }
+  body.reduced-motion #training-arrow {
+    animation: none;
   }
   #training-finish {
     color: var(--green-200);

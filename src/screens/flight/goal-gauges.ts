@@ -190,8 +190,11 @@ export function goalParts(stage: Stage, goal: Goal): GoalPart[] {
     if (c.kind === 'all' || c.kind === 'any' || c.kind === 'sequence')
       return c.children.forEach((child, i) => walk(child, `${path}.${i}`, depth + 1));
     if (c.kind === 'hold') {
+      // The hold comes after the rows it holds, so its label points up at them and at the
+      // goal's title (user, 2026-12-03).
+      walk(c.child, `${path}.child`, depth + 1);
       out.push({ kind: 'hold', path, duration: c.duration });
-      return walk(c.child, `${path}.child`, depth + 1);
+      return;
     }
     if (c.kind === 'once' || c.kind === 'not') return walk(c.child, `${path}.child`, depth + 1);
     if (c.kind === 'reference') {
@@ -263,7 +266,7 @@ export function goalGaugesHtml(
         // The same row in every mode (an empty track before a flight), so the goal panel
         // keeps its height from planning to flight.
         if (mode === 'brief')
-          return `<div class="gg-row gg-hold">${icon('time')}<span class="gg-label">아래 상태로 버티기</span><b class="gg-target">${part.duration.toFixed(1)}<small>초</small></b><div class="gg-track"><i class="gg-fill" style="width:0%"></i></div></div>`;
+          return `<div class="gg-row gg-hold">${icon('time')}<span class="gg-label">위 상태로 버티기</span><b class="gg-target">${part.duration.toFixed(1)}<small>초</small></b><div class="gg-track"><i class="gg-fill" style="width:0%"></i></div></div>`;
         return `<div class="gg-row gg-hold">${icon('time')}<span class="gg-label">버티기</span><b class="gg-target">${Math.min(held, part.duration).toFixed(1)} / ${part.duration.toFixed(1)}<small>초</small></b><div class="gg-track"><i class="gg-fill" style="width:${pct(held, part.duration)}%"></i></div></div>`;
       }
       const lo = part.min ?? 0,

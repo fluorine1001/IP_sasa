@@ -202,6 +202,11 @@
   body.game-ui .tutorial-hub.cs-sheet .tutorial-card:focus-visible {
     border-color: #69727e;
   }
+  /* Picked with 1·2: Enter starts it. */
+  body.game-ui .tutorial-hub.cs-sheet .tutorial-card.picked {
+    outline: 3px solid var(--k-accent);
+    outline-offset: 3px;
+  }
   body.game-ui .tutorial-hub.cs-sheet .tutorial-card.next {
     border-color: var(--k-accent);
   }

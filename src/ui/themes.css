@@ -127,7 +127,7 @@
   body.game-ui .goal-window {
     color: var(--k-dim);
   }
-  body.game-ui :is(.pause-keys dt, .pause-keys dd, .help-keys dd) {
+  body.game-ui :is(.pause-key-list dt, .pause-key-list dd, .help-keys dd) {
     color: var(--k-text);
   }
 }

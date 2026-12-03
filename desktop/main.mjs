@@ -4,9 +4,20 @@
 // server whenever there is a connection, through Chromium's own network stack,
 // so it follows the computer's proxy/PAC settings, VPN routes and installed
 // certificates (school and company networks included).
-import { app, BrowserWindow, dialog, Menu, net, protocol, session, shell } from 'electron';
+import {
+  app,
+  BrowserWindow,
+  dialog,
+  ipcMain,
+  Menu,
+  net,
+  protocol,
+  screen,
+  session,
+  shell,
+} from 'electron';
 import { readFile } from 'node:fs/promises';
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -143,19 +154,138 @@ function connectWorkshop() {
   });
 }
 
+// The game window's mode and size, chosen in the game's settings (user, 2026-12-03) and
+// kept for the next start, as games do: 전체 화면 · 최대화 창 · 창 (with a size).
+const WINDOW_SIZES = [
+  [1280, 720],
+  [1366, 768],
+  [1600, 900],
+  [1920, 1080],
+  [2560, 1440],
+  [3840, 2160],
+];
+const windowFile = () => path.join(app.getPath('userData'), 'window.json');
+function readWindowState() {
+  try {
+    const saved = JSON.parse(readFileSync(windowFile(), 'utf8'));
+    return {
+      mode: ['fullscreen', 'maximized', 'windowed'].includes(saved.mode) ? saved.mode : 'windowed',
+      width: Number.isFinite(saved.width) ? saved.width : 1280,
+      height: Number.isFinite(saved.height) ? saved.height : 800,
+    };
+  } catch {
+    return { mode: 'windowed', width: 1280, height: 800 };
+  }
+}
+let windowState;
+function saveWindowState() {
+  try {
+    writeFileSync(windowFile(), JSON.stringify(windowState));
+  } catch {
+    /* A read-only profile still plays; the size just is not remembered. */
+  }
+}
+/** What the settings page shows: the mode, the window's size, and the sizes that fit. */
+function describeWindow(window) {
+  const area = screen.getDisplayMatching(window.getBounds()).workAreaSize;
+  const [width, height] =
+    window.isFullScreen() || window.isMaximized()
+      ? [windowState.width, windowState.height]
+      : window.getContentSize();
+  return {
+    mode: window.isFullScreen() ? 'fullscreen' : window.isMaximized() ? 'maximized' : 'windowed',
+    width,
+    height,
+    sizes: WINDOW_SIZES.filter(([w, h]) => w <= area.width && h <= area.height),
+    screen: { width: area.width, height: area.height },
+  };
+}
+function applyWindow(window, change) {
+  if (change.width && change.height) {
+    const area = screen.getDisplayMatching(window.getBounds()).workAreaSize;
+    windowState.width = Math.max(800, Math.min(area.width, Math.round(change.width)));
+    windowState.height = Math.max(560, Math.min(area.height, Math.round(change.height)));
+  }
+  if (change.mode) windowState.mode = change.mode;
+  if (windowState.mode === 'fullscreen') window.setFullScreen(true);
+  else {
+    if (window.isFullScreen()) window.setFullScreen(false);
+    if (windowState.mode === 'maximized') window.maximize();
+    else {
+      if (window.isMaximized()) window.unmaximize();
+      window.setContentSize(windowState.width, windowState.height);
+      window.center();
+    }
+  }
+  saveWindowState();
+  return describeWindow(window);
+}
+ipcMain.handle('apollo-window:get', (event) => {
+  const window = BrowserWindow.fromWebContents(event.sender);
+  return window ? describeWindow(window) : undefined;
+});
+ipcMain.handle('apollo-window:set', (event, change) => {
+  const window = BrowserWindow.fromWebContents(event.sender);
+  if (!window || typeof change !== 'object' || !change) return undefined;
+  const mode = ['fullscreen', 'maximized', 'windowed'].includes(change.mode)
+    ? change.mode
+    : undefined;
+  const width = Number(change.width),
+    height = Number(change.height);
+  return applyWindow(window, {
+    mode,
+    ...(Number.isFinite(width) && Number.isFinite(height) ? { width, height } : {}),
+  });
+});
+
 function open(page = '/') {
   const origin = LOCAL ? localOrigin : ORIGIN;
+  windowState ??= readWindowState();
+  const game = !page.startsWith('/editor');
   const window = new BrowserWindow({
-    width: 1280,
-    height: 800,
+    width: game ? windowState.width : 1280,
+    height: game ? windowState.height : 800,
+    useContentSize: game,
+    fullscreen: game && windowState.mode === 'fullscreen',
     minWidth: 360,
     minHeight: 560,
     backgroundColor: '#101820',
     title: page.startsWith('/editor') ? '아폴로 · 스테이지 제작소' : '아폴로',
     icon: path.join(here, 'icon.png'),
     autoHideMenuBar: true,
-    webPreferences: { contextIsolation: true, sandbox: true, spellcheck: false },
+    webPreferences: {
+      contextIsolation: true,
+      sandbox: true,
+      spellcheck: false,
+      preload: path.join(here, 'preload.cjs'),
+    },
   });
+  if (game && windowState.mode === 'maximized') window.maximize();
+  // A window resized or toggled by hand (F11, the edges, the menu) is remembered too.
+  if (game) {
+    const remember = () => {
+      if (window.isDestroyed()) return;
+      windowState.mode = window.isFullScreen()
+        ? 'fullscreen'
+        : window.isMaximized()
+          ? 'maximized'
+          : 'windowed';
+      if (windowState.mode === 'windowed') {
+        const [w, h] = window.getContentSize();
+        windowState.width = w;
+        windowState.height = h;
+      }
+      saveWindowState();
+    };
+    for (const name of [
+      'resized',
+      'maximize',
+      'unmaximize',
+      'enter-full-screen',
+      'leave-full-screen',
+    ])
+      window.on(name, remember);
+  }
   window.loadURL(origin + page);
   // Other sites open in the normal browser; the app never navigates away from itself.
   window.webContents.setWindowOpenHandler(({ url }) => {

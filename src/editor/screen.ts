@@ -1780,7 +1780,7 @@ export function editorScreen(app: App): Screen {
     },
     { signal },
   );
-  stageGenerator(
+  const generator = stageGenerator(
     app.root,
     signal,
     (stage) => {
@@ -1820,6 +1820,8 @@ export function editorScreen(app: App): Screen {
       if (keys.has('KeyW')) camera.y += (dt * 260) / camera.zoom;
       if (keys.has('KeyS') && !keys.has('ControlLeft')) camera.y -= (dt * 260) / camera.zoom;
       const playbackRun = search.frame(dt);
+      // Keep the editor's last image while its modal is in front; leave CPU for generation.
+      if (generator.open) return;
       const foreground = new Set(playbackRun ? [] : model.selection);
       // A supported rocket and its pad remain one visible attachment while its body moves.
       if (model.stage.launchBodyId && model.stage.bodies.some((b) => foreground.has(b.id)))

@@ -372,4 +372,9 @@ export function stageGenerator(
     },
     { once: true },
   );
+  return {
+    get open() {
+      return dialog.open;
+    },
+  };
 }

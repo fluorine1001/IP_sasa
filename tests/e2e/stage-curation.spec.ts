@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import { generateCandidates } from '../../src/editor/generator/generate';
+import type { Candidate } from '../../src/editor/generator/protocol';
 import {
   reviewCandidate,
   poolPackage,
@@ -104,19 +104,25 @@ test('가져온 후보는 현재 환경으로 다시 검사하고 잘못된 JSON
   page,
 }) => {
   test.setTimeout(120000);
-  let candidates;
-  for (const r of generateCandidates({
-    kind: 'mixed',
-    count: 2,
-    seed: 31415,
-    margin: 'wide',
-    difficulty: 'easy',
-    planetCount: 1,
-  }))
-    candidates = r.candidates;
-  const bundle = poolPackage(candidates!.map(reviewCandidate));
   await page.goto('/editor.html');
   await page.locator('#search-auto').uncheck();
+  // The generator's authoring catalog uses Vite's import.meta.glob; load it in the browser.
+  const candidates = await page.evaluate(async () => {
+    const generatorPath = '/src/editor/generator/generate.ts';
+    const { generateCandidates } = await import(generatorPath);
+    let result: Candidate[] = [];
+    for (const r of generateCandidates({
+      kind: 'mixed',
+      count: 2,
+      seed: 31415,
+      margin: 'wide',
+      difficulty: 'easy',
+      planetCount: 1,
+    }))
+      result = r.candidates;
+    return result;
+  });
+  const bundle = poolPackage(candidates.map(reviewCandidate));
   const before = await page.evaluate(() => localStorage.getItem('orbit-editor-draft-v2'));
   await page.getByRole('button', { name: '맵 자동 생성', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: '맵 자동 생성', exact: true });

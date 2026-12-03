@@ -123,6 +123,8 @@ export function playScreen(app: App, args: PlayArgs, session?: FlightSession): S
   const missedGoals = new Set<string>();
   const flightClock = new FrameClock();
   let fastUntil = 0;
+  /** This frame is an empty stretch played at 8× (coastingNow). */
+  let coasting = false;
   let compareIndex = -1,
     replayTime = 0;
   let replayIndex = -1,
@@ -1869,7 +1871,7 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight with-label')}
       ended && run
         ? `비행 종료 · T+ ${run.time.toFixed(1)}초`
         : run
-          ? `${run.probe ? '시험 ' : ''}T+ ${run.time.toFixed(1)}초${paused ? ' · 정지' : run.time < fastUntil ? ' · 빨리 감기' : ''}`
+          ? `${run.probe ? '시험 ' : ''}T+ ${run.time.toFixed(1)}초${paused ? ' · 정지' : run.time < fastUntil || coasting ? ' · 빨리 감기' : ''}`
           : '발사 전';
     (el('fuel') as HTMLMeterElement).value = Math.max(
       0,
@@ -2049,6 +2051,25 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight with-label')}
     args.onReturn ? args.onReturn() : app.go('stages');
   }
   /**
+   * An empty stretch of the flight (user, 2026-12-03: long waits made each try costly): no
+   * engine burning, no turn under way, no clocked chip within the next second and a half,
+   * and well clear of the ground. A chip waiting for a moment still acts exactly when the
+   * moment comes (the flight is stepped as at 1×; only the playback is faster), and the
+   * burn it starts brings the speed back. Off in the settings; never in a lesson.
+   */
+  function coastingNow() {
+    if (!run || !app.settings.coastFast || training) return false;
+    const r = run;
+    if ((r.rocket?.throttle ?? 0) > 0 || r.turning?.length) return false;
+    const soon = r.time + 1.5;
+    const due = (id: string, time: number, at?: string) =>
+      !at && !r.applied.has(id) && time >= r.time - 1e-6 && time <= soon;
+    if ((r.plan.engineCommands ?? []).some((c) => due(c.id, c.time, c.at))) return false;
+    if (r.plan.impulses.some((m) => due(m.id, m.time, m.at))) return false;
+    const high = altitude(stage, r);
+    return !high || high.height > 0.3;
+  }
+  /**
    * The rest of this flight, flown at once. Still the real flight (same steps, same
    * record, counted as an attempt); only the waiting is skipped, so trying again costs
    * seconds instead of a minute. Watch it back in the replay.
@@ -2069,6 +2090,16 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight with-label')}
     ended = true;
     trials.push(recordTrial(run, trials.length + 1));
     saveSession();
+    // The flight's moments (apsides, closest passes, the launch burn's end) are where a chip
+    // can be put: they light up once, after each flight, with no words (plan v2, 2026-12-03:
+    // a player finds "put it on a moment" by seeing the moments, not by being told).
+    if (!app.settings.reducedMotion) {
+      const marks = el('timeline-moments');
+      marks.classList.remove('fresh');
+      void marks.offsetWidth;
+      marks.classList.add('fresh');
+      setTimeout(() => marks.classList.remove('fresh'), 2600);
+    }
     lesson?.record('observe');
     if (trials.length >= 2) lesson?.record('two-trials');
     history = trials.at(-1)!.trail;
@@ -2124,6 +2155,18 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight with-label')}
     el('result-edit').onclick = () => {
       el('result').hidden = true;
       if (replayIndex >= 0) leaveReplay();
+      // Back where the last change was made (plan v2, 2026-12-03): the chip that differs
+      // between the last two flights opens, ready for the next adjustment.
+      const [a, b] = trials.slice(-2).map((t) => t.scheduledPlan);
+      if (!run && a && b) {
+        const before = new Map(
+          [...(a.engineCommands ?? []), ...a.impulses].map((c) => [c.id, JSON.stringify(c)]),
+        );
+        const changed = [...(b.engineCommands ?? []), ...b.impulses].find(
+          (c) => before.get(c.id) !== JSON.stringify(c),
+        );
+        if (changed) requestAnimationFrame(() => timeline.openItem(changed.id));
+      }
     };
     const fix = app.root.querySelector<HTMLButtonElement>('#result-fix');
     if (fix)
@@ -2491,7 +2534,9 @@ ${controlButton('abort', 'stop', '비행 종료', 'stop-flight with-label')}
         replayView = replayAt(trial.frames, replayCursor, trial.flightPlan, segmentLength(stage));
       } else if (run?.status === 'running' && !paused && !document.hidden) {
         const accelerating = run.time < fastUntil;
-        const step = Math.min(dt, 0.05) * speed * playbackTempo * (accelerating ? 4 : 1);
+        coasting = !accelerating && coastingNow();
+        const step =
+          Math.min(dt, 0.05) * speed * playbackTempo * (accelerating ? 4 : coasting ? 8 : 1);
         flightClock.advance(step, WORLD_STEP, (quantum) => {
           if (!run || run.status !== 'running') return false;
           const cueCount = run.evidence.cues.length;

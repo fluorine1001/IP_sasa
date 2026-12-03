@@ -64,6 +64,8 @@ const settings: Settings = {
   // The coordinate grid gives "u" a size on screen; on unless turned off.
   grid: saved.grid !== false,
   trails: saved.trails !== false,
+  // Empty stretches of a flight go by fast unless turned off (plan v2, 2026-12-03).
+  coastFast: saved.coastFast !== false,
   reducedMotion: saved.reducedMotion === true,
   muted: saved.muted === true,
   muteUnfocused: saved.muteUnfocused !== false,

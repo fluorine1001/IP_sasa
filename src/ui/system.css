@@ -542,6 +542,40 @@
     font-size: var(--fs-1);
     color: var(--n-100);
   }
+  /* Where the nose points on the map after a turn (planner.ts mapCompass): small, quiet. */
+  .map-compass {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 4px;
+    justify-content: center;
+  }
+  .map-compass svg {
+    width: 44px;
+    height: 44px;
+  }
+  .map-compass circle {
+    fill: var(--n-900);
+    stroke: var(--n-700);
+    stroke-width: 1.5;
+  }
+  .map-compass path {
+    stroke: var(--n-500);
+    stroke-width: 1.5;
+    fill: none;
+  }
+  .map-compass .nose {
+    fill: var(--teal-400);
+    stroke: none;
+  }
+  .map-compass .tail {
+    stroke: var(--teal-400);
+    stroke-width: 2.5;
+  }
+  .map-compass figcaption {
+    font-size: var(--fs-1);
+    color: var(--t-dim, var(--n-200));
+  }
   /* Direction dial (dial.ts): point at the direction; linked to a range input. */
   .dir-dial {
     display: flex;

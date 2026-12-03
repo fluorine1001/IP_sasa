@@ -21,6 +21,7 @@ const settings = readSaved<Settings>('orbit-settings-v1', {
   uiVolume: 0.6,
   ambienceVolume: 0.5,
   orbitTool: true,
+  coastFast: true,
   uiScale: 1,
   grid: true,
   trails: true,

@@ -639,6 +639,20 @@
   body.game-ui .flight-deck #flight-timeline .moment.estimate {
     border-left-style: dashed;
   }
+  /* After a flight its moments light up once (screen.ts finish). */
+  body.game-ui .flight-deck #flight-timeline .timeline-moments.fresh .moment {
+    animation: moment-fresh 0.8s ease-out 3;
+  }
+  @keyframes moment-fresh {
+    0% {
+      border-left-width: 4px;
+      filter: brightness(1.8);
+    }
+    100% {
+      border-left-width: 1.5px;
+      filter: none;
+    }
+  }
   body.game-ui .flight-deck #flight-timeline .moment span {
     position: absolute;
     top: 0;

@@ -26,6 +26,8 @@ export type Settings = {
   effects: 'high' | 'low';
   /** Hold-to-repeat speed of the −/+ buttons, 0.5..2. */
   repeatSpeed: number;
+  /** Fly empty stretches (engine off, nothing due soon, well off the ground) at 8×. */
+  coastFast: boolean;
 };
 export type PlayArgs = {
   stage: Stage;

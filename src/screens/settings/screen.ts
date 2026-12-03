@@ -216,6 +216,11 @@ export function settingsScreen(app: App, embed?: { host: HTMLElement; back: () =
           ) +
           row('임무를 열 때 브리핑 보기', check('briefingAuto', briefing())) +
           row(
+            '빈 구간 빨리 감기',
+            check('coastFast', s.coastFast),
+            '엔진이 꺼져 있고 곧 할 일이 없으면 8배로 지나갑니다',
+          ) +
+          row(
             '궤도 계산기',
             check('orbitTool', s.orbitTool),
             '한 천체만 따진 궤도를 지도에 그립니다',
@@ -380,6 +385,7 @@ export function settingsScreen(app: App, embed?: { host: HTMLElement; back: () =
         case 'trails':
         case 'reducedMotion':
         case 'orbitTool':
+        case 'coastFast':
         case 'muted':
         case 'muteUnfocused':
           s[input.id] = input.checked;

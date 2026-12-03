@@ -13,6 +13,7 @@ import { surfaceLaunch } from '../../world/launch';
 import { heading, plannedSeparationPart } from '../../world/program';
 import { attitudeRate } from '../../world/rocket';
 import { length, scale } from '../../physics/vector';
+import { bodyPosition } from '../../world/celestial';
 import type { Stage, RoutePlan } from '../../world/types';
 import type { ProgramEvent } from '../../world/program';
 import type { TimelineState } from './timeline';
@@ -369,6 +370,46 @@ export function timelinePlanner(
       '</small>'
     );
   }
+  /**
+   * Where the nose points on the map after this turn (plan v2, 2026-12-03: "a turn is from
+   * where the nose points, and the nose then stays put" was a rule players had to guess).
+   * The craft starts facing straight up from the body it stands on; each earlier turn of the
+   * craft adds its angle. A fact of the plan, not a path: nothing is flown to draw it.
+   */
+  function mapCompass(id: string) {
+    const p = get().plan;
+    const own = (p.engineCommands ?? [])
+      .map((x, i) => ({ id: x.id, time: x.time, rotate: x.rotate, actor: x.actorId, i }))
+      .filter((x) => x.rotate !== undefined && x.actor === 'craft');
+    const pushes = p.impulses.map((m, i) => ({
+      id: m.id,
+      time: m.time,
+      rotate: m.rotate,
+      actor: 'craft',
+      i: 1000 + i,
+    }));
+    const order = [...own, ...pushes.filter((m) => m.rotate !== undefined)].sort(
+      (a, b) => a.time - b.time || a.i - b.i,
+    );
+    const at = order.findIndex((x) => x.id === id);
+    if (at < 0) return '';
+    const body = stage.bodies
+      .filter((b) => b.mu > 0 && b.kind !== 'barycenter')
+      .map((b) => ({ b, at: bodyPosition(stage, b, 0) }))
+      .sort(
+        (u, v) =>
+          length({ x: stage.spawn.position.x - u.at.x, y: stage.spawn.position.y - u.at.y }) -
+          u.b.radius -
+          (length({ x: stage.spawn.position.x - v.at.x, y: stage.spawn.position.y - v.at.y }) -
+            v.b.radius),
+      )[0];
+    if (!body) return '';
+    const up = Math.atan2(stage.spawn.position.y - body.at.y, stage.spawn.position.x - body.at.x);
+    const deg =
+      (up * 180) / Math.PI + order.slice(0, at + 1).reduce((sum, x) => sum + (x.rotate ?? 0), 0);
+    // Screen y grows down; map angles turn counter-clockwise from +x.
+    return `<figure class="map-compass" aria-label="지도에서 기수 방향 ${Math.round(((deg % 360) + 360) % 360)}°"><svg viewBox="-24 -24 48 48" aria-hidden="true"><circle r="21"/><path d="M0 -21V-16M21 0H16M0 21V16M-21 0H-16"/><g transform="rotate(${(90 - deg).toFixed(1)})"><path class="nose" d="M0 -17L5 -6H-5Z"/><path class="tail" d="M0 -6V14"/></g></svg><figcaption>지도에서</figcaption></figure>`;
+  }
   // While a slider, dial or fine-step button in the card is held, the card stays exactly
   // where it is (top-anchored, so text that grows below cannot push the control away from
   // the pointer); it settles to its chip again on release.
@@ -681,6 +722,7 @@ export function timelinePlanner(
       if (fromNose !== undefined)
         fields +=
           dial('rotate', fromNose, { base: 'up', ref: '지금 기수' }, '지금 방향에서 회전') +
+          mapCompass(id) +
           `<label class="dv-field dial-linked">${impulse ? '기수에서 돌린 각' : '회전'}<output>${tiltText(fromNose)}</output><input type="range" data-edit="rotate" min="-180" max="180" step="0.5" data-nudge="0.5" value="${fromNose}" aria-label="지금 방향에서 회전"><span class="range-ends">시계 180°<span>반시계 180°</span></span></label>`;
       if (relative?.frame === 'match')
         fields +=
@@ -920,6 +962,11 @@ export function timelinePlanner(
         if (target) target.altitude = Math.max(target.at === 'near' ? 0.01 : 0, round2(value));
       }
       action?.(key === 'time' ? 'move' : 'edit');
+      // The map compass follows the turn being set (and a moved turn's order).
+      if ((key === 'rotate' || key === 'time') && selected) {
+        const old = popup.querySelector('.map-compass');
+        if (old) old.outerHTML = mapCompass(selected) || '';
+      }
       // A typed value and its slider show the same number.
       popup.querySelectorAll<HTMLInputElement>(`[data-edit="${key}"]`).forEach((other) => {
         if (other !== input)

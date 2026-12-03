@@ -301,9 +301,9 @@
     }
   }
   /*
-   * Calm reading order (user, 2026-12-01: the list of every step was too dense): one step,
-   * large, with room around it; a row of dots for where the lesson is; the next step as one
-   * quiet line; the full list only on request, one step per line.
+   * Calm reading order (user, 2026-12-01/03: the list of every step was too dense, and
+   * more guidance did not make it easier): one step, large, with room around it; one count
+   * in the header; the full list only on request.
    */
   #training-panel #training-details > summary {
     display: none;
@@ -338,24 +338,6 @@
   #training-panel .training-content {
     padding: 14px 18px 16px;
   }
-  #training-dots {
-    display: flex;
-    gap: 6px;
-    margin: 0 0 12px;
-  }
-  #training-dots i {
-    flex: 1;
-    max-width: 28px;
-    height: 4px;
-    border-radius: 2px;
-    background: var(--n-500, #565b63);
-  }
-  #training-dots i.complete {
-    background: var(--green-400, #7fc47f);
-  }
-  #training-dots i.current {
-    background: var(--amber, #f4cf84);
-  }
   /* Which part of the lesson this step is in: a small amber line above the step. */
   #training-panel #training-current .training-part {
     display: block;
@@ -372,17 +354,39 @@
     margin: 8px 0 0;
     line-height: 1.6;
   }
-  #training-upnext {
-    margin: 12px 0 0;
-    font-size: var(--fs-1);
-    color: var(--n-200);
-    opacity: 0.8;
+  #training-panel .training-actions {
+    margin: 10px 0 0;
   }
-  #training-upnext:empty {
+  #training-panel .training-actions:has(#training-finish[hidden]) {
     display: none;
   }
-  #training-panel .training-actions {
-    margin: 14px 0 0;
+  body.game-ui #training-panel #training-handle .training-locate {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 26px;
+    min-height: 0;
+    margin-left: 8px;
+    padding: 0;
+    border: 1px solid var(--n-500, #565b63);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--n-200);
+    box-shadow: none;
+    cursor: pointer;
+  }
+  body.game-ui #training-panel #training-handle .training-locate:hover {
+    color: var(--ink, #fff);
+    border-color: var(--n-300, #8a9099);
+  }
+  body.game-ui #training-panel #training-handle .training-locate svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
   }
   .training-all {
     margin-top: 12px;

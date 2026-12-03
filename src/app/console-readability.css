@@ -199,11 +199,14 @@
     color: var(--text-dim);
     white-space: nowrap;
   }
+  /* The body a reading is taken against: quiet, beside the name (user, 2026-12-03). */
   .game-ui .telemetry-label small {
     overflow: hidden;
     text-overflow: ellipsis;
     font-size: var(--fs-xs);
-    color: var(--amber);
+    font-weight: 600;
+    color: var(--text-dim);
+    opacity: 0.8;
   }
   .game-ui .telemetry-value {
     display: block;

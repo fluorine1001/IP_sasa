@@ -21,21 +21,6 @@ export function lessonOrder(stages: Stage[]) {
   );
 }
 
-/** The parts of a lesson ("1부 · 계획 다루기" …) with their step counts, for its card. */
-function partsList(stage: Stage) {
-  const counts = new Map<string, number>();
-  for (const step of stage.tutorial?.steps ?? [])
-    if (step.part) counts.set(step.part, (counts.get(step.part) ?? 0) + 1);
-  return counts.size
-    ? `<ol class="tutorial-parts">${[...counts]
-        .map(([part, n]) => {
-          const [no, name] = part.split(' · ');
-          return `<li><b>${escape(name ?? part)}</b><span>${escape(no)} · ${n}단계</span></li>`;
-        })
-        .join('')}</ol>`
-    : '';
-}
-
 /**
  * The training course: two lessons that between them cover every control (user, 2026-12-01:
  * at most two tutorial stages), each told in parts. Every lesson is open (a player may come back for one control), the next unfinished one is
@@ -74,8 +59,7 @@ export function tutorialsScreen(app: App): Screen {
       .map((stage, i) => {
         const isDone = completed.has(stage.id),
           isNext = i === nextIndex;
-        const steps = stage.tutorial?.steps.length ?? 0;
-        return `<li><button class="tutorial-card ${isDone ? 'done' : ''} ${isNext ? 'next' : ''}" data-lesson="${i}" data-stage="${stage.id}"><span class="tutorial-top"><span class="tutorial-number">훈련 ${stage.tutorial?.lesson ?? i + 1}</span>${isDone || isNext ? `<span class="tutorial-status">${isDone ? '수료' : '다음 훈련'}</span>` : ''}</span><strong>${escape(stage.title)}</strong><span class="tutorial-objective">${escape(stage.tutorial?.summary ?? stage.description).replaceAll(' · ', '\u00a0· ')}</span><span class="cs-sub">${steps}단계</span>${partsList(stage)}<span class="tutorial-go">${isDone ? '다시 하기' : '시작'}</span></button></li>`;
+        return `<li><button class="tutorial-card ${isDone ? 'done' : ''} ${isNext ? 'next' : ''}" data-lesson="${i}" data-stage="${stage.id}"><span class="tutorial-top"><span class="tutorial-number">훈련 ${stage.tutorial?.lesson ?? i + 1}</span>${isDone || isNext ? `<span class="tutorial-status">${isDone ? '수료' : '다음 훈련'}</span>` : ''}</span><strong>${escape(stage.title)}</strong><span class="tutorial-objective">${escape(stage.tutorial?.summary ?? stage.description).replaceAll(' · ', '\u00a0· ')}</span><span class="tutorial-go">${isDone ? '다시 하기' : '시작'}</span></button></li>`;
       })
       .join('')}</ol></div></main>`;
     controls(app.root, { back: () => app.go('title') }, abort.signal);

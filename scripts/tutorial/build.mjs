@@ -21,8 +21,8 @@ const lessons = [];
     thrust: 0.3,
     exhaustSpeed: 1.0,
   });
-  const A = '1부 · 계획',
-    B = '2부 · 비행';
+  const A = '계획',
+    B = '비행';
   lessons.push(
     lesson({
       key: 'rocket-flight',
@@ -31,7 +31,7 @@ const lessons = [];
       title: '로켓 비행',
       description: '로켓을 높이 띠까지 올려 그 안에서 2초 머무르게 하세요.',
       objective:
-        '로켓은 시간선에 예약한 대로만 납니다. 칩을 누르면 카드에서 값을 바꾸거나 지웁니다. 엔진은 기수가 향한 쪽으로 밀고, 발사한 뒤에는 계획을 바꿀 수 없습니다.',
+        '로켓은 시간선의 칩대로만 납니다. 엔진은 기수 쪽으로 밀고, 발사 뒤에는 계획을 바꿀 수 없습니다.',
       briefing: '발사만으로는 띠에 못 미칩니다. 하늘에서 엔진을 한 번 더 켰다가 알맞을 때 끄세요.',
       bodies: [p],
       goals: [
@@ -74,7 +74,7 @@ const lessons = [];
           part: A,
           id: 'goals',
           label: '성공 조건 확인하기',
-          detail: "왼쪽 위 '브리핑 · 성공 조건'을 누르면 무엇을 해야 성공인지 나옵니다.",
+          detail: "'브리핑 · 성공 조건'에서 할 일을 확인하세요.",
           target: '#goal-details',
           check: { action: 'goals' },
         },
@@ -83,7 +83,7 @@ const lessons = [];
           id: 'remove',
           label: '회전 칩 지우기',
           detail:
-            "계획은 시간선 위의 칩입니다. 칩을 누르면 카드가 열립니다. 이 '회전' 칩은 기수를 180° 돌려 행성 쪽으로 향하게 합니다(원판 위쪽이 그 순간의 기수). 엔진은 기수 쪽으로 미니, 카드에서 지우세요.",
+            '이 칩은 기수를 행성 쪽으로 돌립니다. 엔진은 기수 쪽으로 밀어서 이대로는 내려갑니다. 칩을 눌러 카드에서 지우세요.',
           target: '.timeline-event.turn',
           check: { plan: 'removed-start' },
         },
@@ -91,8 +91,7 @@ const lessons = [];
           part: A,
           id: 'ignite',
           label: '출력 예약하기',
-          detail:
-            "시간선의 빈 곳을 눌러 시각을 고르고 아래 줄의 '출력'을 누르세요. 그 시각에 엔진이 켜집니다.",
+          detail: "시간선 빈 곳을 눌러 시각을 고르고 '출력'을 누르세요.",
           target: '[data-tool="ignite"]',
           check: { plan: 'ignite' },
         },
@@ -100,8 +99,7 @@ const lessons = [];
           part: A,
           id: 'stop',
           label: '끄기 예약하기',
-          detail:
-            "출력 뒤쪽 시각을 고르고 '끄기'를 누르세요. 끄지 않으면 연료가 바닥날 때까지 탑니다. 칩은 끌어서 옮길 수 있습니다.",
+          detail: "출력보다 뒤 시각을 고르고 '끄기'를 누르세요. 칩은 끌어서 옮길 수 있습니다.",
           target: '[data-tool="stop"]',
           check: { plan: 'stop' },
         },
@@ -109,8 +107,7 @@ const lessons = [];
           part: B,
           id: 'launch',
           label: '발사하기',
-          detail:
-            "'발사'를 누르면 예약이 순서대로 실행됩니다. 발사한 뒤에는 계획을 바꿀 수 없습니다.",
+          detail: '발사 뒤에는 계획을 바꿀 수 없습니다.',
           target: '#launch',
           check: { action: 'launch' },
         },
@@ -118,7 +115,7 @@ const lessons = [];
           part: B,
           id: 'win',
           label: '띠 안에서 2초 머무르기',
-          detail: "못 미치면 더 오래 켜고, 지나치면 일찍 끄세요. 고친 뒤 '다시 발사'(R)합니다.",
+          detail: '못 미치면 더 늦게, 지나치면 더 일찍 끄고 다시 발사(R)하세요.',
           target: '#world',
           check: { won: true },
         },
@@ -131,8 +128,8 @@ const lessons = [];
 {
   const p = planet('r2-planet', '훈련 행성', 0.6, 0.08, '#65978b');
   const beaconId = uid('r2-beacon');
-  const A = '1부 · 엔진 없는 기체',
-    B = '2부 · 기록으로 고치기';
+  const A = '엔진 없는 기체',
+    B = '기록으로 고치기';
   const plan = (hold, rotate) => ({
     launch: { x: 0.4 * Math.cos(Math.PI / 4), y: 0.4 * Math.sin(Math.PI / 4) },
     ...(hold === undefined
@@ -160,7 +157,7 @@ const lessons = [];
       description:
         '행성을 도는 표지가 알맞은 곳에 올 때 발사하고, 가까워지면 표지와 속도를 맞춰 곁에 머무르세요. 빗나가면 기록을 보고 한 가지만 고칩니다.',
       objective:
-        '엔진 없는 냉가스 기체는 짧은 추진으로 속도를 바꿉니다. 비행은 기록으로 남습니다. 다시보기로 살피고 한 가지씩 바꾸면 무엇이 결과를 바꿨는지 분명해집니다.',
+        '냉가스 기체는 짧게 뿜어 속도를 바꿉니다. 기록에서 다시 보고, 한 번에 하나씩 고치세요.',
       briefing:
         '표지는 계속 행성을 돕니다. 지금 바로 발사하면 엇갈립니다. 표지가 얼마나 앞서 있을 때 떠나야 만나는지는 한 번 날려 보고 기록에서 찾으세요.',
       bodies: [p],
@@ -209,7 +206,7 @@ const lessons = [];
           id: 'push-dial',
           label: '추진 방향 돌리기',
           detail:
-            "이 기체는 엔진 없이 냉가스를 짧게 뿜어 속도를 바꿉니다. '추진' 칩을 눌러 원판을 돌리세요. 위쪽이 기수이고, 아직 뿜지 않은 기체는 행성 바깥쪽을 향합니다. 표지가 도는 쪽으로 뿜게 하세요.",
+            "엔진 대신 냉가스를 짧게 뿜는 기체입니다. '추진' 칩의 원판을 돌려 표지가 도는 쪽으로 뿜게 하세요.",
           target: '.timeline-event.push',
           check: { plan: 'push-aimed' },
         },
@@ -217,7 +214,7 @@ const lessons = [];
           part: A,
           id: 'launch',
           label: '발사하기',
-          detail: '발사 칩은 표지가 정한 각도만큼 앞설 때까지 기다렸다가 떠납니다.',
+          detail: '발사 칩은 표지가 정한 각도만큼 앞설 때 떠납니다.',
           target: '#launch',
           check: { action: 'launch' },
         },
@@ -225,8 +222,7 @@ const lessons = [];
           part: B,
           id: 'replay',
           label: '기록에서 다시보기',
-          detail:
-            "비행이 끝나면('비행 종료'로 끝내도 됩니다) '기록'을 열고 재생을 누르세요. 시간선을 끌어 표지와 어떻게 엇갈렸는지 찾습니다.",
+          detail: "비행이 끝나면 '기록'을 열고 재생하세요. 표지와 어디서 엇갈렸는지 찾습니다.",
           target: '[data-trial-replay] || #notes || #abort',
           check: { action: 'replay' },
         },
@@ -234,8 +230,7 @@ const lessons = [];
           part: B,
           id: 'change',
           label: '하나만 바꿔 다시 발사',
-          detail:
-            '계획에서 한 가지만 바꾸고 발사하세요. 떠나는 때가 문제였다면 발사 칩의 목표 각도를, 뿜는 쪽이 문제였다면 추진 원판을 고칩니다. 하나씩 바꿔야 무엇이 결과를 바꿨는지 알 수 있습니다.',
+          detail: '떠나는 때가 문제면 발사 칩의 각도를, 뿜는 쪽이 문제면 추진 원판을 고칩니다.',
           target: '.timeline-event.fixed || #launch',
           check: { action: 'single-change' },
         },
@@ -243,7 +238,7 @@ const lessons = [];
           part: B,
           id: 'win',
           label: '표지 곁에서 속도 맞춰 머무르기',
-          detail: '다시보기로 살피고 한 가지씩 고치기를 되풀이하세요.',
+          detail: '살피고, 하나 고치고, 다시 발사하세요.',
           target: '#world',
           check: { won: true },
         },

@@ -25,26 +25,27 @@ const edit = (page: Page, key: string, value: number) =>
       e.dispatchEvent(new Event('change', { bubbles: true }));
     }, value);
 
-test('튜토리얼은 본편과 다른 훈련 2개를 부 나눔과 함께 보여 주고 다음 훈련을 표시한다', async ({
+test('튜토리얼은 본편과 다른 훈련 2개를 간결하게 보여 주고 다음 훈련을 표시한다', async ({
   page,
 }) => {
   await page.goto('/');
   await page.getByRole('button', { name: '튜토리얼', exact: true }).click();
   await expect(page.getByRole('heading', { name: '튜토리얼', exact: true })).toBeVisible();
   await expect(page.locator('.tutorial-card')).toHaveCount(2);
-  await expect(page.locator('.tutorial-card').first().locator('.tutorial-parts li')).toHaveCount(2);
-  await expect(page.locator('.tutorial-card').nth(1).locator('.tutorial-parts li')).toHaveCount(2);
+  // A card is the lesson's name and what it covers: no step counts or part lists.
+  await expect(page.locator('.tutorial-card .tutorial-parts')).toHaveCount(0);
   await expect(page.locator('.tutorial-card.next')).toHaveCount(1);
   await expect(page.locator('.tutorial-card').first()).toHaveClass(/next/);
   await expect(page.locator('#continue')).toHaveCount(0);
   await page.locator('.tutorial-card.next').click();
   await expect(page.locator('#training-panel')).toContainText('훈련 1');
   await expect(current(page)).toHaveText('성공 조건 확인하기');
-  await expect(page.locator('#training-current .training-part')).toHaveText('1부 · 계획 · 1/4');
+  await expect(page.locator('#training-current .training-part')).toHaveText('계획');
   await expect(page.locator('#training-progress')).toHaveText(
     '1 / ' + lessons[0].tutorial.steps.length,
   );
-  await expect(page.locator('#training-dots i')).toHaveCount(4);
+  // One count only: no dots, no preview of the next step.
+  await expect(page.locator('#training-dots, #training-upnext')).toHaveCount(0);
 });
 
 test('훈련 안내: 장이 바뀔 때만 화면을 어둡게 하고, 그 사이에는 조작에 후광과 화살표만 둔다', async ({

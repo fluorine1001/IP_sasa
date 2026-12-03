@@ -5,7 +5,7 @@ import { length, sub } from '../../physics/vector';
 import { conicOf } from '../../world/conic';
 import { rocketMass } from '../../world/rocket';
 import { meter, orbitFigure } from '../../ui/figures';
-import { speedSense, shareText, radiiText, type SpeedSense } from '../../world/speed-sense';
+import { speedSense, shareText, type SpeedSense } from '../../world/speed-sense';
 
 /** Height above the nearest solid surface right now: an observation, never a forecast. */
 export function altitude(stage: Stage, run: Run) {
@@ -34,8 +34,7 @@ export function speedScale(sense: SpeedSense) {
     `<b class="mark" style="left:${at(sense.circle).toFixed(1)}%"></b>` +
     `<b class="mark leave" style="left:${at(sense.escape).toFixed(1)}%"></b></div>` +
     `<span class="mark-label" style="left:${at(sense.circle).toFixed(1)}%">원궤도</span>` +
-    `<span class="mark-label leave" style="left:${at(sense.escape).toFixed(1)}%">탈출</span></div>` +
-    `<span class="speed-share">${escape(shareText(sense))}</span>`
+    `<span class="mark-label leave" style="left:${at(sense.escape).toFixed(1)}%">탈출</span></div>`
   );
 }
 
@@ -47,15 +46,13 @@ export function telemetryHtml(stage: Stage, run: Run) {
   const speed = sense?.speed ?? length(run.velocity);
   return (
     // Slow goals (e.g. 0.006 u/s station keeping) need a third decimal to be readable.
-    `<div class="telemetry-tile speed-tile"><span class="telemetry-label">속력${sense ? `<small> · ${escape(sense.bodyName)} 기준</small>` : ''}</span><b class="telemetry-value">${speed.toFixed(speed < 1 ? 3 : 2)}<small>u/s</small></b>${sense ? speedScale(sense) : ''}</div>` +
+    `<div class="telemetry-tile speed-tile"><span class="telemetry-label">속력${sense ? `<small>· ${escape(sense.bodyName)}</small>` : ''}</span><b class="telemetry-value">${speed.toFixed(speed < 1 ? 3 : 2)}<small>u/s</small></b>${sense ? speedScale(sense) : ''}</div>` +
     (high
       ? tile(
           '고도',
           Math.max(0, high.height).toFixed(high.height < 10 ? 2 : 1),
           'u',
-          ' · ' +
-            escape(high.name) +
-            (sense && sense.bodyName === high.name ? ' · ' + radiiText(sense) : ''),
+          '· ' + escape(high.name),
         )
       : '') +
     (run.rocket ? tile('엔진 출력', String(Math.round((run.rocket.throttle ?? 0) * 100)), '%') : '')
@@ -143,23 +140,18 @@ export function telemetryIdle(powered: boolean, stage?: Stage) {
   const pad = stage
     ? altitude(stage, { position: stage.spawn.position, time: 0 } as Run)
     : undefined;
-  // A mission that starts in flight (no launch pad) reads "출발 위치" instead.
-  const where = stage?.launchBodyId ? '발사대' : '출발 위치';
   const scale = sense
-    ? speedScale(sense).replace(
-        /<span class="speed-share">[^<]*<\/span>$/,
-        `<span class="speed-share">${where} · 원궤도 ${sense.circle.toFixed(3)} u/s</span>`,
-      )
-    : '<div class="speed-scale"><div class="track"></div></div><span class="speed-share">발사 뒤 표시</span>';
+    ? speedScale(sense)
+    : '<div class="speed-scale"><div class="track"></div></div>';
   return (
-    `<div class="telemetry-tile speed-tile idle"><span class="telemetry-label">속력${sense ? `<small> · ${escape(sense.bodyName)} 기준</small>` : ''}</span><b class="telemetry-value">${sense ? sense.speed.toFixed(3) : '—'}<small>u/s</small></b>` +
+    `<div class="telemetry-tile speed-tile idle"><span class="telemetry-label">속력${sense ? `<small>· ${escape(sense.bodyName)}</small>` : ''}</span><b class="telemetry-value">${sense ? sense.speed.toFixed(3) : '—'}<small>u/s</small></b>` +
     scale +
     '</div>' +
     tile(
       '고도',
       pad ? Math.max(0, pad.height).toFixed(2) : '—',
       'u',
-      pad ? ' · ' + escape(pad.name) + ' · ' + where : '',
+      pad ? '· ' + escape(pad.name) : '',
     ) +
     (powered ? tile('엔진 출력', '0', '%') : '')
   );

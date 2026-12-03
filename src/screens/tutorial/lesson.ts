@@ -28,7 +28,7 @@ export function tutorialLesson(
   const done = new Set<string>();
   let won = false;
   const panel = root.querySelector<HTMLElement>('#training-panel')!;
-  panel.innerHTML = `<header id="training-handle" title="끌어서 이동"><span class="training-title">훈련 ${stage.tutorial?.lesson ?? ''}<small>${escape(stage.title)}</small></span><span id="training-progress"></span></header><details id="training-details" open><summary>훈련 안내</summary><div class="training-content"><div id="training-dots" aria-hidden="true"></div><article id="training-current" aria-live="polite"></article><p id="training-upnext"></p><div class="training-actions"><button id="training-locate" aria-label="지금 할 조작 위치 보기" title="지금 할 조작 위치 보기">위치 보기</button><span id="training-finish" hidden>✓ 훈련 완료</span></div><details class="training-all"><summary>전체 단계 보기</summary><ol id="training-tasks" class="training-steps"></ol></details></div></details>`;
+  panel.innerHTML = `<header id="training-handle" title="끌어서 이동"><span class="training-title">훈련 ${stage.tutorial?.lesson ?? ''}<small>${escape(stage.title)}</small></span><span id="training-progress"></span></header><details id="training-details" open><summary>훈련 안내</summary><div class="training-content"><article id="training-current" aria-live="polite"></article><div class="training-actions"><span id="training-finish" hidden>✓ 훈련 완료</span></div><details class="training-all"><summary>전체 단계 보기</summary><ol id="training-tasks" class="training-steps"></ol></details></div></details>`;
   const spotlight = document.createElement('div');
   spotlight.id = 'training-spotlight';
   spotlight.setAttribute('aria-hidden', 'true');
@@ -180,21 +180,13 @@ export function tutorialLesson(
       last = key;
       root.querySelector('#training-progress')!.textContent =
         Math.min(done.size + (current ? 1 : 0), steps.length) + ' / ' + steps.length;
-      // A long lesson is told in parts: the current part's name and place in it, and dots
-      // for that part only, so the guide never shows a wall of steps at once.
+      // One count (the header's n / total) and the part's name: no second count, no dots,
+      // no preview of the next step (user, 2026-12-03: less to read, not more).
       const part = current?.part;
-      const inPart = part ? steps.filter((s) => s.part === part) : steps;
-      const partLine = part
-        ? `<span class="training-part">${escape(part)} · ${inPart.indexOf(current) + 1}/${inPart.length}</span>`
-        : '';
+      const partLine = part ? `<span class="training-part">${escape(part)}</span>` : '';
       root.querySelector('#training-current')!.innerHTML = current
         ? `${partLine}<b>${escape(current.label)}</b>${current.detail ? `<p>${escape(current.detail)}</p>` : ''}`
         : `<b>모든 단계를 마쳤습니다</b><p>${escape(stage.tutorial?.objective ?? '')}</p>`;
-      // Only the step after this one, so the path ahead is known without a wall of text.
-      const after = current
-        ? steps.slice(steps.indexOf(current) + 1).find((s) => !done.has(s.id))
-        : undefined;
-      root.querySelector('#training-upnext')!.textContent = after ? '다음 · ' + after.label : '';
       root.querySelector('#training-tasks')!.innerHTML = steps
         .map(
           (s, i) =>
@@ -202,12 +194,6 @@ export function tutorialLesson(
               ? `<li class="training-part-head" aria-hidden="true">${escape(s.part)}</li>`
               : '') +
             `<li data-training-step="${escape(s.id)}" class="${done.has(s.id) ? 'complete' : s.id === currentId ? 'current' : ''}">${escape(s.label)}</li>`,
-        )
-        .join('');
-      root.querySelector('#training-dots')!.innerHTML = inPart
-        .map(
-          (s) =>
-            `<i class="${done.has(s.id) ? 'complete' : s.id === currentId ? 'current' : ''}" title="${escape(s.label)}"></i>`,
         )
         .join('');
       (root.querySelector('#training-finish') as HTMLElement).hidden = !!current;
@@ -369,7 +355,19 @@ export function tutorialLesson(
     }
   }
 
-  root.querySelector('#training-locate')!.addEventListener(
+  // Where the step's control is: a small key in the header beside the fold key, as the
+  // halo and the arrow already point there.
+  const locate = document.createElement('button');
+  locate.id = 'training-locate';
+  locate.type = 'button';
+  locate.className = 'training-locate';
+  locate.dataset.raw = '';
+  locate.innerHTML =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>';
+  locate.setAttribute('aria-label', '지금 할 조작 위치 보기');
+  locate.title = '지금 할 조작 위치 보기';
+  panel.querySelector('header')!.append(locate);
+  locate.addEventListener(
     'click',
     () => {
       details.open = true;

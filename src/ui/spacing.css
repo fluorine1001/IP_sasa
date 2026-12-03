@@ -458,10 +458,11 @@
     flex-basis: 100%;
   }
 }
-/* In flight and replay the placing row stays where it is, plainly read-only. */
+/* In flight and replay the placing row stays where it is (no jump), but steps back so the
+ * flight reads first (user, 2026-12-03). */
 @layer components {
   body.game-ui #timeline-palette.read-only > button:disabled {
-    opacity: 1;
+    opacity: 0.4;
     cursor: default;
     border-style: dashed;
   }

@@ -360,6 +360,8 @@ export function timelinePlanner(
         )
       : (Math.abs(c.rotate!) * Math.PI) / 180;
     const rate = attitudeRate(stage, index);
+    // Nothing to turn: no line about how long it takes.
+    if (angle < 1e-6) return '';
     return (
       '<small class="rotation-spec">' +
       (c.direction ? '목표 방향까지 회전 · ' : '다 돌기까지 ') +
@@ -502,6 +504,16 @@ export function timelinePlanner(
               ? 'turn'
               : 'push';
     let fields = '';
+    const droppedBefore = c
+      ? (get().plan.engineCommands ?? []).filter(
+          (other) =>
+            other.separate &&
+            other.actorId === 'craft' &&
+            other.time <= c.time + 1e-9 &&
+            other.id !== c.id,
+        ).length
+      : 0;
+    const actorChoice = !!c && (droppedBefore > 0 || c.actorId !== 'craft');
     if (id === 'launch')
       fields =
         stage.rules.launchLimit <= 0
@@ -524,7 +536,7 @@ export function timelinePlanner(
       const limit = Number.isFinite(planningTimeLimit(stage)) ? planningTimeLimit(stage) : 600;
       // The time is set on the timeline only (drag the chip): the card just says it.
       const placedAt = (c ?? impulse)!.time;
-      const timeInput = `<p class="when-time" data-time-readout="${placedAt}">${armed ? '이 시각 이후 첫 사건' : '실행 시각'} <b>${placedAt.toFixed(2)}초</b><span>시간선에서 칩을 끌어 옮깁니다 · Shift+끌기 미세 · ←/→ 0.05초</span></p>`;
+      const timeInput = `<p class="when-time" data-time-readout="${placedAt}">${armed ? '이 시각 이후 첫 사건' : '실행 시각'} <b>${placedAt.toFixed(2)}초</b></p>`;
       void limit;
       // When it acts: where it sits on the timeline, or the flight moment it was dropped
       // on. There is no menu of conditions: a moment is chosen by putting the chip on it.
@@ -714,8 +726,15 @@ export function timelinePlanner(
           impulse.magnitude ?? length(impulse.vector),
           stage.rules.maneuverBudget,
         );
-      // Steering a dropped stage only makes sense once a stage can be dropped.
-      if (c && !c.separate && !c.releasePayload && (stage.rocket?.parts.length ?? 0) > 1)
+      // Steering a dropped stage only makes sense once a stage has been dropped by this
+      // command's time: before that the choice is "본체" alone, so it is not shown.
+      if (
+        c &&
+        actorChoice &&
+        !c.separate &&
+        !c.releasePayload &&
+        (stage.rocket?.parts.length ?? 0) > 1
+      )
         fields +=
           '<label>조작할 기체 <select data-edit="actor"><option value="craft">본체</option>' +
           // Only stages already dropped by this command's time can be steered on their own.
@@ -757,7 +776,9 @@ export function timelinePlanner(
       // A separation keeps only its timing: its placed time, or the launch burn's end.
       if (!c?.separate) fields = '';
     } else {
-      if (c && !c.separate && (!c.burn || (stage.rocket?.parts.length ?? 0) > 1)) {
+      // The stage stack only when it says something: a stage dropped, or a dropped stage
+      // steered. Before any separation every stage is lit, which tells nothing.
+      if (c && actorChoice && !c.separate && (!c.burn || (stage.rocket?.parts.length ?? 0) > 1)) {
         const ordered = [...(p.engineCommands ?? [])].sort((a, b) => a.time - b.time);
         const at = ordered.findIndex((other) => other.id === c.id);
         fields += actorDiagram(
@@ -907,7 +928,7 @@ export function timelinePlanner(
       const output = input.closest('label')?.querySelector('output');
       const share = Number(input.dataset.share);
       if (output && key === 'launch-dv')
-        output.textContent = value > 0 ? Math.round((value / share) * 100) + '%' : '연료 끝까지';
+        output.textContent = value > 0 ? Math.round((value / share) * 100) + '%' : '끝까지';
       else if (output && share > 0) output.textContent = Math.round((value / share) * 100) + '%';
       else if (output && (key === 'tilt' || key === 'rotate')) output.textContent = tiltText(value);
       else if (output && key === 'cut-speed') output.textContent = value.toFixed(3) + ' u/s';
@@ -1404,8 +1425,8 @@ export function timelinePlanner(
     // Typed to the same 0.001 as every other Δv; 0 keeps it burning to the end of its fuel.
     // The size of the launch burn is shown as how much of the stage it spends, never as Δv.
     return (
-      `<label class="dv-field">발사 연소<output>${value > 0 ? Math.round((value / max) * 100) + '%' : '연료 끝까지'}</output>` +
-      `<input type="range" data-edit="launch-dv" min="0" max="${top}" step="0.0001" data-nudge="${Math.round(max * 0.002 * 1e5) / 1e5}" data-share="${max}" value="${value}" aria-label="발사 연소 크기 조절"><span class="range-ends">연료 끝까지<span>전부</span></span></label>`
+      `<label class="dv-field">발사 연소<output>${value > 0 ? Math.round((value / max) * 100) + '%' : '끝까지'}</output>` +
+      `<input type="range" data-edit="launch-dv" min="0" max="${top}" step="0.0001" data-nudge="${Math.round(max * 0.002 * 1e5) / 1e5}" data-share="${max}" value="${value}" aria-label="발사 연소 크기 조절"><span class="range-ends">끝까지<span>100%</span></span></label>`
     );
   }
   /**
@@ -1887,9 +1908,9 @@ export function timelinePlanner(
           : ` · ${used}회 예약 · 남은 ${left}회`);
       if (b.title !== title) b.title = title;
       const count = b.querySelector('.tool-count');
-      // Left of the total: what can still be placed, and out of how many.
-      // A mission without a limit says so (∞) rather than leaving the slot blank.
-      const text = left === undefined ? '∞' : `${left}/${limit}`;
+      // Just what can still be placed (user, 2026-12-03: "2/3" read as a fraction to work
+      // out); the total is in the key's title. No limit, no number.
+      const text = left === undefined ? '' : String(left);
       if (count && count.textContent !== text) count.textContent = text;
     }
     for (const marker of track.querySelectorAll<HTMLElement>('[data-event]'))

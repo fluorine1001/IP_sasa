@@ -1,0 +1,173 @@
+{
+  "version": 2,
+  "launchAngle": 0,
+  "id": "3d9c12f4-3d75-4ed7-80dc-554733e7accd",
+  "title": "멀리 갔다 돌아오기",
+  "description": "행성에서 6 u 넘게 멀어졌다가, 엔진을 쓰든 안 쓰든 다시 행성 1.6 u 안쪽으로 돌아오세요.",
+  "order": 26,
+  "theme": "frontier",
+  "bodies": [
+    {
+      "id": "1d90953f-82ca-41de-b596-c2f4b0e1892e",
+      "name": "행성 노을",
+      "kind": "planet",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "radius": 0.6,
+      "mu": 0.08,
+      "color": "#7f8fb8",
+      "hiddenGravity": false,
+      "estimateMu": 0.08
+    }
+  ],
+  "objects": [],
+  "goals": [
+    {
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "startTime": 0,
+      "endTime": 600,
+      "endTimeUnlimited": true,
+      "dependsOn": [],
+      "id": "36a39a80-bbb9-4cfe-aceb-8b22c04c9775",
+      "title": "6 u 밖까지 갔다가 1.6 u 안으로 돌아오기",
+      "condition": {
+        "kind": "sequence",
+        "children": [
+          {
+            "kind": "compare",
+            "left": {
+              "kind": "metric",
+              "metric": "distance",
+              "targetId": "1d90953f-82ca-41de-b596-c2f4b0e1892e"
+            },
+            "operator": "gte",
+            "right": {
+              "kind": "constant",
+              "value": 6
+            }
+          },
+          {
+            "kind": "compare",
+            "left": {
+              "kind": "metric",
+              "metric": "distance",
+              "targetId": "1d90953f-82ca-41de-b596-c2f4b0e1892e"
+            },
+            "operator": "lte",
+            "right": {
+              "kind": "constant",
+              "value": 1.6
+            }
+          }
+        ]
+      },
+      "display": {
+        "targetId": "1d90953f-82ca-41de-b596-c2f4b0e1892e",
+        "min": 6,
+        "max": 6
+      }
+    }
+  ],
+  "goalMode": "all",
+  "spawn": {
+    "placed": true,
+    "position": {
+      "x": 1.2,
+      "y": 0
+    },
+    "velocity": {
+      "x": 0,
+      "y": 0.2581988897471611
+    }
+  },
+  "rules": {
+    "launchLimit": 1,
+    "maneuverBudget": 0,
+    "maxTime": 600,
+    "maxTimeUnlimited": true,
+    "timelineDuration": 600,
+    "timelineUnlimited": true,
+    "commandLimits": {
+      "ignite": 8,
+      "stop": 8,
+      "turn": 8,
+      "separate": 0,
+      "push": 0
+    },
+    "worldRadius": 64,
+    "sensorSlots": 0,
+    "attempts": 3
+  },
+  "camera": {
+    "x": 0,
+    "y": 0,
+    "zoom": 60
+  },
+  "audit": {
+    "samples": 16,
+    "maxPassRate": 0.01,
+    "seed": 205894,
+    "timeLimit": 420
+  },
+  "published": true,
+  "rocket": {
+    "payloadMass": 0.05,
+    "parts": [
+      {
+        "id": "8e9dc892-a7c0-4361-9a45-bf387e0ec1d6",
+        "name": "장거리 엔진",
+        "area": 0.01,
+        "maxQ": 2,
+        "maxHeat": 2,
+        "turnRate": 3.141592653589793,
+        "dryMass": 0.3,
+        "fuelMass": 0.25,
+        "thrust": 0.15,
+        "exhaustSpeed": 1.2,
+        "ignitionLimit": 8
+      }
+    ]
+  },
+  "learning": {
+    "instruments": [],
+    "cues": [],
+    "briefing": "이 임무에는 시간 제한이 없습니다. 멀리 간 기체는 한참 뒤에야 돌아옵니다. 너무 세게 밀면 다시는 돌아오지 않고, 약하면 6 u에 못 미칩니다. 어디서 밀어야 같은 연료로 더 멀리 가는지도 비교해 보세요."
+  },
+  "referencePlans": [
+    {
+      "launch": {
+        "x": 0,
+        "y": 0
+      },
+      "impulses": [],
+      "engineCommands": [
+        {
+          "id": "aim",
+          "time": 0,
+          "actorId": "craft",
+          "rotate": 90
+        },
+        {
+          "id": "go",
+          "time": 0.6,
+          "actorId": "craft",
+          "throttle": 1
+        },
+        {
+          "id": "cut",
+          "time": 0.7,
+          "actorId": "craft",
+          "throttle": 0,
+          "at": "apo-height",
+          "altitude": 5.6000000000000005,
+          "body": "1d90953f-82ca-41de-b596-c2f4b0e1892e"
+        }
+      ]
+    }
+  ]
+}

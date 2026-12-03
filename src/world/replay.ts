@@ -28,7 +28,11 @@ export type FlightFrame = Pick<
 export function captureFrame(run: Run, force = false, instantBefore = false) {
   const frames = (run.frames ??= []),
     last = frames.at(-1);
-  if (!force && last && run.time - last.time < 0.05 - 1e-8) return;
+  // Long flights (missions with no time limit) keep a coarser record as they go on, so a
+  // flight of many minutes stays a few thousand frames: 20 a second for the first two
+  // minutes, then 10, then 4 after ten minutes. Events are always kept (force).
+  const every = run.time < 120 ? 0.05 : run.time < 600 ? 0.1 : 0.25;
+  if (!force && last && run.time - last.time < every - 1e-8) return;
   const {
     time,
     position,

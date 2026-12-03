@@ -721,6 +721,21 @@
   body.game-ui .flight-deck .timeline-overview.locked {
     cursor: default;
   }
+  /* No time limit: the bar fades out at its right end under an ∞, it has no last second. */
+  body.game-ui .flight-deck .timeline-overview.endless {
+    background: linear-gradient(90deg, #0f1114 80%, #0f111400);
+  }
+  body.game-ui .flight-deck .timeline-overview.endless::after {
+    content: '∞';
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-54%);
+    font-size: 15px;
+    font-weight: 900;
+    color: var(--k-accent, #ffbe3d);
+    pointer-events: none;
+  }
   /* Every reservation as a coloured line across the bar, like lines in a spectrum
      (user, 2026-12-03): the whole plan readable at a glance, drawn over the window. */
   body.game-ui .flight-deck .overview-marks {

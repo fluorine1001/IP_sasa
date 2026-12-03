@@ -143,10 +143,12 @@ export function telemetryIdle(powered: boolean, stage?: Stage) {
   const pad = stage
     ? altitude(stage, { position: stage.spawn.position, time: 0 } as Run)
     : undefined;
+  // A mission that starts in flight (no launch pad) reads "출발 위치" instead.
+  const where = stage?.launchBodyId ? '발사대' : '출발 위치';
   const scale = sense
     ? speedScale(sense).replace(
         /<span class="speed-share">[^<]*<\/span>$/,
-        `<span class="speed-share">발사대 · 원궤도 ${sense.circle.toFixed(3)} u/s</span>`,
+        `<span class="speed-share">${where} · 원궤도 ${sense.circle.toFixed(3)} u/s</span>`,
       )
     : '<div class="speed-scale"><div class="track"></div></div><span class="speed-share">발사 뒤 표시</span>';
   return (
@@ -157,7 +159,7 @@ export function telemetryIdle(powered: boolean, stage?: Stage) {
       '고도',
       pad ? Math.max(0, pad.height).toFixed(2) : '—',
       'u',
-      pad ? ' · ' + escape(pad.name) + ' · 발사대' : '',
+      pad ? ' · ' + escape(pad.name) + ' · ' + where : '',
     ) +
     (powered ? tile('엔진 출력', '0', '%') : '')
   );

@@ -1,0 +1,212 @@
+{
+  "version": 2,
+  "launchAngle": 0,
+  "id": "8f77bfc8-93bc-4bd3-a626-e95bfd72ceb1",
+  "title": "한 바퀴 내내 둥글게",
+  "description": "지상에서 올라 행성 중심에서 1.5~1.95 u 띠 안에 들어가, 엔진을 끈 채 한 바퀴(60초) 내내 띠를 벗어나지 마세요.",
+  "order": 28,
+  "theme": "frontier",
+  "bodies": [
+    {
+      "id": "1d90953f-82ca-41de-b596-c2f4b0e1892e",
+      "name": "행성 노을",
+      "kind": "planet",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "radius": 0.6,
+      "mu": 0.08,
+      "color": "#7f8fb8",
+      "hiddenGravity": false,
+      "estimateMu": 0.08
+    }
+  ],
+  "objects": [],
+  "goals": [
+    {
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "startTime": 0,
+      "endTime": 600,
+      "endTimeUnlimited": true,
+      "dependsOn": [],
+      "id": "2917f2f6-b196-44f0-8261-04322f8a5a05",
+      "title": "엔진을 끈 채 띠 안에서 60초",
+      "condition": {
+        "kind": "hold",
+        "duration": 60,
+        "child": {
+          "kind": "all",
+          "children": [
+            {
+              "kind": "compare",
+              "left": {
+                "kind": "metric",
+                "metric": "distance",
+                "targetId": "1d90953f-82ca-41de-b596-c2f4b0e1892e"
+              },
+              "operator": "gte",
+              "right": {
+                "kind": "constant",
+                "value": 1.5
+              }
+            },
+            {
+              "kind": "compare",
+              "left": {
+                "kind": "metric",
+                "metric": "distance",
+                "targetId": "1d90953f-82ca-41de-b596-c2f4b0e1892e"
+              },
+              "operator": "lte",
+              "right": {
+                "kind": "constant",
+                "value": 1.95
+              }
+            },
+            {
+              "kind": "compare",
+              "left": {
+                "kind": "metric",
+                "metric": "throttle",
+                "targetId": ""
+              },
+              "operator": "eq",
+              "right": {
+                "kind": "constant",
+                "value": 0
+              }
+            }
+          ]
+        }
+      },
+      "display": {
+        "targetId": "1d90953f-82ca-41de-b596-c2f4b0e1892e",
+        "min": 1.5,
+        "max": 1.95
+      }
+    }
+  ],
+  "goalMode": "all",
+  "spawn": {
+    "position": {
+      "x": 0.605,
+      "y": 0
+    },
+    "velocity": {
+      "x": 0,
+      "y": 0
+    }
+  },
+  "launchBodyId": "1d90953f-82ca-41de-b596-c2f4b0e1892e",
+  "rules": {
+    "launchLimit": 1,
+    "maneuverBudget": 0,
+    "maxTime": 600,
+    "maxTimeUnlimited": true,
+    "timelineDuration": 600,
+    "timelineUnlimited": true,
+    "commandLimits": {
+      "ignite": 8,
+      "stop": 8,
+      "turn": 8,
+      "separate": 1,
+      "push": 0
+    },
+    "worldRadius": 64,
+    "sensorSlots": 0,
+    "attempts": 3
+  },
+  "camera": {
+    "x": 0,
+    "y": 0,
+    "zoom": 60
+  },
+  "audit": {
+    "samples": 16,
+    "maxPassRate": 0.01,
+    "seed": 221732,
+    "timeLimit": 300
+  },
+  "published": true,
+  "rocket": {
+    "payloadMass": 0.05,
+    "parts": [
+      {
+        "id": "4bf99b45-7ac8-4140-81e8-2c699b8a31ea",
+        "name": "1단 상승 엔진",
+        "area": 0.02,
+        "maxQ": 2,
+        "maxHeat": 2,
+        "turnRate": 3.141592653589793,
+        "dryMass": 0.4,
+        "fuelMass": 0.6,
+        "thrust": 1.2,
+        "exhaustSpeed": 1,
+        "ignitionLimit": 4
+      },
+      {
+        "id": "e14a4665-34f0-43c4-99cc-a91d1a7d576d",
+        "name": "2단 궤도 엔진",
+        "area": 0.01,
+        "maxQ": 2,
+        "maxHeat": 2,
+        "turnRate": 3.141592653589793,
+        "dryMass": 0.15,
+        "fuelMass": 0.15,
+        "thrust": 0.2,
+        "exhaustSpeed": 1.2,
+        "ignitionLimit": 8
+      }
+    ]
+  },
+  "learning": {
+    "instruments": [],
+    "cues": [],
+    "briefing": "시간 제한이 없으니 띠에 한 번에 들어가지 못해도 됩니다. 띠를 벗어나 버리면 엔진을 끄고 다시 들어와 60초를 처음부터 채우면 됩니다. 높이 올라간 쪽과 낮게 내려온 쪽을 지도에서 보고, 어디서 밀어야 궤도가 둥글어지는지 찾으세요."
+  },
+  "referencePlans": [
+    {
+      "launch": {
+        "x": 1,
+        "y": 0
+      },
+      "launchDv": 0.34,
+      "impulses": [],
+      "engineCommands": [
+        {
+          "id": "drop",
+          "time": 1,
+          "actorId": "craft",
+          "separate": true
+        },
+        {
+          "id": "aim",
+          "time": 1.1,
+          "actorId": "craft",
+          "rotate": 90
+        },
+        {
+          "id": "go",
+          "time": 1.2,
+          "actorId": "craft",
+          "throttle": 1,
+          "at": "apoapsis",
+          "body": "1d90953f-82ca-41de-b596-c2f4b0e1892e"
+        },
+        {
+          "id": "cut",
+          "time": 1.3,
+          "actorId": "craft",
+          "throttle": 0,
+          "at": "peri-height",
+          "altitude": 1.03,
+          "body": "1d90953f-82ca-41de-b596-c2f4b0e1892e"
+        }
+      ]
+    }
+  ]
+}

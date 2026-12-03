@@ -705,6 +705,8 @@ export function flightTimeline(
       overview.querySelector<HTMLElement>('.overview-cursor')!.style.left =
         Math.min(100, (cursorTime / end) * 100) + '%';
       overview.classList.toggle('locked', !pannable());
+      // No time limit: the bar has no end of its own, it grows as the plan does.
+      overview.classList.toggle('endless', !Number.isFinite(missionTimeLimit(stage)));
       (el('timeline-pan-back') as HTMLButtonElement).disabled = !pannable() || viewStart <= 1e-9;
       (el('timeline-pan-ahead') as HTMLButtonElement).disabled =
         !pannable() || viewStart + viewDuration >= end - 1e-9;

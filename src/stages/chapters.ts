@@ -1,6 +1,6 @@
 import type { Stage } from '../world/types';
 /**
- * The campaign: five chapters in order of difficulty, each a list of mission ids in
+ * The campaign: six chapters in order of difficulty, each a list of mission ids in
  * ascending difficulty (reservations needed, how often an early error breaks it, flights to
  * recover in the human model; scripts/_diff.mjs). Chapter 1 stays near "올라가기와 옆으로
  * 밀기" in difficulty (user, 2026-11-23: more chapters and missions, each with its own
@@ -67,6 +67,21 @@ export const defaultChapters = [
       '2dec0cdf-026a-487f-a00e-cfc24d7a34ba', // 대기로 붙잡히기 — 대기 포획(에어로캡처)
       'efbf631d-ade7-4f04-8b76-5fd39a47a0d3', // 지구에서 태양 너머로 — 태양계 탈출
       'a0cbdf82-660a-4e97-8033-00e0cc0f4c0a', // 지구에서 화성의 위성으로 — 궤도 수정
+    ],
+  },
+  {
+    // No clock (user, 2026-12-03): each mission asks for a state, not a moment, and leaves
+    // the when and the how to the player (scripts/chapter6/build.mjs).
+    id: 'endless',
+    title: '끝없는 시간',
+    order: 6,
+    subtitle: '시간 제한 없음 · 긴 궤도 · 기다리기 · 다듬기 · 오르트 구름',
+    color: '#9fb6e0',
+    stages: [
+      '3d9c12f4-3d75-4ed7-80dc-554733e7accd', // 멀리 갔다 돌아오기 — 긴 타원, 몇 분짜리 궤도
+      'cc8c1ab8-b6a3-43fd-9165-04b2422abe8d', // 기다렸다 만나기 — 위상 맞추기, 호만 전이
+      '8f77bfc8-93bc-4bd3-a626-e95bfd72ceb1', // 한 바퀴 내내 둥글게 — 원궤도 다듬기
+      '97f60c04-7985-4775-8a6c-f2f24a663f69', // 오르트 구름까지 — 태양 탈출 속도, 보이저 1호
     ],
   },
 ];

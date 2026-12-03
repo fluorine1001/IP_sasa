@@ -472,13 +472,13 @@ export function previewStates(
   let chain: PreviewState | undefined = recorded(0) ? undefined : start;
   let previous: PlannedChange | undefined;
   for (const planned of plannedChanges(plan, stage, fired)) {
-    // A burn after a relative turn that the record saw finish: it pushes the way the hull
-    // faced as the turn ended (turning that state again would count the turn twice).
+    // A burn after a relative turn that the record saw act: the recorded state it starts
+    // from already faces the turned way, so it pushes along that facing (turning it again
+    // would count the turn twice, and a facing read mid-turn from the record is coarse).
     let change = planned;
     const turnedAt = planned.turnId ? fired?.[planned.turnId] : undefined;
-    const faced = turnedAt !== undefined ? recorded(turnedAt)?.direction : undefined;
-    if (faced && planned.rotate !== undefined)
-      change = { ...planned, rotate: undefined, vector: faced };
+    if (turnedAt !== undefined && planned.rotate !== undefined && recorded(turnedAt))
+      change = { ...planned, rotate: undefined, vector: undefined };
     const prior = previous;
     previous = change;
     let before: PreviewState | undefined;

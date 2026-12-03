@@ -1,0 +1,231 @@
+{
+  "version": 2,
+  "launchAngle": 0,
+  "id": "cc8c1ab8-b6a3-43fd-9165-04b2422abe8d",
+  "title": "기다렸다 만나기",
+  "description": "바깥 궤도의 정거장 곁(0.3 u 안)으로 가서 속도를 맞춰 2초 함께 도세요.",
+  "order": 27,
+  "theme": "frontier",
+  "bodies": [
+    {
+      "id": "1d90953f-82ca-41de-b596-c2f4b0e1892e",
+      "name": "행성 노을",
+      "kind": "planet",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "radius": 0.6,
+      "mu": 0.08,
+      "color": "#7f8fb8",
+      "hiddenGravity": false,
+      "estimateMu": 0.08
+    }
+  ],
+  "objects": [
+    {
+      "id": "93001791-02af-4571-b846-3fe9aa25fe0a",
+      "kind": "station",
+      "name": "바깥 정거장",
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "radius": 0.03,
+      "angle": 0,
+      "sensor": "gravity",
+      "physicalRadius": 0.025,
+      "motion": {
+        "parentId": "1d90953f-82ca-41de-b596-c2f4b0e1892e",
+        "radius": 2.6,
+        "phase": 4.50294947014537
+      }
+    }
+  ],
+  "goals": [
+    {
+      "position": {
+        "x": 0,
+        "y": 0
+      },
+      "startTime": 0,
+      "endTime": 600,
+      "endTimeUnlimited": true,
+      "dependsOn": [],
+      "id": "9590e80b-a27d-4696-b332-729ad24a57fe",
+      "title": "정거장 곁에서 속도를 맞춰 2초 함께 돌기",
+      "condition": {
+        "kind": "hold",
+        "duration": 2,
+        "child": {
+          "kind": "all",
+          "children": [
+            {
+              "kind": "compare",
+              "left": {
+                "kind": "metric",
+                "metric": "distance",
+                "targetId": "93001791-02af-4571-b846-3fe9aa25fe0a"
+              },
+              "operator": "lte",
+              "right": {
+                "kind": "constant",
+                "value": 0.3
+              }
+            },
+            {
+              "kind": "compare",
+              "left": {
+                "kind": "metric",
+                "metric": "speed",
+                "targetId": "93001791-02af-4571-b846-3fe9aa25fe0a"
+              },
+              "operator": "lte",
+              "right": {
+                "kind": "constant",
+                "value": 0.02
+              }
+            }
+          ]
+        }
+      },
+      "display": {
+        "targetId": "93001791-02af-4571-b846-3fe9aa25fe0a",
+        "min": 0,
+        "max": 0.3
+      },
+      "outcome": {
+        "kind": "rendezvous",
+        "targetId": "93001791-02af-4571-b846-3fe9aa25fe0a",
+        "max": 0.3,
+        "speed": 0.02,
+        "duration": 2,
+        "actorId": "craft"
+      }
+    }
+  ],
+  "goalMode": "all",
+  "spawn": {
+    "placed": true,
+    "position": {
+      "x": 1.4,
+      "y": 0
+    },
+    "velocity": {
+      "x": 0,
+      "y": 0.23904572186687875
+    }
+  },
+  "rules": {
+    "launchLimit": 1,
+    "maneuverBudget": 0,
+    "maxTime": 600,
+    "maxTimeUnlimited": true,
+    "timelineDuration": 600,
+    "timelineUnlimited": true,
+    "commandLimits": {
+      "ignite": 8,
+      "stop": 8,
+      "turn": 8,
+      "separate": 0,
+      "push": 0
+    },
+    "worldRadius": 64,
+    "sensorSlots": 0,
+    "attempts": 3
+  },
+  "camera": {
+    "x": 0,
+    "y": 0,
+    "zoom": 60
+  },
+  "audit": {
+    "samples": 16,
+    "maxPassRate": 0.01,
+    "seed": 213813,
+    "timeLimit": 300
+  },
+  "published": true,
+  "rocket": {
+    "payloadMass": 0.05,
+    "parts": [
+      {
+        "id": "e2ea236e-a755-4cc1-9c28-3e5ad4240919",
+        "name": "랑데부 엔진",
+        "area": 0.01,
+        "maxQ": 2,
+        "maxHeat": 2,
+        "turnRate": 3.141592653589793,
+        "dryMass": 0.3,
+        "fuelMass": 0.25,
+        "thrust": 0.02,
+        "exhaustSpeed": 1.2,
+        "ignitionLimit": 8
+      }
+    ]
+  },
+  "learning": {
+    "instruments": [],
+    "cues": [],
+    "briefing": "시간 제한이 없으니 몇 바퀴든 기다릴 수 있습니다. 정거장이 알맞게 앞서 있을 때 떠나면 반 바퀴 뒤 바깥 궤도에서 만납니다. 떠나는 때는 시각으로 정해도, 정거장이 앞선 각도로 정해도 됩니다. 도착한 곳에서 다시 밀어 정거장과 같은 궤도에 올라야 곁에 머뭅니다."
+  },
+  "referencePlans": [
+    {
+      "launch": {
+        "x": 0,
+        "y": 0
+      },
+      "impulses": [],
+      "engineCommands": [
+        {
+          "id": "aim",
+          "time": 0,
+          "actorId": "craft",
+          "rotate": 90
+        },
+        {
+          "id": "go",
+          "time": 0.5,
+          "actorId": "craft",
+          "throttle": 1,
+          "at": "phase",
+          "atAngle": 72,
+          "phaseTarget": "93001791-02af-4571-b846-3fe9aa25fe0a",
+          "body": "1d90953f-82ca-41de-b596-c2f4b0e1892e"
+        },
+        {
+          "id": "cut",
+          "time": 0.6,
+          "actorId": "craft",
+          "throttle": 0,
+          "at": "apo-height",
+          "altitude": 2,
+          "body": "1d90953f-82ca-41de-b596-c2f4b0e1892e"
+        },
+        {
+          "id": "flip",
+          "time": 45,
+          "actorId": "craft",
+          "rotate": 180
+        },
+        {
+          "id": "go2",
+          "time": 46,
+          "actorId": "craft",
+          "throttle": 1,
+          "at": "apoapsis",
+          "body": "1d90953f-82ca-41de-b596-c2f4b0e1892e"
+        },
+        {
+          "id": "cut2",
+          "time": 46.1,
+          "actorId": "craft",
+          "throttle": 0,
+          "at": "peri-height",
+          "altitude": 1.93,
+          "body": "1d90953f-82ca-41de-b596-c2f4b0e1892e"
+        }
+      ]
+    }
+  ]
+}
